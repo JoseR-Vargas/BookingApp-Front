@@ -8,8 +8,9 @@ export const APP_CONFIG = {
         if (isLocalhost) {
             return 'http://localhost:3000';
         }
-        // Producción: el mismo sitio. vercel.json reenvía /api y /socket.io al backend, así el
-        // navegador ve un solo sitio y la cookie de sesión del admin viaja (spec 20).
+        // Producción: el mismo sitio (www.bookingapp.lat). vercel.json reenvía /api y /socket.io
+        // al backend, así el navegador ve un solo sitio y la cookie de sesión del admin viaja
+        // (spec 20).
         return window.location.origin;
     })(),
 

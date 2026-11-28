@@ -27,8 +27,8 @@ describe('APP_CONFIG.BACKEND_URL', () => {
   // vercel.json proxies /api and /socket.io to the backend: the browser sees one site, so the admin
   // session cookie travels (spec 20).
   it('uses its own origin in production (the proxy forwards to the backend)', async () => {
-    const config = await loadConfigFor('booking-app-front-peach.vercel.app');
-    expect(config.BACKEND_URL).toBe('https://booking-app-front-peach.vercel.app');
+    const config = await loadConfigFor('www.bookingapp.lat');
+    expect(config.BACKEND_URL).toBe('https://www.bookingapp.lat');
   });
 
   it('uses its own origin for any other hostname', async () => {
