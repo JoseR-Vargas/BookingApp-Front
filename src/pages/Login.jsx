@@ -5,6 +5,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import BrandMark from '../components/ui/BrandMark.jsx';
 import Button from '../components/ui/Button.jsx';
 import { CONTROL_CLASSES, LABEL_CLASSES } from '../components/ui/controls.js';
+import PasswordInput from '../components/ui/PasswordInput.jsx';
 import Spinner from '../components/ui/Spinner.jsx';
 import { authService } from '../services/authService.js';
 import { toast } from '../ui/toast.js';
@@ -16,7 +17,9 @@ function Field({ id, label, spacing, ...inputProps }) {
   return (
     <div className={spacing}>
       <label htmlFor={id} className={LABEL_CLASSES}>{label}</label>
-      <input id={id} name={id} required className={CONTROL_CLASSES} {...inputProps} />
+      {inputProps.type === 'password'
+        ? <PasswordInput id={id} name={id} required className={CONTROL_CLASSES} {...inputProps} />
+        : <input id={id} name={id} required className={CONTROL_CLASSES} {...inputProps} />}
     </div>
   );
 }

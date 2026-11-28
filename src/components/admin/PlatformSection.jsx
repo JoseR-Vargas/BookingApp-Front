@@ -18,7 +18,9 @@ import {
 import { PLANS, STATUS_LABELS, planName } from '../../billing/plans.js';
 import { toast } from '../../ui/toast.js';
 import Button from '../ui/Button.jsx';
+import Select from '../ui/Select.jsx';
 import Spinner from '../ui/Spinner.jsx';
+import { LABEL_CLASSES, SELECT_NATIVE_CLASSES, SELECT_TOGGLE_CLASSES } from '../ui/controls.js';
 import {
   TABLE, TABLE_SCROLL, TABLE_WRAPPER, TBODY, TD, TD_ACTIONS, TD_FIRST, TH, TH_END, TH_START, TR,
 } from './tableStyles.js';
@@ -70,6 +72,8 @@ export default function PlatformSection() {
   const [selected, setSelected] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
+  // The plan picked in the detail of a business (the select is controlled).
+  const [planChoice, setPlanChoice] = useState('pro');
 
   const load = useCallback(async () => {
     try {
@@ -100,7 +104,9 @@ export default function PlatformSection() {
 
   const openDetail = async (id) => {
     try {
-      setSelected(await getBusiness(id));
+      const detail = await getBusiness(id);
+      setSelected(detail);
+      setPlanChoice(detail.business.plan ? detail.business.plan.id : 'pro');
     } catch (err) {
       toast.error(err.message);
     }
@@ -245,17 +251,24 @@ export default function PlatformSection() {
             <div>
               <h4 className="mb-2 font-semibold">Plan</h4>
               <div className="flex items-end gap-2">
-                <Field id="business-plan" label="Plan">
-                  <select id="business-plan" className={CONTROL} defaultValue={selected.business.plan ? selected.business.plan.id : 'pro'}>
-                    {PLANS.map((plan) => <option key={plan.id} value={plan.id}>{plan.name}</option>)}
-                  </select>
-                </Field>
+                <div className="min-w-48">
+                  <span className={LABEL_CLASSES}>Plan</span>
+                  <Select
+                    ariaLabel="Plan del negocio"
+                    placeholder="Elige un plan"
+                    toggleClassName={SELECT_TOGGLE_CLASSES}
+                    nativeClassName={SELECT_NATIVE_CLASSES}
+                    plainOptions
+                    options={PLANS.map((plan) => ({ value: plan.id, label: plan.name }))}
+                    value={planChoice}
+                    onChange={(planId) => setPlanChoice(planId || planChoice)}
+                  />
+                </div>
                 <Button
                   size="sm"
                   disabled={busy !== ''}
                   onClick={() => {
-                    const planId = document.getElementById('business-plan').value;
-                    act(`plan-${selected.business.id}`, () => changePlan(selected.business.id, planId), 'Plan cambiado');
+                    act(`plan-${selected.business.id}`, () => changePlan(selected.business.id, planChoice), 'Plan cambiado');
                   }}
                 >
                   Cambiar

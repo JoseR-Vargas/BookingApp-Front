@@ -30,6 +30,20 @@ test.describe('business sign-up, end to end', () => {
   test.beforeAll(purge);
   test.afterAll(purge);
 
+  test('the password of the sign-up can be seen before sending the form', async ({ page }) => {
+    await page.goto('/empezar');
+    const field = page.locator('#password');
+    await field.fill(PASSWORD);
+
+    // Hidden by default; the button shows what was typed, and hides it again.
+    await expect(field).toHaveAttribute('type', 'password');
+    await page.getByRole('button', { name: 'Mostrar texto' }).click();
+    await expect(field).toHaveAttribute('type', 'text');
+    await expect(field).toHaveValue(PASSWORD);
+    await page.getByRole('button', { name: 'Ocultar texto' }).click();
+    await expect(field).toHaveAttribute('type', 'password');
+  });
+
   test('a visitor creates a business, lands in the wizard and sees the trial in the panel', async ({ page }) => {
     await page.goto('/empezar');
     await page.getByLabel('Nombre del negocio').fill('[TEST] Alta UI');

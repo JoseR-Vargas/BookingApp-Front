@@ -6,6 +6,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import BrandMark from '../components/ui/BrandMark.jsx';
 import Button from '../components/ui/Button.jsx';
 import { CONTROL_CLASSES, LABEL_CLASSES } from '../components/ui/controls.js';
+import PasswordInput from '../components/ui/PasswordInput.jsx';
 import Spinner from '../components/ui/Spinner.jsx';
 import { signUpBusiness } from '../services/signupService.js';
 import { slugify } from '../tenancy/tenant-slug.js';
@@ -14,7 +15,10 @@ function Field({ id, label, hint, ...inputProps }) {
   return (
     <div className="mb-4">
       <label htmlFor={id} className={LABEL_CLASSES}>{label}</label>
-      <input id={id} name={id} className={CONTROL_CLASSES} {...inputProps} />
+      {/* A password shows a button to see what was typed: the owner invents it here. */}
+      {inputProps.type === 'password'
+        ? <PasswordInput id={id} name={id} className={CONTROL_CLASSES} {...inputProps} />
+        : <input id={id} name={id} className={CONTROL_CLASSES} {...inputProps} />}
       {hint && <p className="mt-1 text-xs text-text-secondary">{hint}</p>}
     </div>
   );

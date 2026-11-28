@@ -11,6 +11,9 @@ import {
 } from '../../../services/adminService.js';
 import { toast } from '../../../ui/toast.js';
 import Button from '../../ui/Button.jsx';
+import PasswordInput from '../../ui/PasswordInput.jsx';
+import Select from '../../ui/Select.jsx';
+import { LABEL_CLASSES, SELECT_NATIVE_CLASSES, SELECT_TOGGLE_CLASSES } from '../../ui/controls.js';
 import Spinner from '../../ui/Spinner.jsx';
 import Card from '../Card.jsx';
 import {
@@ -62,13 +65,22 @@ function NewUserForm({ onSaved, onCancel }) {
               <input id="user-email" data-testid="user-email-input" type="email" autoComplete="off" className={CONTROL} {...bind('email')} />
             </Field>
             <Field id="user-password" label="Contraseña (mínimo 10 caracteres)">
-              <input id="user-password" data-testid="user-password-input" type="password" autoComplete="new-password" className={CONTROL} {...bind('password')} />
+              <PasswordInput id="user-password" data-testid="user-password-input" autoComplete="new-password" className={CONTROL} {...bind('password')} />
             </Field>
-            <Field id="user-role" label="Rol">
-              <select id="user-role" data-testid="user-role-input" className={CONTROL} {...bind('role')}>
-                {ROLES.map((role) => <option key={role.value} value={role.value}>{role.label}</option>)}
-              </select>
-            </Field>
+            <div>
+              {/* The select of the design system (Preline): it has no id to point a <label> at, it carries its own name. */}
+              <span className={LABEL_CLASSES}>Rol</span>
+              <Select
+                ariaLabel="Rol del usuario"
+                placeholder="Elige un rol"
+                toggleClassName={SELECT_TOGGLE_CLASSES}
+                nativeClassName={SELECT_NATIVE_CLASSES}
+                plainOptions
+                options={ROLES}
+                value={form.role}
+                onChange={(role) => setForm((current) => ({ ...current, role: role || current.role }))}
+              />
+            </div>
           </div>
           <FormError message={error} testId="user-error" />
           <div className="mt-4 flex flex-wrap justify-end gap-2">
@@ -156,16 +168,26 @@ export default function UsersTab() {
                 <tr key={user.id} className={TR} data-testid={`user-row-${user.id}`}>
                   <td className={TD_FIRST}>{user.name}</td>
                   <td className={TD}>{user.email}</td>
-                  <td className={TD}>
-                    <select
-                      aria-label={`Rol de ${user.email}`}
-                      className={CONTROL}
-                      value={user.role}
-                      disabled={!user.active}
-                      onChange={(event) => act(() => changeUserRole(user.id, event.target.value), 'Rol actualizado')}
-                    >
-                      {ROLES.map((role) => <option key={role.value} value={role.value}>{role.label}</option>)}
-                    </select>
+                  <td className={`${TD} min-w-48`}>
+                    {user.active ? (
+                      <Select
+                        ariaLabel={`Rol de ${user.email}`}
+                        placeholder="Elige un rol"
+                        toggleClassName={SELECT_TOGGLE_CLASSES}
+                        nativeClassName={SELECT_NATIVE_CLASSES}
+                        // The list opens over the page: the table scrolls and would clip it.
+                        dropdownScope="window"
+                        plainOptions
+                        options={ROLES}
+                        value={user.role}
+                        onChange={(role) => {
+                          if (role && role !== user.role) act(() => changeUserRole(user.id, role), 'Rol actualizado');
+                        }}
+                      />
+                    ) : (
+                      // A deactivated account keeps its role but cannot be edited.
+                      <span className="text-text-secondary">{roleLabel(user.role)}</span>
+                    )}
                   </td>
                   <td className={TD}><ActiveBadge active={user.active} /></td>
                   <td className={TD_ACTIONS}>

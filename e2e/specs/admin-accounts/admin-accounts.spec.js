@@ -58,6 +58,43 @@ test.describe('admin accounts and roles, end to end', () => {
     await expect(page.getByText(VIEWER.email)).toBeVisible();
   });
 
+  // The role is chosen with the select of the design system (Preline), not with the select of the
+  // browser: the list is drawn by the page, with the check on the chosen option.
+  test('the owner changes a role with the select of the design system', async ({ page }) => {
+    await login(page, OWNER);
+    await expect(page).toHaveURL(/\/admin$/);
+    await page.getByRole('link', { name: /Configuración/ }).click();
+    await page.getByTestId('config-tab-users').click();
+
+    const row = page.getByRole('row', { name: new RegExp(VIEWER.email) });
+    await expect(row).toBeVisible();
+
+    // The toggle of Preline is a button; the native <select> stays hidden behind it.
+    await row.getByRole('button', { name: `Rol de ${VIEWER.email}` }).click();
+    const list = page.getByRole('option', { name: 'Personal' });
+    await expect(list).toBeVisible();
+    await page.screenshot({ path: '/tmp/select-final.png' });
+    // The list is not clipped by the table: it is fully inside the window.
+    const box = await list.boundingBox();
+    const viewport = page.viewportSize();
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
+
+    await list.click();
+    await expect.poll(async () => {
+      const users = await (await api.ctx.get('/api/admin/users', { headers: KEY })).json();
+      return users.find((user) => user.email === VIEWER.email)?.role;
+    }).toBe('staff');
+
+    // Back to viewer: the next tests count on it.
+    await row.getByRole('button', { name: `Rol de ${VIEWER.email}` }).click();
+    await page.getByRole('option', { name: 'Solo lectura' }).click();
+    await expect.poll(async () => {
+      const users = await (await api.ctx.get('/api/admin/users', { headers: KEY })).json();
+      return users.find((user) => user.email === VIEWER.email)?.role;
+    }).toBe('viewer');
+  });
+
   test('staff does not see the configuration and the backend refuses it', async ({ page }) => {
     await login(page, STAFF);
     await expect(page).toHaveURL(/\/admin$/);

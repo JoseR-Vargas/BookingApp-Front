@@ -14,9 +14,9 @@ const CHEVRON =
 
 // Legacy `.form-select option` colors: free slots green, booked (disabled) slots red. They are set per
 // option (not in OPTION) so two competing `text-*` utilities never depend on stylesheet order.
-const optionLook = (disabled) => JSON.stringify({
-  additionalClasses: [[null, [disabled ? 'text-error' : 'text-success']]],
-});
+const optionLook = (disabled, plain) => (plain
+  ? undefined
+  : JSON.stringify({ additionalClasses: [[null, [disabled ? 'text-error' : 'text-success']]] }));
 
 const escapeAttribute = (text) => String(text).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 
@@ -46,6 +46,12 @@ export default function Select({
   required,
   toggleClassName,
   nativeClassName = '',
+  // `window` opens the list at the level of the page, so a scrolling container (a table) does not
+  // clip it. The default keeps the list inside its field, as the booking form always had it.
+  dropdownScope,
+  // The green / red of the options means "free / booked" in the booking form. A select of something
+  // else (a role, a plan) keeps the plain text color.
+  plainOptions = false,
 }) {
   const selectRef = useRef(null);
   const pluginRef = useRef(null);
@@ -75,6 +81,7 @@ export default function Select({
     // Always open downwards: Preline otherwise flips the list upwards when it thinks there is no room
     // below (inside the scrolling dialog), which hid the field the user is filling in.
     dropdownVerticalFixedPlacement: 'bottom',
+    ...(dropdownScope ? { dropdownScope } : {}),
     optionTag: OPTION_TAG,
     optionClasses: OPTION,
     optionTemplate: OPTION_TEMPLATE,
@@ -123,7 +130,7 @@ export default function Select({
             key={option.value}
             value={option.value}
             disabled={option.disabled}
-            data-hs-select-option={optionLook(option.disabled)}
+            data-hs-select-option={optionLook(option.disabled, plainOptions)}
           >
             {option.label}
           </option>
