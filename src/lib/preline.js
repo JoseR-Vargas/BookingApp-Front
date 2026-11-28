@@ -16,7 +16,13 @@
 const loaders = {
   dropdown: () => import('@preline/dropdown/non-auto.mjs'),
   overlay: () => import('@preline/overlay/non-auto.mjs'),
-  select: () => import('@preline/select/non-auto.mjs'),
+  // The select opens its list at the level of the page (`dropdownScope: "window"`, used inside a table
+  // that scrolls) through Floating UI, which it looks up on `window`. Without it the list stays inside
+  // its cell and the table clips it. Only the admin panel pays for it: it loads on demand.
+  select: async () => {
+    await import('../vendor-globals-floating.js');
+    return import('@preline/select/non-auto.mjs');
+  },
   combobox: () => import('@preline/combobox/non-auto.mjs'),
   datepicker: async () => {
     await import('../vendor-globals-datepicker.js');

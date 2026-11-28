@@ -181,3 +181,34 @@ describe('Select plugin wiring', () => {
     expect(instances.filter((i) => i.destroy.mock.calls.length === 0)).toHaveLength(1);
   });
 });
+
+describe('Select for something other than hours (a role, a plan)', () => {
+  const ROLES = [{ value: 'owner', label: 'Dueño' }, { value: 'staff', label: 'Personal' }];
+
+  const renderRoles = (props = {}) => render(
+    <Select ariaLabel="Rol" placeholder="Elige" options={ROLES} value="owner" onChange={() => {}} {...props} />,
+  );
+
+  it('colors the options green by default: that is "free" in the booking form', () => {
+    renderRoles();
+    const option = within(screen.getByLabelText('Rol')).getByRole('option', { name: 'Dueño' });
+    expect(option.getAttribute('data-hs-select-option')).toContain('text-success');
+  });
+
+  it('keeps the plain text color with plainOptions', () => {
+    renderRoles({ plainOptions: true });
+    const option = within(screen.getByLabelText('Rol')).getByRole('option', { name: 'Dueño' });
+    expect(option).not.toHaveAttribute('data-hs-select-option');
+  });
+
+  it('opens the list over the page when it is asked to (inside a table that scrolls)', async () => {
+    renderRoles({ dropdownScope: 'window' });
+    await waitFor(() => expect(instances).toHaveLength(1));
+    expect(instances[0].options.dropdownScope ?? JSON.parse(screen.getByLabelText('Rol').getAttribute('data-hs-select')).dropdownScope).toBe('window');
+  });
+
+  it('keeps the list inside its field by default, as the booking form always had it', () => {
+    renderRoles();
+    expect(JSON.parse(screen.getByLabelText('Rol').getAttribute('data-hs-select'))).not.toHaveProperty('dropdownScope');
+  });
+});
