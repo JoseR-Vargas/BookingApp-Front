@@ -9,7 +9,7 @@ import { CONTROL_CLASSES, LABEL_CLASSES } from '../components/ui/controls.js';
 import PasswordInput from '../components/ui/PasswordInput.jsx';
 import Spinner from '../components/ui/Spinner.jsx';
 import { signUpBusiness } from '../services/signupService.js';
-import { slugify } from '../tenancy/tenant-slug.js';
+import { slugify, slugifyWhileTyping } from '../tenancy/tenant-slug.js';
 
 function Field({ id, label, hint, ...inputProps }) {
   return (
@@ -51,7 +51,7 @@ export default function Signup() {
         adminName: form.adminName.trim(),
         email: form.email.trim(),
         password: form.password,
-        slug: form.slug.trim(),
+        slug: slugify(form.slug),
       });
       navigate(`/n/${created.slug}/asistente`);
     } catch (err) {
@@ -74,7 +74,7 @@ export default function Signup() {
             id="slug"
             label="Dirección de tu negocio"
             value={form.slug}
-            onChange={(event) => { setSlugTouched(true); change('slug')(event); }}
+            onChange={(event) => { setSlugTouched(true); setForm((current) => ({ ...current, slug: slugifyWhileTyping(event.target.value) })); }}
             hint={form.slug ? `Tus clientes entrarán por /n/${form.slug}` : 'Letras minúsculas, números y guiones.'}
           />
           <Field id="adminName" label="Tu nombre" value={form.adminName} onChange={change('adminName')} autoComplete="name" />

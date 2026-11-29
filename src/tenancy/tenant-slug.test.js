@@ -18,3 +18,22 @@ describe('slugify', () => {
     expect(slug.endsWith('-')).toBe(false);
   });
 });
+
+describe('slugifyWhileTyping', () => {
+  it('turns what the person types into a valid address as they type', async () => {
+    const { slugifyWhileTyping } = await import('./tenant-slug.js');
+    expect(slugifyWhileTyping('Comercio 2160')).toBe('comercio-2160');
+    expect(slugifyWhileTyping('Barbería Don Pepe')).toBe('barberia-don-pepe');
+  });
+
+  it('keeps the dash of a space just typed, so the next word can follow', async () => {
+    const { slugifyWhileTyping } = await import('./tenant-slug.js');
+    expect(slugifyWhileTyping('comercio ')).toBe('comercio-');
+  });
+
+  it('drops leading dashes, collapses repeated ones and cuts at 40 characters', async () => {
+    const { slugifyWhileTyping } = await import('./tenant-slug.js');
+    expect(slugifyWhileTyping('  --a   b')).toBe('a-b');
+    expect(slugifyWhileTyping('a'.repeat(60))).toHaveLength(40);
+  });
+});
