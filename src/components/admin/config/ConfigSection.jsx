@@ -36,7 +36,8 @@ const TAB_ACTIVE = 'border-accent text-accent';
 const TAB_IDLE = 'border-transparent text-text-secondary hover:text-text-primary';
 
 export default function ConfigSection() {
-  const [tab, setTab] = useState('professionals');
+  // Coming back from the payment page the gateway adds `preapproval_id`: show the plan, where the result is.
+  const [tab, setTab] = useState(() => (new URLSearchParams(window.location.search).has('preapproval_id') ? 'plan' : 'professionals'));
   const [catalog, setCatalog] = useState(null);
   const [error, setError] = useState('');
   const tabRefs = useRef({});

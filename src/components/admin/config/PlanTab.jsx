@@ -6,6 +6,7 @@ import { PLANS, STATUS_LABELS, planName } from '../../../billing/plans.js';
 import {
   cancelSubscription,
   getSessionState,
+  getSubscription,
   resumeSubscription,
   startCheckout,
 } from '../../../services/adminService.js';
@@ -15,23 +16,57 @@ import Spinner from '../../ui/Spinner.jsx';
 import Card from '../Card.jsx';
 
 const yesNo = (value) => (value ? 'Sí' : 'No');
+
+/** UYU 390 -> "$ 390 UYU por mes". */
+const priceLabel = (price) => `$ ${new Intl.NumberFormat('es-UY').format(price.amount)} ${price.currency} por mes`;
+
+// Coming back from the gateway the payment may not be confirmed yet (it arrives by webhook): ask again a few times.
+const CONFIRM_EVERY_MS = 3000;
+const CONFIRM_ATTEMPTS = 10;
+const returnedFromPayment = () => new URLSearchParams(window.location.search).has('preapproval_id');
 const date = (iso) => new Date(iso).toLocaleDateString('es-UY', { day: 'numeric', month: 'long', year: 'numeric' });
 
 export default function PlanTab() {
   const [plan, setPlan] = useState(undefined); // undefined = loading, null = no subscription
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
+  const [prices, setPrices] = useState({});
+  const [confirming, setConfirming] = useState(returnedFromPayment);
 
   const load = useCallback(async () => {
     try {
-      setPlan((await getSessionState()).plan);
+      const next = (await getSessionState()).plan;
+      setPlan(next);
       setError('');
+      return next;
     } catch (err) {
       setError(err.message);
+      return undefined;
     }
   }, []);
 
   useEffect(() => { load(); }, [load]);
+
+  // The prices are a courtesy: without them the plans show as before.
+  useEffect(() => {
+    getSubscription()
+      .then((state) => setPrices(Object.fromEntries((state.plans || []).filter((item) => item.price).map((item) => [item.id, item.price]))))
+      .catch(() => {});
+  }, []);
+
+  // Back from paying: wait for the webhook to activate the plan.
+  useEffect(() => {
+    if (!confirming) return undefined;
+    let attempts = 0;
+    const timer = setInterval(async () => {
+      attempts += 1;
+      const next = await load();
+      if ((next && next.planId !== 'gratis' && next.status === 'active') || attempts >= CONFIRM_ATTEMPTS) {
+        setConfirming(false);
+      }
+    }, CONFIRM_EVERY_MS);
+    return () => clearInterval(timer);
+  }, [confirming, load]);
 
   const run = async (key, action, success) => {
     setBusy(key);
@@ -72,6 +107,11 @@ export default function PlanTab() {
 
   return (
     <div>
+      {confirming && (
+        <p role="status" data-testid="plan-confirming" className="mb-4 rounded-lg border border-border bg-accent-muted p-3 text-sm">
+          Estamos confirmando tu pago con Mercado Pago. Esto puede tardar unos segundos.
+        </p>
+      )}
       <Card title="Tu plan">
         {plan ? (
           <div data-testid="plan-current" className="text-sm leading-loose">
@@ -113,6 +153,7 @@ export default function PlanTab() {
       <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3" data-testid="plan-grid">
         {PLANS.filter((item) => item.id !== 'gratis' || current === null).map((item) => (
           <Card key={item.id} title={item.name}>
+            {prices[item.id] && <p data-testid={`plan-price-${item.id}`} className="mb-2 text-lg font-bold">{priceLabel(prices[item.id])}</p>}
             <ul className="mb-4 text-sm leading-loose">
               <li>{item.limits.professionals} profesionales</li>
               <li>{item.limits.locations} {item.limits.locations === 1 ? 'local' : 'locales'}</li>
