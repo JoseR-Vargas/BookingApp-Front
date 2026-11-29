@@ -147,6 +147,8 @@ export const getSessionState = async () => {
 
 // ----- Subscription of the business (owner only, spec 23) -----
 // `checkoutUrl` is where the payment gateway takes the owner to pay.
+/** The plans of the catalog with their price (spec 29), and the plan of the business. */
+export const getSubscription = () => adminRequest('GET', '/api/admin/subscription');
 export const startCheckout = (planId) => adminRequest('POST', '/api/admin/subscription/checkout', { planId });
 export const cancelSubscription = () => adminRequest('POST', '/api/admin/subscription/cancel');
 export const resumeSubscription = () => adminRequest('POST', '/api/admin/subscription/resume');

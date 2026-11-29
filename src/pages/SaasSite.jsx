@@ -1,13 +1,19 @@
 // Public SaaS site (spec 25): what the product offers, the plans and how to start. The sign-up form
 // of the spec 21 is reused: a business created here gets its owner and its session.
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import BrandMark from '../components/ui/BrandMark.jsx';
 import Button from '../components/ui/Button.jsx';
 import { PLANS } from '../billing/plans.js';
+import { apiClient } from '../core/apiClient.js';
 
-const PRICES = { gratis: 'Gratis', pro: '19 USD/mes', negocio: '49 USD/mes' };
+/** The price of a plan as the site shows it: the free plan says so, a paid one shows what the backend charges. */
+const priceText = (plan, price) => {
+  if (plan.id === 'gratis') return 'Gratis';
+  if (!price) return '';
+  return `$ ${new Intl.NumberFormat('es-UY').format(price.amount)} ${price.currency}/mes`;
+};
 
 const FEATURES = [
   'Reservas online con confirmación por correo',
@@ -19,6 +25,14 @@ const FEATURES = [
 
 export default function SaasSite() {
   const [email, setEmail] = useState('');
+  // The prices come from the backend (they are configuration, not code). Without them the plans show with no price.
+  const [prices, setPrices] = useState({});
+
+  useEffect(() => {
+    apiClient.get('/api/plans')
+      .then((answer) => setPrices(Object.fromEntries((answer.plans || []).filter((item) => item.price).map((item) => [item.id, item.price]))))
+      .catch(() => {});
+  }, []);
 
   return (
     <main className="min-h-screen-dvh bg-bg-primary">
@@ -47,7 +61,7 @@ export default function SaasSite() {
           {PLANS.map((plan) => (
             <div key={plan.id} className="rounded-lg border border-border bg-bg-secondary p-6 text-left">
               <h3 className="mb-1 text-lg font-bold">{plan.name}</h3>
-              <p className="mb-4 text-sm text-text-secondary">{PRICES[plan.id] || ''}</p>
+              <p className="mb-4 text-sm text-text-secondary">{priceText(plan, prices[plan.id])}</p>
               <ul className="mb-6 text-sm leading-loose">
                 <li>{plan.limits.professionals} profesionales</li>
                 <li>{plan.limits.locations} {plan.limits.locations === 1 ? 'local' : 'locales'}</li>

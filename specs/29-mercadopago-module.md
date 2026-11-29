@@ -101,3 +101,11 @@ Si Mercado Pago necesita más datos para verificar la firma (`x-request-id`, id 
 ## What is **not** in this spec
 
 El dashboard del dueño (spec 27), el checklist de primeros pasos (spec 28), otras pasarelas, facturación fiscal, métricas de ingresos.
+
+## Notas de la implementación (2026-11-28)
+
+- Las compras viajan con `metadata` (`tenant`, `plan`) en lugar de campos de billing: el módulo `payments` no conoce planes ni negocios. En Mercado Pago van en `external_reference` como `tenant=sur&plan=pro`.
+- `parseEvent` puede devolver una promesa: Mercado Pago solo avisa *qué* cambió y el estado real se consulta a su API.
+- Se agregó `GET /api/plans` (público, sin negocio) para que la landing muestre el precio real en UYU; antes mostraba un precio fijo en USD.
+- Con la pasarela `fake` en producción el backend arranca, avisa en el log y usa un secreto aleatorio (nunca el secreto público de desarrollo).
+- **No verificado:** el pago de punta a punta contra el sandbox real de Mercado Pago (requiere credenciales y usuarios de prueba del dueño). Los campos de la API se tomaron de la documentación oficial; el contrato y el adaptador se probaron contra una API simulada. Seguir `docs/mercadopago-setup.md`, sección 5.

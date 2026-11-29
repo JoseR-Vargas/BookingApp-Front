@@ -4,8 +4,8 @@
 
 export const PLANS = [
   { id: 'gratis', name: 'Gratis', limits: { professionals: 1, locations: 1, bookingsPerMonth: 50, publicPage: false, reminders: false } },
-  { id: 'pro', name: 'Pro', limits: { professionals: 3, locations: 2, bookingsPerMonth: 500, publicPage: true, reminders: true } },
-  { id: 'negocio', name: 'Negocio', limits: { professionals: 10, locations: 5, bookingsPerMonth: 2000, publicPage: true, reminders: true } },
+  { id: 'pro', name: 'Pro', limits: { professionals: 12, locations: 2, bookingsPerMonth: 500, publicPage: true, reminders: true } },
+  { id: 'negocio', name: 'Negocio', limits: { professionals: 20, locations: 5, bookingsPerMonth: 2000, publicPage: true, reminders: true } },
 ];
 
 export const STATUS_LABELS = {

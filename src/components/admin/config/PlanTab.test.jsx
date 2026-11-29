@@ -14,7 +14,7 @@ let assign;
 
 const PRO = {
   planId: 'pro', status: 'active', currentPeriodEnd: '2030-02-15T00:00:00.000Z', cancelAtPeriodEnd: false,
-  limits: { professionals: 3, locations: 2, bookingsPerMonth: 500, publicPage: true, reminders: true },
+  limits: { professionals: 12, locations: 2, bookingsPerMonth: 500, publicPage: true, reminders: true },
   usage: { professionals: 2, locations: 1, bookingsThisMonth: 40 },
 };
 
@@ -27,6 +27,13 @@ beforeEach(() => {
     const path = url.replace(/^https?:\/\/[^/]+/, '');
     calls.push([init.method, path, init.body && JSON.parse(init.body)]);
     if (path === '/api/admin/session') return { ok: true, status: 200, json: async () => session };
+    if (path === '/api/admin/subscription') {
+      return { ok: true, status: 200, json: async () => ({ plans: [
+        { id: 'gratis', name: 'Gratis', price: null },
+        { id: 'pro', name: 'Pro', price: { amount: 1390, currency: 'UYU' } },
+        { id: 'negocio', name: 'Negocio', price: { amount: 990, currency: 'UYU' } },
+      ], subscription: null }) };
+    }
     if (path.endsWith('/checkout')) return { ok: true, status: 201, json: async () => ({ checkoutUrl: 'https://pay.example/c/1' }) };
     return { ok: true, status: 201, json: async () => ({}) };
   }));
@@ -54,13 +61,30 @@ describe('PlanTab', () => {
     expect(calls).toContainEqual(['POST', '/api/admin/subscription/checkout', { planId: 'pro' }]);
   });
 
+  it('shows the price of each paid plan in the currency of the gateway', async () => {
+    render(<PlanTab />);
+    expect(await screen.findByTestId('plan-price-pro')).toHaveTextContent('$ 1.390 UYU por mes');
+    expect(screen.getByTestId('plan-price-negocio')).toHaveTextContent('$ 990 UYU por mes');
+  });
+
+  it('still shows the plans when the prices cannot be read', async () => {
+    installMockHttp(vi.fn(async (url) => {
+      const path = url.replace(/^https?:\/\/[^/]+/, '');
+      if (path === '/api/admin/session') return { ok: true, status: 200, json: async () => session };
+      return { ok: false, status: 500, json: async () => ({ message: 'x' }) };
+    }));
+    render(<PlanTab />);
+    expect(await screen.findByTestId('plan-choose-pro')).toBeInTheDocument();
+    expect(screen.queryByTestId('plan-price-pro')).not.toBeInTheDocument();
+  });
+
   it('shows the current plan, its renewal and its usage', async () => {
     session = { ...session, plan: PRO };
     render(<PlanTab />);
     const current = await screen.findByTestId('plan-current');
     expect(current).toHaveTextContent('Pro · Activo');
     expect(current).toHaveTextContent('Se renueva el');
-    expect(current).toHaveTextContent('2 de 3 profesionales');
+    expect(current).toHaveTextContent('2 de 12 profesionales');
     expect(current).toHaveTextContent('40 de 500 reservas este mes');
     expect(screen.getByText('Tu plan actual')).toBeInTheDocument();
   });
@@ -83,5 +107,28 @@ describe('PlanTab', () => {
     session = { ...session, plan: { ...PRO, status: 'past_due' } };
     render(<PlanTab />);
     expect(await screen.findByRole('alert')).toHaveTextContent('Tu negocio sigue funcionando');
+  });
+
+  describe('coming back from the payment page', () => {
+    afterEach(() => vi.useRealTimers());
+
+    it('says the payment is being confirmed, and stops when the plan is active', async () => {
+      vi.stubGlobal('location', { ...window.location, assign, pathname: '/admin', search: '?preapproval_id=pre_1' });
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      render(<PlanTab />);
+      expect(await screen.findByTestId('plan-confirming')).toHaveTextContent('Estamos confirmando tu pago');
+
+      // The webhook arrives: the next look finds the plan active.
+      session = { ...session, plan: PRO };
+      await vi.advanceTimersByTimeAsync(3100);
+      await waitFor(() => expect(screen.queryByTestId('plan-confirming')).not.toBeInTheDocument());
+      expect(screen.getByTestId('plan-current')).toHaveTextContent('Pro · Activo');
+    });
+
+    it('says nothing when the owner did not come from a payment', async () => {
+      render(<PlanTab />);
+      await screen.findByTestId('plan-choose-pro');
+      expect(screen.queryByTestId('plan-confirming')).not.toBeInTheDocument();
+    });
   });
 });

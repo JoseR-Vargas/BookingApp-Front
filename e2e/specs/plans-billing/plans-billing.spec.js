@@ -94,7 +94,7 @@ test.describe('plans and billing, end to end', () => {
     const after = JSON.parse(await (await request.get(`${BACKEND_ORIGIN}/api/admin/subscription`, { headers: { ...KEY, ...as } })).text());
     expect(after.subscription.planId).toBe('pro');
     expect(after.subscription.status).toBe('active');
-    expect(after.subscription.limits.professionals).toBe(3);
+    expect(after.subscription.limits.professionals).toBe(12);
 
     // The same event twice changes nothing.
     await pay(request, {
@@ -107,18 +107,18 @@ test.describe('plans and billing, end to end', () => {
 
   test('the limits of the plan are enforced and reading never is', async ({ request }) => {
     const as = { 'X-Tenant': SLUG };
-    // The plan "pro" allows 3 professionals.
-    for (const name of ['Pro A', 'Pro B', 'Pro C']) {
+    // The plan "pro" allows 12 professionals.
+    for (const name of Array.from({ length: 12 }, (_, i) => `Pro ${i + 1}`)) {
       const created = await request.post(`${BACKEND_ORIGIN}/api/admin/professionals`, {
         headers: { ...KEY, ...as }, data: { name, specialty: 'Barber', experience: '3 años' },
       });
       expect(created.status()).toBe(201);
     }
-    const fourth = await request.post(`${BACKEND_ORIGIN}/api/admin/professionals`, {
-      headers: { ...KEY, ...as }, data: { name: 'Pro D', specialty: 'Barber', experience: '3 años' },
+    const overLimit = await request.post(`${BACKEND_ORIGIN}/api/admin/professionals`, {
+      headers: { ...KEY, ...as }, data: { name: 'Pro 13', specialty: 'Barber', experience: '3 años' },
     });
-    expect(fourth.status()).toBe(403);
-    expect((await fourth.text()).length).toBeGreaterThan(0);
+    expect(overLimit.status()).toBe(403);
+    expect((await overLimit.text()).length).toBeGreaterThan(0);
 
     // Reading keeps working.
     expect((await request.get(`${BACKEND_ORIGIN}/api/catalog`, { headers: as })).status()).toBe(200);
