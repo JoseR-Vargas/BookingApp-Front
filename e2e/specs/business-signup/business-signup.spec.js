@@ -54,12 +54,22 @@ test.describe('business sign-up, end to end', () => {
     await page.getByRole('button', { name: 'Crear mi negocio' }).click();
 
     await page.waitForURL(`**/n/${UI_SLUG}/asistente`);
-    await expect(page.getByRole('heading', { name: 'Tus servicios' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Tu servicio' })).toBeVisible();
     // Every step can be skipped and revisited.
     await page.getByRole('button', { name: 'Saltar' }).click();
     await expect(page.getByRole('heading', { name: 'Tu equipo' })).toBeVisible();
     await page.getByRole('button', { name: 'Atrás' }).click();
-    await expect(page.getByRole('heading', { name: 'Tus servicios' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Tu servicio' })).toBeVisible();
+
+    // Saving the hours (step 3) takes the owner back up to the checklist, with the step marked.
+    await page.getByTestId('setup-step-schedule').click();
+    await page.getByTestId('schedule-save').scrollIntoViewIfNeeded();
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    await page.getByTestId('schedule-save').click();
+    await expect(page.getByText('Horarios guardados')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await expect(page.getByTestId('setup-step-schedule')).toHaveAttribute('data-done', 'true');
+    await expect(page.getByTestId('setup-progress')).toContainText('Sigue con: Tu servicio.');
 
     await page.getByRole('link', { name: 'Ir al panel' }).click();
     await page.waitForURL(`**/n/${UI_SLUG}/admin`);

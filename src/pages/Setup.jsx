@@ -15,12 +15,8 @@ import { getAdminCatalog } from '../services/adminService.js';
 import { useTenantPath } from '../tenancy/tenant-context.jsx';
 import { toast } from '../ui/toast.js';
 
-const STEPS = [
-  { key: 'services', title: 'Tus servicios', help: 'Qué ofreces, cuánto dura y cuánto cuesta.' },
-  { key: 'professionals', title: 'Tu equipo', help: 'Las personas que atienden. Puedes agregar más después.' },
-  { key: 'schedule', title: 'Tus horarios', help: 'Los días y horas en que atiendes.' },
-  { key: 'share', title: 'Tu página pública', help: 'Qué días y servicios ve tu cliente para reservar.' },
-];
+import { STEPS, isStepDone, pendingSteps } from './setup/progress.js';
+import { useReturnToChecklist } from './setup/useReturnToChecklist.js';
 
 export default function Setup() {
   const tenantLink = useTenantPath();
@@ -30,16 +26,23 @@ export default function Setup() {
 
   const load = useCallback(async ({ silent = false } = {}) => {
     try {
-      setCatalog(await getAdminCatalog());
+      const fresh = await getAdminCatalog();
+      setCatalog(fresh);
       setError('');
+      return fresh;
     } catch (err) {
       if (silent) toast.error(err.message);
       else setError(err.message);
+      return null;
     }
   }, []);
 
   useEffect(() => { load(); }, [load]);
   const refresh = useCallback(() => load({ silent: true }), [load]);
+  // The four steps share one rule: after a save, back to the checklist while some step is pending.
+  const { saved, onStepSaved } = useReturnToChecklist(refresh);
+  const pending = pendingSteps(catalog, saved);
+  const nextPending = pending[0];
 
   const step = STEPS[index];
   const last = index === STEPS.length - 1;
@@ -60,13 +63,13 @@ export default function Setup() {
       </div>
     );
   } else if (step.key === 'services') {
-    body = <ServicesTab services={catalog.services} professionals={catalog.professionals} onChanged={refresh} />;
+    body = <ServicesTab services={catalog.services} professionals={catalog.professionals} onChanged={onStepSaved('services')} />;
   } else if (step.key === 'professionals') {
-    body = <ProfessionalsTab professionals={catalog.professionals} locations={catalog.locations} onChanged={refresh} />;
+    body = <ProfessionalsTab professionals={catalog.professionals} locations={catalog.locations} onChanged={onStepSaved('professionals')} />;
   } else if (step.key === 'schedule') {
-    body = <ScheduleTab schedule={catalog.schedule} locations={catalog.locations} services={catalog.services} onChanged={refresh} />;
+    body = <ScheduleTab schedule={catalog.schedule} locations={catalog.locations} services={catalog.services} onChanged={onStepSaved('schedule')} />;
   } else {
-    body = <ShareTab publicAvailability={catalog.publicAvailability} services={catalog.services} onChanged={refresh} />;
+    body = <ShareTab publicAvailability={catalog.publicAvailability} services={catalog.services} onChanged={onStepSaved('share')} />;
   }
 
   return (
@@ -76,21 +79,37 @@ export default function Setup() {
         <p className="text-text-secondary">Configura tu negocio. Todo es opcional y se guarda solo.</p>
       </header>
 
-      <ol className="mb-6 flex flex-wrap justify-center gap-2" aria-label="Pasos">
-        {STEPS.map((item, position) => (
-          <li key={item.key}>
-            <button
-              type="button"
-              data-testid={`setup-step-${item.key}`}
-              aria-current={position === index ? 'step' : undefined}
-              onClick={() => setIndex(position)}
-              className={`cursor-pointer rounded-full border px-4 py-1 text-sm ${position === index ? 'border-accent text-accent' : 'border-border text-text-secondary'}`}
-            >
-              {position + 1}. {item.title}
-            </button>
-          </li>
-        ))}
+      <ol className="mb-3 flex flex-wrap justify-center gap-2" aria-label="Pasos">
+        {STEPS.map((item, position) => {
+          const done = isStepDone(item.key, catalog, saved);
+          const isNext = nextPending && nextPending.key === item.key;
+          let tone = 'border-border text-text-secondary';
+          if (done) tone = 'border-success text-success';
+          else if (position === index || isNext) tone = 'border-accent text-accent';
+          return (
+            <li key={item.key}>
+              <button
+                type="button"
+                data-testid={`setup-step-${item.key}`}
+                data-done={done ? 'true' : 'false'}
+                data-next={isNext ? 'true' : 'false'}
+                aria-current={position === index ? 'step' : undefined}
+                onClick={() => setIndex(position)}
+                className={`cursor-pointer rounded-full border px-4 py-1 text-sm ${tone} ${isNext ? 'font-bold' : ''}`}
+              >
+                {done ? '✓ ' : ''}{position + 1}. {item.title}
+              </button>
+            </li>
+          );
+        })}
       </ol>
+      {catalog && (
+        <p data-testid="setup-progress" role="status" className="mb-6 text-center text-sm text-text-secondary">
+          {pending.length === 0
+            ? '¡Listo! Los cuatro pasos están completos. Ya puedes ir al panel.'
+            : `Llevas ${STEPS.length - pending.length} de ${STEPS.length} pasos. Sigue con: ${nextPending.title}.`}
+        </p>
+      )}
 
       <section aria-label={step.title}>
         <h2 className="mb-1 text-xl font-bold">{step.title}</h2>

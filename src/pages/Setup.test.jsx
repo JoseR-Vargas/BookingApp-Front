@@ -22,7 +22,7 @@ describe('Setup wizard', () => {
 
   it('starts on the services step and offers to skip it', async () => {
     renderWizard();
-    expect(await screen.findByRole('heading', { name: 'Tus servicios' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Tu servicio' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Atrás' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Saltar' })).toBeInTheDocument();
   });
@@ -30,7 +30,7 @@ describe('Setup wizard', () => {
   it('moves forward, skips and goes back through the four steps', async () => {
     const actor = userEvent.setup();
     renderWizard();
-    await screen.findByRole('heading', { name: 'Tus servicios' });
+    await screen.findByRole('heading', { name: 'Tu servicio' });
 
     await actor.click(screen.getByRole('button', { name: 'Siguiente' }));
     expect(screen.getByRole('heading', { name: 'Tu equipo' })).toBeInTheDocument();
@@ -47,7 +47,7 @@ describe('Setup wizard', () => {
   it('lets the visitor jump to any step', async () => {
     const actor = userEvent.setup();
     renderWizard();
-    await screen.findByRole('heading', { name: 'Tus servicios' });
+    await screen.findByRole('heading', { name: 'Tu servicio' });
     await actor.click(screen.getByTestId('setup-step-share'));
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Tu página pública' })).toBeInTheDocument());
   });
