@@ -27,7 +27,7 @@ beforeEach(() => {
     const path = url.replace(/^https?:\/\/[^/]+/, '');
     calls.push([init.method, path, init.body && JSON.parse(init.body)]);
     if (path === '/api/admin/session') return { ok: true, status: 200, json: async () => session };
-    if (path === '/api/admin/subscription') {
+    if (path === '/api/plans') {
       return { ok: true, status: 200, json: async () => ({ plans: [
         { id: 'gratis', name: 'Gratis', price: null },
         { id: 'pro', name: 'Pro', price: { amount: 1390, currency: 'UYU' } },
@@ -76,6 +76,14 @@ describe('PlanTab', () => {
     render(<PlanTab />);
     expect(await screen.findByTestId('plan-choose-pro')).toBeInTheDocument();
     expect(screen.queryByTestId('plan-price-pro')).not.toBeInTheDocument();
+  });
+
+  it('asks the backend for the plan of the business once, and takes the prices from the public catalog', async () => {
+    render(<PlanTab />);
+    await screen.findByTestId('plan-price-pro');
+    const authenticated = calls.filter(([, path]) => path.startsWith('/api/admin/'));
+    expect(authenticated.map(([method, path]) => method + ' ' + path)).toEqual(['GET /api/admin/session']);
+    expect(calls.map(([method, path]) => method + ' ' + path)).toContain('GET /api/plans');
   });
 
   it('shows the current plan, its renewal and its usage', async () => {
