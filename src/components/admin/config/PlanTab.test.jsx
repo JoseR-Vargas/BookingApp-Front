@@ -14,7 +14,7 @@ let assign;
 
 const PRO = {
   planId: 'pro', status: 'active', currentPeriodEnd: '2030-02-15T00:00:00.000Z', cancelAtPeriodEnd: false,
-  limits: { professionals: 3, locations: 2, bookingsPerMonth: 500, publicPage: true, reminders: true },
+  limits: { professionals: 12, locations: 2, bookingsPerMonth: 500, publicPage: true, reminders: true },
   usage: { professionals: 2, locations: 1, bookingsThisMonth: 40 },
 };
 
@@ -84,7 +84,7 @@ describe('PlanTab', () => {
     const current = await screen.findByTestId('plan-current');
     expect(current).toHaveTextContent('Pro · Activo');
     expect(current).toHaveTextContent('Se renueva el');
-    expect(current).toHaveTextContent('2 de 3 profesionales');
+    expect(current).toHaveTextContent('2 de 12 profesionales');
     expect(current).toHaveTextContent('40 de 500 reservas este mes');
     expect(screen.getByText('Tu plan actual')).toBeInTheDocument();
   });

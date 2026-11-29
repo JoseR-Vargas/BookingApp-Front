@@ -103,8 +103,8 @@ test.describe('the panel of the owner of the system, end to end', () => {
     await page.goto('/');
     await expect(page.getByRole('heading', { name: 'Planes' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Gratis' })).toBeVisible();
-    await expect(page.getByText('$ 390 UYU/mes')).toBeVisible();
-    await expect(page.getByText('$ 990 UYU/mes')).toBeVisible();
+    await expect(page.getByText('$ 410 UYU/mes')).toBeVisible();
+    await expect(page.getByText('$ 610 UYU/mes')).toBeVisible();
     await page.getByRole('link', { name: 'Empezar' }).first().click();
     await expect(page).toHaveURL(/\/empezar$/);
     await expect(page.getByRole('button', { name: 'Crear mi negocio' })).toBeVisible();

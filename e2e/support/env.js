@@ -30,8 +30,8 @@ export const BACKEND_ENV = {
   PAYMENT_GATEWAY: 'fake',
   PAYMENT_WEBHOOK_SECRET: 'e2e-payment-secret',
   // What the plans cost (spec 29): the public site shows them.
-  PLAN_PRICE_PRO: '390',
-  PLAN_PRICE_NEGOCIO: '990',
+  PLAN_PRICE_PRO: '410',
+  PLAN_PRICE_NEGOCIO: '610',
   // The reminders (spec 24): the simulator sender and a round every three seconds.
   REMINDERS_SENDER: 'fake',
   REMINDERS_INTERVAL_MINUTES: '0.05',
