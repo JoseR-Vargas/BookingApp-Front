@@ -25,7 +25,6 @@ export default function SaasSite() {
       <header className="mx-auto flex max-w-4xl items-center justify-between px-4 py-6">
         <BrandMark textClassName="font-display text-lg font-bold" logoClassName="h-8 w-8" />
         <nav className="flex items-center gap-4">
-          <Link to="/" className="text-sm text-text-secondary no-underline hover:text-accent">Ver un negocio</Link>
           <Link to="/empezar" className="text-sm text-accent no-underline hover:underline">Empezar</Link>
         </nav>
       </header>

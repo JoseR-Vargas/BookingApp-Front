@@ -7,22 +7,38 @@ import Login from './pages/Login.jsx';
 import RequireAuth from './components/auth/RequireAuth.jsx';
 import FakeCheckout from './pages/FakeCheckout.jsx';
 import SaasSite from './pages/SaasSite.jsx';
+import OwnerLogin from './pages/owner/OwnerLogin.jsx';
 import Signup from './pages/Signup.jsx';
 import Setup from './pages/Setup.jsx';
 import TenantLayout from './tenancy/TenantLayout.jsx';
 
 // The panel (charts + socket client) is only needed by the admin: keep it out of the public bundle.
 const Admin = lazy(() => import('./pages/Admin.jsx'));
+// The dashboard of the owner of the platform (spec 27) is its own chunk: no business ships it.
+const OwnerBusinessesPage = lazy(() => import('./pages/owner/OwnerBusinessesPage.jsx'));
 
 export default function App() {
   return (
     <Routes>
-      {/* The default business keeps the plain routes; every other one lives under /n/<slug>. */}
-      <Route path="/" element={<Home />} />
+      {/* The root is the site of the product (spec 27); no business is served there. The default
+          business answers at /n/<its slug> and keeps the plain routes below, so the links shared
+          before (cancel links of sent emails, bookmarks) keep working. */}
+      <Route path="/" element={<SaasSite />} />
       <Route path="/disponibilidad" element={<Availability />} />
       <Route path="/login" element={<Login />} />
       <Route path="/empezar" element={<Signup />} />
-      <Route path="/saas" element={<SaasSite />} />
+      <Route path="/saas" element={<Navigate to="/" replace />} />
+      {/* The owner of the platform (spec 27): not linked from any page. */}
+      <Route path="/owner" element={<OwnerLogin />} />
+      <Route
+        path="/owner/negocios"
+        element={(
+          <Suspense fallback={null}>
+            <OwnerBusinessesPage />
+          </Suspense>
+        )}
+      />
+      <Route path="/owner/*" element={<Navigate to="/owner" replace />} />
       <Route path="/plan/fake-checkout" element={<FakeCheckout />} />
       <Route path="/cancelar/:token" element={<CancelBooking />} />
       <Route

@@ -105,7 +105,7 @@ test.describe('branding by admin, end to end', () => {
     await page.getByTestId('branding-save').click();
     await expect(page.getByText('Marca guardada')).toBeVisible();
 
-    await page.goto('/');
+    await page.goto('/n/principal');
     await expect(page.locator('#hero-heading')).toHaveText(BRAND.businessName);
     await expect(page.locator('header img[alt="[TEST] Barbería Don Pepe"]')).toBeVisible();
     expect(await page.evaluate(rootVar, '--brand-bg')).toBe('#ffffff');
@@ -132,7 +132,7 @@ test.describe('branding by admin, end to end', () => {
   });
 
   test('default palette: blue buttons (hover too) with a white label, fucsia highlighted text', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/n/principal');
     const reserve = page.locator('#inicio').getByRole('button', { name: 'Reservar Cita' });
     await expect(reserve).toBeVisible();
     const look = () => reserve.evaluate((node) => {

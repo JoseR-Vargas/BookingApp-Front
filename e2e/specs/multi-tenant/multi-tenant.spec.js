@@ -65,7 +65,8 @@ test.describe('two businesses, end to end', () => {
     expect(new Set(tenants)).toEqual(new Set([SLUG]));
 
     tenants.length = 0;
-    await page.goto('/');
+    // The plain routes still belong to the default business (the root is the site of the product).
+    await page.goto('/disponibilidad');
     await expect.poll(() => tenants.length).toBeGreaterThan(0);
     expect(new Set(tenants)).toEqual(new Set([null]));
   });

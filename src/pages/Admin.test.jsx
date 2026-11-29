@@ -996,11 +996,13 @@ describe('the address of the panel', () => {
     );
   };
 
-  it('opens the section of the address (/admin/negocios)', async () => {
+  it('has no section of businesses: /admin/negocios opens the dashboard and the menu does not offer it (spec 27)', async () => {
     renderAt('/admin/negocios');
     expect(
-      await screen.findByRole('heading', { name: 'Negocios de la plataforma' }),
+      await screen.findByRole('heading', { name: 'Dashboard' }),
     ).toBeInTheDocument();
+    expect(screen.queryByText('Negocios')).not.toBeInTheDocument();
+    expect(screen.queryByText('Negocios de la plataforma')).not.toBeInTheDocument();
   });
 
   it('ignores an address that names no section and opens the dashboard', async () => {

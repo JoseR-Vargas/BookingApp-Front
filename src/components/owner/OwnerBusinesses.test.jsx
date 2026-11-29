@@ -5,7 +5,8 @@ import { installMockHttp, restoreHttp } from '../../test/mockHttp.js';
 
 vi.mock('../../ui/toast.js', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-import PlatformSection from './PlatformSection.jsx';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import OwnerBusinesses from './OwnerBusinesses.jsx';
 
 const business = (overrides) => ({
   id: 'b1', slug: 'sur', name: 'Barbería Sur', status: 'active', isDefault: false,
@@ -18,15 +19,26 @@ const business = (overrides) => ({
 let calls;
 let answer;
 let businesses;
+let unauthorized;
+
+const renderBusinesses = () => render(
+  <MemoryRouter initialEntries={['/owner/negocios']}>
+    <Routes>
+      <Route path="/owner/negocios" element={<OwnerBusinesses />} />
+      <Route path="/owner" element={<p>login del dueño</p>} />
+    </Routes>
+  </MemoryRouter>,
+);
 
 beforeEach(() => {
-  sessionStorage.clear();
-  calls = [];
+    calls = [];
   answer = null;
   businesses = [business()];
+  unauthorized = false;
   installMockHttp(vi.fn(async (url, init) => {
     const path = url.replace(/^https?:\/\/[^/]+/, '');
     calls.push([init.method, path, init.headers && init.headers['x-platform-key'], init.body && JSON.parse(init.body)]);
+    if (unauthorized) return { ok: false, status: 401, json: async () => ({ message: 'Clave de plataforma inválida o ausente.' }) };
     if (path === '/api/platform/tenants') {
       return { ok: true, status: 200, json: async () => ({ businesses }) };
     }
@@ -50,36 +62,39 @@ beforeEach(() => {
 
 afterEach(() => restoreHttp());
 
-describe('PlatformSection', () => {
-  it('asks for the platform key when there is none', () => {
-    render(<PlatformSection />);
-    expect(screen.getByLabelText('Clave de plataforma')).toBeInTheDocument();
+describe('OwnerBusinesses', () => {
+  it('sends the request with no platform key: the cookie of the owner session opens it', async () => {
+    renderBusinesses();
+    await screen.findByText('Barbería Sur');
+    expect(calls[0][2]).toBeUndefined();
   });
 
-  it('lists the businesses and the metrics with the key', async () => {
-    sessionStorage.setItem('platformKey', 'k');
-    render(<PlatformSection />);
+  it('goes back to the login of the owner when the session is over (401)', async () => {
+    unauthorized = true;
+    renderBusinesses();
+    expect(await screen.findByText('login del dueño')).toBeInTheDocument();
+  });
+
+  it('lists the businesses and the metrics', async () => {
+    renderBusinesses();
     expect(await screen.findByText('Barbería Sur')).toBeInTheDocument();
     expect(screen.getByText('/n/sur')).toBeInTheDocument();
     expect(screen.getByTestId('platform-metrics')).toHaveTextContent('42');
-    expect(JSON.stringify(calls[0])).toContain('k');
-  });
+      });
 
   it('deletes a business only when the slug is confirmed', async () => {
-    sessionStorage.setItem('platformKey', 'k');
     const prompt = vi.spyOn(window, 'prompt').mockReturnValue('sur');
-    render(<PlatformSection />);
+    renderBusinesses();
     const button = await screen.findByTestId('platform-delete-sur');
     await userEvent.setup().click(button);
 
-    expect(calls).toContainEqual(['DELETE', '/api/platform/tenants/b1', 'k', { confirm: 'sur' }]);
+    expect(calls).toContainEqual(['DELETE', '/api/platform/tenants/b1', undefined, { confirm: 'sur' }]);
     prompt.mockRestore();
   });
 
   it('does not delete anything when the confirmation is cancelled', async () => {
-    sessionStorage.setItem('platformKey', 'k');
     const prompt = vi.spyOn(window, 'prompt').mockReturnValue(null);
-    render(<PlatformSection />);
+    renderBusinesses();
     await userEvent.setup().click(await screen.findByTestId('platform-delete-sur'));
 
     expect(calls.filter((call) => call[0] === 'DELETE')).toHaveLength(0);
@@ -87,18 +102,16 @@ describe('PlatformSection', () => {
   });
 
   it('does not offer the deletion of the business that answers by default', async () => {
-    sessionStorage.setItem('platformKey', 'k');
     businesses = [business({ isDefault: true })];
-    render(<PlatformSection />);
+    renderBusinesses();
     await screen.findByText('Barbería Sur');
     expect(screen.queryByTestId('platform-delete-sur')).not.toBeInTheDocument();
   });
 
   it('suspends a business', async () => {
-    sessionStorage.setItem('platformKey', 'k');
     const actor = userEvent.setup();
-    render(<PlatformSection />);
+    renderBusinesses();
     await actor.click(await screen.findByRole('button', { name: 'Suspender' }));
-    await waitFor(() => expect(calls).toContainEqual(['POST', '/api/platform/tenants/b1/suspend', 'k', undefined]));
+    await waitFor(() => expect(calls).toContainEqual(['POST', '/api/platform/tenants/b1/suspend', undefined, undefined]));
   });
 });

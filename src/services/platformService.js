@@ -1,38 +1,14 @@
-// ===== SERVICIO DE PLATAFORMA =====
-// The owner of the system (not a business) sees the aggregated signals of every business with a
-// separate key (`x-platform-key`). It never reads the data of a client.
+// ===== PLATFORM SERVICE =====
+// The owner of the system (not a business) sees the aggregated signals of every business. The
+// routes open with the session cookie of the owner account (spec 27): there is no key in the
+// browser. It never reads the data of a client.
 
 import { apiClient } from '../core/apiClient.js';
 
-const KEY_NAME = 'platformKey';
-
-/** The platform key of this browser session, if the owner typed it. */
-export function getPlatformKey() {
-  return sessionStorage.getItem(KEY_NAME) || '';
-}
-
-export function setPlatformKey(value) {
-  if (value) sessionStorage.setItem(KEY_NAME, value);
-  else sessionStorage.removeItem(KEY_NAME);
-}
-
-export function hasPlatformKey() {
-  return Boolean(getPlatformKey());
-}
-
-/** Every platform route travels with the platform key. */
-async function platformRequest(method, path, body) {
-  const key = getPlatformKey();
-  if (!key) {
-    const error = new Error('Falta la clave de plataforma.');
-    error.status = 401;
-    throw error;
-  }
-  const options = { headers: { 'x-platform-key': key } };
-  // GET takes only the options; the rest take the body and the options.
-  if (method === 'GET') return apiClient.get(path, options);
-  if (method === 'DELETE') return apiClient.request('DELETE', path, body, options);
-  return apiClient[method.toLowerCase()](path, body, options);
+/** Every platform route travels with the cookie of the owner session. */
+function platformRequest(method, path, body) {
+  if (method === 'GET') return apiClient.get(path);
+  return apiClient.request(method, path, body);
 }
 
 const json = async (promise) => {

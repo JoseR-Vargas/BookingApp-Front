@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // The routing contract is under test, not the pages themselves.
 vi.mock('./pages/Home.jsx', () => ({ default: () => <p>home page</p> }));
+vi.mock('./pages/SaasSite.jsx', () => ({ default: () => <p>saas site</p> }));
+vi.mock('./pages/owner/OwnerLogin.jsx', () => ({ default: () => <p>owner login</p> }));
 vi.mock('./pages/Login.jsx', () => ({ default: () => <p>login page</p> }));
 vi.mock('./pages/Admin.jsx', () => ({ default: () => <p>admin page</p> }));
 vi.mock('./pages/CancelBooking.jsx', () => ({ default: () => <p>cancel page</p> }));
@@ -47,15 +49,31 @@ describe('App routing', () => {
     expect(screen.getByText('cancel page')).toBeInTheDocument();
   });
 
-  it('serves the home page at /', () => {
+  it('serves the site of the product at /, not a business (spec 27)', () => {
     renderAt('/');
-    expect(screen.getByText('home page')).toBeInTheDocument();
+    expect(screen.getByText('saas site')).toBeInTheDocument();
+    expect(screen.queryByText('home page')).not.toBeInTheDocument();
+  });
+
+  it('sends /saas to the root, and serves the login of the owner at /owner', () => {
+    renderAt('/saas');
+    expect(screen.getByText('saas site')).toBeInTheDocument();
+  });
+
+  it('serves the login of the owner at /owner and sends any other /owner address there', () => {
+    renderAt('/owner');
+    expect(screen.getByText('owner login')).toBeInTheDocument();
+  });
+
+  it('sends an unknown /owner address to the login of the owner', () => {
+    renderAt('/owner/otra-cosa');
+    expect(screen.getByText('owner login')).toBeInTheDocument();
   });
 
   it.each([
     ['/admin.html', 'login page'],
     ['/login.html', 'login page'],
-    ['/index.html', 'home page'],
+    ['/index.html', 'saas site'],
   ])('legacy URL %s still resolves (unauthenticated)', (path, expected) => {
     renderAt(path);
 
