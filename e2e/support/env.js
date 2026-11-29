@@ -24,6 +24,8 @@ export const BACKEND_ENV = {
   NODE_ENV: 'development',
   // The sign-up e2e creates several businesses from one IP: the per-hour limit must not get in its way.
   SIGNUP_RATE_LIMIT_MAX: '1000',
+  // The owner login (spec 27) is limited per IP: every e2e run comes from the same one.
+  OWNER_LOGIN_LIMIT_MAX: '1000',
   // The fake payment gateway (spec 23): the e2e signs its own webhooks with this secret.
   PAYMENT_GATEWAY: 'fake',
   PAYMENT_WEBHOOK_SECRET: 'e2e-payment-secret',

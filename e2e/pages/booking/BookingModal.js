@@ -11,7 +11,8 @@ export class BookingModal {
   }
 
   async open() {
-    await this.page.goto('/');
+    // The default business answers at /n/principal: the root is the site of the product (spec 27).
+    await this.page.goto('/n/principal');
     await this.page.getByRole('button', { name: 'Reservar Cita', exact: true }).first().click();
     // The dialog root has no box of its own (its panel is fixed-positioned), so check its heading.
     await expect(this.dialog.getByRole('heading', { name: 'Reservar tu Cita' })).toBeVisible();

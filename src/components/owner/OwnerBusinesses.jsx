@@ -1,18 +1,18 @@
-// "Negocios" section of the panel (spec 25): the owner of the system sees every business with its
-// signals (plan, trial, bookings, storage) and can suspend it, reactivate it, extend its trial or
-// change its plan by hand. The platform key is separate from the admin key of a business.
+// The businesses of the platform (specs 25 and 27): the owner of the system sees every business with
+// its signals (plan, trial, bookings, storage) and can suspend it, reactivate it, extend its trial,
+// change its plan by hand or delete it. It lives in the dashboard of the owner (`/owner`), never in
+// the panel of a business.
 
 import { useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   changePlan,
   deleteBusiness,
   extendTrial,
   getBusiness,
   getPlatformMetrics,
-  hasPlatformKey,
   listBusinesses,
   reactivateBusiness,
-  setPlatformKey,
   suspendBusiness,
 } from '../../services/platformService.js';
 import { PLANS, STATUS_LABELS, planName } from '../../billing/plans.js';
@@ -23,50 +23,15 @@ import Spinner from '../ui/Spinner.jsx';
 import { LABEL_CLASSES, SELECT_NATIVE_CLASSES, SELECT_TOGGLE_CLASSES } from '../ui/controls.js';
 import {
   TABLE, TABLE_SCROLL, TABLE_WRAPPER, TBODY, TD, TD_ACTIONS, TD_FIRST, TH, TH_END, TH_START, TR,
-} from './tableStyles.js';
-import { CONTROL, Field, FormError } from './config/configParts.jsx';
+} from '../admin/tableStyles.js';
+import { CONTROL, Field } from '../admin/config/configParts.jsx';
 
 const MB = 1024 * 1024;
 const megabytes = (bytes) => (bytes === null || bytes === undefined ? '—' : `${(bytes / MB).toFixed(1)} MB`);
 const date = (iso) => (iso ? new Date(iso).toLocaleDateString('es-UY', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
 
-function KeyForm({ onReady }) {
-  const [key, setKey] = useState('');
-  const [error, setError] = useState('');
-
-  const submit = async (event) => {
-    event.preventDefault();
-    setError('');
-    try {
-      setPlatformKey(key.trim());
-      await listBusinesses();
-      onReady();
-    } catch (err) {
-      setPlatformKey('');
-      setError(err.message || 'La clave no es válida.');
-    }
-  };
-
-  return (
-    <form onSubmit={submit} className="mb-6 max-w-md">
-      <Field id="platform-key" label="Clave de plataforma" className="mb-3">
-        <input
-          id="platform-key"
-          data-testid="platform-key-input"
-          type="password"
-          value={key}
-          autoComplete="off"
-          onChange={(event) => setKey(event.target.value)}
-          className={CONTROL}
-        />
-      </Field>
-      <FormError message={error} testId="platform-key-error" />
-      <Button type="submit" size="sm">Ver los negocios</Button>
-    </form>
-  );
-}
-
-export default function PlatformSection() {
+export default function OwnerBusinesses() {
+  const navigate = useNavigate();
   const [state, setState] = useState(undefined);
   const [metrics, setMetrics] = useState(null);
   const [selected, setSelected] = useState(null);
@@ -82,9 +47,14 @@ export default function PlatformSection() {
       setMetrics(agg);
       setError('');
     } catch (err) {
+      // The session of the owner ended: back to the login.
+      if (err.status === 401) {
+        navigate('/owner', { replace: true });
+        return;
+      }
       setError(err.message);
     }
-  }, []);
+  }, [navigate]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -111,14 +81,6 @@ export default function PlatformSection() {
       toast.error(err.message);
     }
   };
-
-  if (!hasPlatformKey()) {
-    return (
-      <section aria-label="Negocios">
-        <KeyForm onReady={load} />
-      </section>
-    );
-  }
 
   if (error) {
     return (

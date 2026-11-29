@@ -5,7 +5,6 @@ export const NAV_ITEMS = [
   { section: 'bookings', label: 'Reservas', icon: 'fas fa-calendar-check' },
   { section: 'reports', label: 'Reportes', icon: 'fas fa-chart-bar' },
   { section: 'config', label: 'Configuración', icon: 'fas fa-cog' },
-  { section: 'platform', label: 'Negocios', icon: 'fas fa-building' },
 ];
 
 /** What each role may reach (spec 20). The backend is the authority: this only hides what would answer 403. */
@@ -16,8 +15,6 @@ export const canWriteBookings = (role) => role === 'owner' || role === 'staff';
 export const navItemsFor = (role) =>
   NAV_ITEMS.filter((item) => {
     if (item.section === 'config') return canConfigure(role);
-    // The businesses of the whole system are for the owner of the system.
-    if (item.section === 'platform') return canConfigure(role);
     return true;
   });
 
@@ -26,7 +23,7 @@ export const navItemsFor = (role) =>
  * the address works too, so a section can be shared or bookmarked. The name of the label is
  * accepted as well as the key of the section.
  */
-const SECTION_ALIASES = { negocios: 'platform' };
+const SECTION_ALIASES = {};
 
 export const sectionFromPath = (param) => {
   const name = String(param ?? '').trim().toLowerCase();
@@ -36,7 +33,6 @@ export const sectionFromPath = (param) => {
 };
 
 export const SECTION_TITLES = {
-  platform: 'Negocios de la plataforma',
   dashboard: 'Dashboard',
   bookings: 'Gestión de Reservas',
   reports: 'Reportes y Estadísticas',
