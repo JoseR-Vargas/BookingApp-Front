@@ -162,12 +162,20 @@
   --animate-fade-in: fade-in 0.5s ease-out;
   --animate-ring: ring 2s ease-in-out infinite;
   --animate-scale-pulse: scale-pulse 1.5s ease-in-out infinite;
+  /* The one moment of the site of the product: a slot of the sample booking gets picked, once. */
+  --animate-slot-pick: slot-pick 0.6s ease-out 1.2s both;
   --animate-lux-toast-in: lux-toast-in 0.32s cubic-bezier(0.34, 1.4, 0.64, 1) forwards;
   --animate-lux-toast-out: lux-toast-out 0.22s ease-in forwards;
   --animate-lux-toast-in-up: lux-toast-in-up 0.32s cubic-bezier(0.34, 1.4, 0.64, 1) forwards;
   --animate-lux-toast-out-down: lux-toast-out-down 0.22s ease-in forwards;
   /* Duration is dynamic (toast duration), set it inline: style={{ animationDuration }} */
   --animate-lux-toast-progress: lux-toast-progress linear forwards;
+
+  @keyframes slot-pick {
+    from { background-color: transparent; color: var(--color-text-primary); transform: scale(1); }
+    60% { transform: scale(1.06); }
+    to { background-color: var(--color-primary); color: var(--color-primary-foreground); transform: scale(1); }
+  }
 
   @keyframes fade-in {
     from { opacity: 0; transform: translateY(20px); }
