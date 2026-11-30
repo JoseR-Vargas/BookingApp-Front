@@ -4,7 +4,7 @@
 // blank screen.
 
 import { useEffect, useState } from 'react';
-import { Link, Outlet, useParams } from 'react-router-dom';
+import { Link, Outlet, useLocation, useParams } from 'react-router-dom';
 import { apiClient } from '../core/apiClient.js';
 import { parseTenantPath } from './tenant-resolver.js';
 import { TenantProvider } from './tenant-context.jsx';
@@ -14,8 +14,13 @@ const UNAVAILABLE = {
   403: 'Este negocio no está disponible en este momento.',
 };
 
+// A business that does not answer (suspended, trial over, plan not paid) hides its public pages, but
+// not its login or its panel: without them its owner could not get in to pay (spec 32).
+const OWNER_PAGES = /^\/n\/[^/]+\/(admin|login|asistente)(\/|$)/;
+
 export default function TenantLayout() {
   const { slug: raw } = useParams();
+  const { pathname } = useLocation();
   const slug = parseTenantPath(`/n/${raw}`);
   const [problem, setProblem] = useState(slug ? null : UNAVAILABLE[404]);
 
@@ -29,7 +34,7 @@ export default function TenantLayout() {
     return () => { cancelled = true; };
   }, [slug]);
 
-  if (problem) {
+  if (problem && !OWNER_PAGES.test(pathname)) {
     return (
       <main className="mx-auto max-w-md p-8 text-center">
         <h1 className="mb-2 text-xl font-bold">{problem}</h1>

@@ -26,6 +26,9 @@ export const BACKEND_ENV = {
   SIGNUP_RATE_LIMIT_MAX: '1000',
   // The owner login (spec 27) is limited per IP: every e2e run comes from the same one.
   OWNER_LOGIN_LIMIT_MAX: '1000',
+  // There is no mail in the suite to confirm the email, and the suite signs the same mailboxes up on every
+  // run (spec 34): the confirmation and the one trial per mailbox are off here.
+  EMAIL_VERIFICATION: 'off',
   // The fake payment gateway (spec 23): the e2e signs its own webhooks with this secret.
   PAYMENT_GATEWAY: 'fake',
   PAYMENT_WEBHOOK_SECRET: 'e2e-payment-secret',

@@ -6,10 +6,10 @@ import { PLANS, STATUS_LABELS, planName } from '../../../billing/plans.js';
 import {
   cancelSubscription,
   getSessionState,
-  getSubscription,
   resumeSubscription,
   startCheckout,
 } from '../../../services/adminService.js';
+import { apiClient } from '../../../core/apiClient.js';
 import { toast } from '../../../ui/toast.js';
 import Button from '../../ui/Button.jsx';
 import Spinner from '../../ui/Spinner.jsx';
@@ -47,9 +47,11 @@ export default function PlanTab() {
 
   useEffect(() => { load(); }, [load]);
 
-  // The prices are a courtesy: without them the plans show as before.
+  // The prices come from the public catalog (no login, cacheable): the tab asks the backend once for
+  // its own plan, and this one does not repeat the work of the session. A courtesy: without it the
+  // plans show as before.
   useEffect(() => {
-    getSubscription()
+    apiClient.get('/api/plans')
       .then((state) => setPrices(Object.fromEntries((state.plans || []).filter((item) => item.price).map((item) => [item.id, item.price]))))
       .catch(() => {});
   }, []);
@@ -102,8 +104,11 @@ export default function PlanTab() {
     );
   }
 
-  const current = plan ? plan.planId : null;
-  const renewing = plan && !plan.cancelAtPeriodEnd;
+  // The trial is the plan Pro for a few days (spec 33): it is hired, not "the current plan", and it
+  // has nothing to cancel.
+  const onTrial = Boolean(plan) && plan.status === 'trialing';
+  const current = plan && !onTrial ? plan.planId : null;
+  const renewing = plan && !plan.cancelAtPeriodEnd && !onTrial;
 
   return (
     <div>
@@ -121,7 +126,7 @@ export default function PlanTab() {
             )}
             {plan.currentPeriodEnd && (
               <p>
-                {plan.cancelAtPeriodEnd ? 'Termina el ' : 'Se renueva el '}
+                {plan.cancelAtPeriodEnd || onTrial ? (onTrial ? 'Tu prueba termina el ' : 'Termina el ') : 'Se renueva el '}
                 {date(plan.currentPeriodEnd)}
               </p>
             )}

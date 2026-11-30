@@ -8,13 +8,14 @@ import { BACKEND_ORIGIN, FAKE_EMAIL_DOMAIN } from '../../support/env.js';
 const UI_SLUG = 'alta-ui-e2e';
 const API_SLUG = 'alta-api-e2e';
 const PASSWORD = 'e2e-password-123';
-const SLUGS = [UI_SLUG, API_SLUG];
+const EXPIRED_SLUG = 'prueba-vencida-e2e';
+const SLUGS = [UI_SLUG, API_SLUG, EXPIRED_SLUG];
 
 function purge() {
   for (const slug of SLUGS) {
     const found = mongosh(`const t = db.tenants.findOne({ slug: '${slug}' }); print(t ? t._id.toHexString() : '')`);
     if (!found) continue;
-    for (const collection of ['branding', 'business_settings', 'locations', 'professionals', 'services', 'bookings', 'admin_users', 'admin_sessions']) {
+    for (const collection of ['branding', 'business_settings', 'locations', 'professionals', 'services', 'bookings', 'admin_users', 'admin_sessions', 'subscriptions']) {
       mongosh(`db.${collection}.deleteMany({ tenantId: ObjectId('${found}') })`);
     }
     mongosh(`db.tenants.deleteMany({ slug: '${slug}' })`);
@@ -73,7 +74,7 @@ test.describe('business sign-up, end to end', () => {
 
     await page.getByRole('link', { name: 'Ir al panel' }).click();
     await page.waitForURL(`**/n/${UI_SLUG}/admin`);
-    await expect(page.getByTestId('trial-banner')).toContainText('te quedan 14 días y 0 de 20 reservas');
+    await expect(page.getByTestId('trial-banner')).toContainText('te quedan 21 días.');
   });
 
   test('the new business is isolated, and a repeated or reserved address is rejected', async ({ request }) => {
@@ -89,6 +90,9 @@ test.describe('business sign-up, end to end', () => {
   test('the trial lets the quota of bookings in and then blocks the next one with 403', async ({ request }) => {
     expect((await signup(request, API_SLUG)).status()).toBe(201);
     // Fresh business: its record is not cached yet, so the quota change is read by the next request.
+    // This test is about a business with NO subscription (like the ones created before spec 33):
+    // a new one starts its trial as the plan Pro, so the subscription is removed.
+    mongosh(`const t = db.tenants.findOne({ slug: '${API_SLUG}' }); db.subscriptions.deleteMany({ tenantId: t._id })`);
     mongosh(`db.tenants.updateOne({ slug: '${API_SLUG}' }, { $set: { bookingQuota: 1 } })`);
     const as = { 'X-Tenant': API_SLUG };
 
@@ -117,5 +121,28 @@ test.describe('business sign-up, end to end', () => {
     expect(session.ok).toBe(true);
     const catalog = await request.get(`${BACKEND_ORIGIN}/api/catalog`, { headers: as });
     expect(catalog.status()).toBe(200);
+  });
+
+  // SPEC 32: when the trial is over the public side answers "not found", and the owner can still get in to pay.
+  test('a business whose trial is over is not found by the public, and its owner can still get in', async ({ request, page }) => {
+    expect((await signup(request, EXPIRED_SLUG)).status()).toBe(201);
+    const as = { 'X-Tenant': EXPIRED_SLUG };
+
+    // Fresh business: nothing of it is remembered yet, so the end of its trial is read by the next request.
+    // The trial is the subscription `trialing` of the plan Pro (spec 33) and the deadline of the business.
+    mongosh(`const t = db.tenants.findOne({ slug: '${EXPIRED_SLUG}' }); db.subscriptions.updateOne({ tenantId: t._id }, { $set: { currentPeriodEnd: new Date(Date.now() - 1000) } })`);
+    mongosh(`db.tenants.updateOne({ slug: '${EXPIRED_SLUG}' }, { $set: { trialEndsAt: new Date(Date.now() - 1000) } })`);
+    await expect.poll(async () => (await request.get(`${BACKEND_ORIGIN}/api/catalog`, { headers: as })).status(), { timeout: 15000, intervals: [1000] }).toBe(404);
+
+    const missing = await request.get(`${BACKEND_ORIGIN}/api/catalog`, { headers: as });
+    expect((await missing.json()).message).toBe('Negocio no encontrado');
+    expect((await request.post(`${BACKEND_ORIGIN}/api/bookings`, { headers: as, data: {} })).status()).toBe(404);
+    // The owner keeps the panel, and the panel says the trial is over.
+    const session = await (await request.get(`${BACKEND_ORIGIN}/api/admin/session`, { headers: as })).json();
+    expect(session.ok).toBe(true);
+    expect(session.trial.blocked).toBe(true);
+
+    await page.goto(`/n/${EXPIRED_SLUG}`);
+    await expect(page.getByText('No encontramos este negocio. Revisa el enlace.')).toBeVisible();
   });
 });

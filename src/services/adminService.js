@@ -142,13 +142,16 @@ export const getSessionState = async () => {
     trial: state && state.trial ? state.trial : null,
     storage: state && state.storage ? state.storage : null,
     plan: state && state.plan ? state.plan : null,
+    // false keeps the business closed to the public until the owner opens the link (spec 34); absent = confirmed.
+    emailVerified: state && state.emailVerified === false ? false : true,
   };
 };
 
+// ----- The link that confirms the email of the owner (spec 34) -----
+export const resendEmailVerification = () => adminRequest('POST', '/api/admin/email/resend');
+
 // ----- Subscription of the business (owner only, spec 23) -----
 // `checkoutUrl` is where the payment gateway takes the owner to pay.
-/** The plans of the catalog with their price (spec 29), and the plan of the business. */
-export const getSubscription = () => adminRequest('GET', '/api/admin/subscription');
 export const startCheckout = (planId) => adminRequest('POST', '/api/admin/subscription/checkout', { planId });
 export const cancelSubscription = () => adminRequest('POST', '/api/admin/subscription/cancel');
 export const resumeSubscription = () => adminRequest('POST', '/api/admin/subscription/resume');

@@ -76,7 +76,8 @@ test.describe('plans and billing, end to end', () => {
 
     const before = JSON.parse(await (await request.get(`${BACKEND_ORIGIN}/api/admin/subscription`, { headers: { ...KEY, ...as } })).text());
     expect(before.plans.map((plan) => plan.id)).toEqual(['gratis', 'pro', 'negocio']);
-    expect(before.subscription).toBeNull();
+    // A new business tries the plan Pro during its trial (spec 33).
+    expect(before.subscription).toMatchObject({ planId: 'pro', status: 'trialing' });
 
     const checkout = await request.post(`${BACKEND_ORIGIN}/api/admin/subscription/checkout`, {
       headers: { ...KEY, ...as }, data: { planId: 'pro' },

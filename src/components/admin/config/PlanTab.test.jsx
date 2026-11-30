@@ -27,7 +27,7 @@ beforeEach(() => {
     const path = url.replace(/^https?:\/\/[^/]+/, '');
     calls.push([init.method, path, init.body && JSON.parse(init.body)]);
     if (path === '/api/admin/session') return { ok: true, status: 200, json: async () => session };
-    if (path === '/api/admin/subscription') {
+    if (path === '/api/plans') {
       return { ok: true, status: 200, json: async () => ({ plans: [
         { id: 'gratis', name: 'Gratis', price: null },
         { id: 'pro', name: 'Pro', price: { amount: 1390, currency: 'UYU' } },
@@ -76,6 +76,14 @@ describe('PlanTab', () => {
     render(<PlanTab />);
     expect(await screen.findByTestId('plan-choose-pro')).toBeInTheDocument();
     expect(screen.queryByTestId('plan-price-pro')).not.toBeInTheDocument();
+  });
+
+  it('asks the backend for the plan of the business once, and takes the prices from the public catalog', async () => {
+    render(<PlanTab />);
+    await screen.findByTestId('plan-price-pro');
+    const authenticated = calls.filter(([, path]) => path.startsWith('/api/admin/'));
+    expect(authenticated.map(([method, path]) => method + ' ' + path)).toEqual(['GET /api/admin/session']);
+    expect(calls.map(([method, path]) => method + ' ' + path)).toContain('GET /api/plans');
   });
 
   it('shows the current plan, its renewal and its usage', async () => {
@@ -129,6 +137,36 @@ describe('PlanTab', () => {
       render(<PlanTab />);
       await screen.findByTestId('plan-choose-pro');
       expect(screen.queryByTestId('plan-confirming')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('during the trial (spec 33)', () => {
+    const TRIAL = { ...PRO, status: 'trialing', cancelAtPeriodEnd: false, currentPeriodEnd: '2030-02-15T00:00:00.000Z' };
+
+    it('says it is a trial of Pro, when it ends, and offers to hire both plans', async () => {
+      session = { ...session, plan: TRIAL };
+      render(<PlanTab />);
+      const current = await screen.findByTestId('plan-current');
+      expect(current).toHaveTextContent('Pro · En prueba');
+      expect(current).toHaveTextContent('Tu prueba termina el');
+      expect(screen.getByTestId('plan-choose-pro')).toBeInTheDocument();
+      expect(screen.getByTestId('plan-choose-negocio')).toBeInTheDocument();
+    });
+
+    it('does not offer to cancel a trial: there is nothing to cancel', async () => {
+      session = { ...session, plan: TRIAL };
+      render(<PlanTab />);
+      await screen.findByTestId('plan-current');
+      expect(screen.queryByRole('button', { name: 'Cancelar al final del período' })).not.toBeInTheDocument();
+      expect(screen.queryByText('Tu plan actual')).not.toBeInTheDocument();
+    });
+
+    it('keeps "Tu plan actual" and no purchase button on the plan that is paid', async () => {
+      session = { ...session, plan: PRO };
+      render(<PlanTab />);
+      await screen.findByTestId('plan-current');
+      expect(screen.getByText('Tu plan actual')).toBeInTheDocument();
+      expect(screen.queryByTestId('plan-choose-pro')).not.toBeInTheDocument();
     });
   });
 });

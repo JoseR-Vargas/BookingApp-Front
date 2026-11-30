@@ -45,6 +45,14 @@ beforeEach(() => {
 afterEach(() => restoreHttp());
 
 describe('Signup page', () => {
+  it('fixes the address as it is typed: capitals and spaces become lowercase and dashes', async () => {
+    const actor = userEvent.setup();
+    renderPage();
+    await actor.type(screen.getByLabelText('Dirección de tu negocio'), 'Comercio 2160');
+    expect(screen.getByLabelText('Dirección de tu negocio')).toHaveValue('comercio-2160');
+    expect(screen.getByText('Tus clientes entrarán por /n/comercio-2160')).toBeInTheDocument();
+  });
+
   it('suggests the address from the name and shows it', async () => {
     const actor = userEvent.setup();
     renderPage();
