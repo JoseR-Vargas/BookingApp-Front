@@ -35,10 +35,12 @@ export default function Admin() {
   const canWrite = canWriteBookings(role);
   const [trial, setTrial] = useState(null);
   const [storage, setStorage] = useState(null);
+  const [plan, setPlan] = useState(null);
   useEffect(() => {
     // The notice is a courtesy: if the state cannot be read the panel works without it.
     getSessionState().then((state) => {
       setTrial(state.trial);
+      setPlan(state.plan || null);
       setStorage(state.storage);
     }).catch(() => {});
   }, []);
@@ -194,7 +196,7 @@ export default function Admin() {
           />
         )}
       >
-        <TrialBanner trial={trial} />
+        <TrialBanner trial={trial} plan={plan} />
         <StorageNotice storage={storage} />
         {section === 'dashboard' && (
           <DashboardSection stats={data.stats} recentBookings={data.recentBookings} />

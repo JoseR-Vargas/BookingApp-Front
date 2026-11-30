@@ -104,8 +104,11 @@ export default function PlanTab() {
     );
   }
 
-  const current = plan ? plan.planId : null;
-  const renewing = plan && !plan.cancelAtPeriodEnd;
+  // The trial is the plan Pro for a few days (spec 33): it is hired, not "the current plan", and it
+  // has nothing to cancel.
+  const onTrial = Boolean(plan) && plan.status === 'trialing';
+  const current = plan && !onTrial ? plan.planId : null;
+  const renewing = plan && !plan.cancelAtPeriodEnd && !onTrial;
 
   return (
     <div>
@@ -123,7 +126,7 @@ export default function PlanTab() {
             )}
             {plan.currentPeriodEnd && (
               <p>
-                {plan.cancelAtPeriodEnd ? 'Termina el ' : 'Se renueva el '}
+                {plan.cancelAtPeriodEnd || onTrial ? (onTrial ? 'Tu prueba termina el ' : 'Termina el ') : 'Se renueva el '}
                 {date(plan.currentPeriodEnd)}
               </p>
             )}

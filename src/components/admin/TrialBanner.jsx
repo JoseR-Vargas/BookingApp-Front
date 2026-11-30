@@ -1,8 +1,10 @@
 // Notice of the free trial (spec 21) at the top of the panel: days left and bookings made, or the blocked
 // state with what to do. It renders nothing for a business without a trial.
 
-export default function TrialBanner({ trial }) {
+export default function TrialBanner({ trial, plan = null }) {
   if (!trial) return null;
+  // A business that pays is no longer on trial, whatever its old dates say (spec 33).
+  if (plan && plan.status !== 'trialing' && plan.status !== 'canceled') return null;
 
   if (trial.blocked) {
     return (

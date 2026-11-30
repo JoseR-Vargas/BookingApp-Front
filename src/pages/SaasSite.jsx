@@ -12,7 +12,8 @@ import { apiClient } from '../core/apiClient.js';
 /** The price of a plan as the site shows it: the free plan says so, a paid one shows what the backend charges. */
 const priceText = (plan, price) => {
   if (plan.id === 'gratis') return '21 días gratis';
-  if (!price) return '';
+  // A hole where the price should be looks like a mistake: say it is pending (spec 33).
+  if (!price) return 'Precio a confirmar';
   return `$ ${new Intl.NumberFormat('es-UY').format(price.amount)} ${price.currency}/mes`;
 };
 
@@ -130,6 +131,8 @@ export default function SaasSite() {
           {PLANS.map((plan) => {
             const featured = plan.id === 'pro';
             const free = plan.id === 'gratis';
+            // The trial gives the benefits of Pro (spec 33): the card shows what the trial really allows.
+            const shown = free ? PLANS.find((item) => item.id === 'pro') : plan;
             return (
               <div
                 key={plan.id}
@@ -141,13 +144,14 @@ export default function SaasSite() {
                   </span>
                 )}
                 <h3 className={`mb-1 font-display text-xl font-bold ${featured ? 'text-primary-foreground' : ''}`}>{free ? 'Prueba gratis' : plan.name}</h3>
-                <p className={`mb-5 text-2xl font-bold ${featured ? 'text-primary-foreground' : 'text-text-primary'}`}>{priceText(plan, prices[plan.id])}</p>
+                <p className={`${free ? 'mb-1' : 'mb-5'} text-2xl font-bold ${featured ? 'text-primary-foreground' : 'text-text-primary'}`}>{priceText(plan, prices[plan.id])}</p>
+                {free && <p className="mb-5 text-sm text-text-secondary">Los mismos beneficios del plan Pro, por {TRIAL_DAYS} días.</p>}
                 <ul className={`mb-6 space-y-2 text-sm ${featured ? '' : 'text-text-secondary'}`}>
-                  <li className="flex gap-2"><Check />{plan.limits.professionals} {plan.limits.professionals === 1 ? 'profesional' : 'profesionales'}</li>
-                  <li className="flex gap-2"><Check />{plan.limits.locations} {plan.limits.locations === 1 ? 'local' : 'locales'}</li>
-                  <li className="flex gap-2"><Check />{plan.limits.bookingsPerMonth} reservas al mes</li>
-                  <li className="flex gap-2"><Check />Página pública: {plan.limits.publicPage ? 'sí' : 'no'}</li>
-                  <li className="flex gap-2"><Check />Recordatorios: {plan.limits.reminders ? 'sí' : 'no'}</li>
+                  <li className="flex gap-2"><Check />{shown.limits.professionals} {shown.limits.professionals === 1 ? 'profesional' : 'profesionales'}</li>
+                  <li className="flex gap-2"><Check />{shown.limits.locations} {shown.limits.locations === 1 ? 'local' : 'locales'}</li>
+                  <li className="flex gap-2"><Check />{shown.limits.bookingsPerMonth} reservas al mes</li>
+                  <li className="flex gap-2"><Check />Página pública: {shown.limits.publicPage ? 'sí' : 'no'}</li>
+                  <li className="flex gap-2"><Check />Recordatorios: {shown.limits.reminders ? 'sí' : 'no'}</li>
                 </ul>
                 <div className="mt-auto">
                   <Button

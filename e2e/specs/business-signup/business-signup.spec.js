@@ -15,7 +15,7 @@ function purge() {
   for (const slug of SLUGS) {
     const found = mongosh(`const t = db.tenants.findOne({ slug: '${slug}' }); print(t ? t._id.toHexString() : '')`);
     if (!found) continue;
-    for (const collection of ['branding', 'business_settings', 'locations', 'professionals', 'services', 'bookings', 'admin_users', 'admin_sessions']) {
+    for (const collection of ['branding', 'business_settings', 'locations', 'professionals', 'services', 'bookings', 'admin_users', 'admin_sessions', 'subscriptions']) {
       mongosh(`db.${collection}.deleteMany({ tenantId: ObjectId('${found}') })`);
     }
     mongosh(`db.tenants.deleteMany({ slug: '${slug}' })`);
@@ -90,6 +90,9 @@ test.describe('business sign-up, end to end', () => {
   test('the trial lets the quota of bookings in and then blocks the next one with 403', async ({ request }) => {
     expect((await signup(request, API_SLUG)).status()).toBe(201);
     // Fresh business: its record is not cached yet, so the quota change is read by the next request.
+    // This test is about a business with NO subscription (like the ones created before spec 33):
+    // a new one starts its trial as the plan Pro, so the subscription is removed.
+    mongosh(`const t = db.tenants.findOne({ slug: '${API_SLUG}' }); db.subscriptions.deleteMany({ tenantId: t._id })`);
     mongosh(`db.tenants.updateOne({ slug: '${API_SLUG}' }, { $set: { bookingQuota: 1 } })`);
     const as = { 'X-Tenant': API_SLUG };
 
@@ -126,6 +129,8 @@ test.describe('business sign-up, end to end', () => {
     const as = { 'X-Tenant': EXPIRED_SLUG };
 
     // Fresh business: nothing of it is remembered yet, so the end of its trial is read by the next request.
+    // The trial is the subscription `trialing` of the plan Pro (spec 33) and the deadline of the business.
+    mongosh(`const t = db.tenants.findOne({ slug: '${EXPIRED_SLUG}' }); db.subscriptions.updateOne({ tenantId: t._id }, { $set: { currentPeriodEnd: new Date(Date.now() - 1000) } })`);
     mongosh(`db.tenants.updateOne({ slug: '${EXPIRED_SLUG}' }, { $set: { trialEndsAt: new Date(Date.now() - 1000) } })`);
     await expect.poll(async () => (await request.get(`${BACKEND_ORIGIN}/api/catalog`, { headers: as })).status(), { timeout: 15000, intervals: [1000] }).toBe(404);
 

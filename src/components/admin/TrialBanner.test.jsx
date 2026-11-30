@@ -30,4 +30,14 @@ describe('TrialBanner', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('tus clientes ya no ven tu negocio');
     expect(screen.getByRole('alert')).toHaveTextContent('Elige un plan en Configuración');
   });
+
+  it('says nothing once the business pays a plan, even if its trial dates are in the past (spec 33)', () => {
+    const { container } = render(<TrialBanner trial={{ daysLeft: 0, bookingsMade: 3, bookingQuota: null, blocked: true }} plan={{ planId: 'pro', status: 'active' }} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('still warns while the plan is only the trial of Pro', () => {
+    render(<TrialBanner trial={{ daysLeft: 5, bookingsMade: 0, bookingQuota: null, blocked: false }} plan={{ planId: 'pro', status: 'trialing' }} />);
+    expect(screen.getByRole('status')).toHaveTextContent('te quedan 5 días.');
+  });
 });

@@ -139,4 +139,34 @@ describe('PlanTab', () => {
       expect(screen.queryByTestId('plan-confirming')).not.toBeInTheDocument();
     });
   });
+
+  describe('during the trial (spec 33)', () => {
+    const TRIAL = { ...PRO, status: 'trialing', cancelAtPeriodEnd: false, currentPeriodEnd: '2030-02-15T00:00:00.000Z' };
+
+    it('says it is a trial of Pro, when it ends, and offers to hire both plans', async () => {
+      session = { ...session, plan: TRIAL };
+      render(<PlanTab />);
+      const current = await screen.findByTestId('plan-current');
+      expect(current).toHaveTextContent('Pro · En prueba');
+      expect(current).toHaveTextContent('Tu prueba termina el');
+      expect(screen.getByTestId('plan-choose-pro')).toBeInTheDocument();
+      expect(screen.getByTestId('plan-choose-negocio')).toBeInTheDocument();
+    });
+
+    it('does not offer to cancel a trial: there is nothing to cancel', async () => {
+      session = { ...session, plan: TRIAL };
+      render(<PlanTab />);
+      await screen.findByTestId('plan-current');
+      expect(screen.queryByRole('button', { name: 'Cancelar al final del período' })).not.toBeInTheDocument();
+      expect(screen.queryByText('Tu plan actual')).not.toBeInTheDocument();
+    });
+
+    it('keeps "Tu plan actual" and no purchase button on the plan that is paid', async () => {
+      session = { ...session, plan: PRO };
+      render(<PlanTab />);
+      await screen.findByTestId('plan-current');
+      expect(screen.getByText('Tu plan actual')).toBeInTheDocument();
+      expect(screen.queryByTestId('plan-choose-pro')).not.toBeInTheDocument();
+    });
+  });
 });
