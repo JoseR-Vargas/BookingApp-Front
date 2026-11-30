@@ -11,14 +11,16 @@ import { apiClient } from '../core/apiClient.js';
 
 /** The price of a plan as the site shows it: the free plan says so, a paid one shows what the backend charges. */
 const priceText = (plan, price) => {
-  if (plan.id === 'gratis') return '$ 0/mes';
+  if (plan.id === 'gratis') return '21 días gratis';
   if (!price) return '';
   return `$ ${new Intl.NumberFormat('es-UY').format(price.amount)} ${price.currency}/mes`;
 };
 
-// Only the free plan is free: the paid ones say what the owner does, and they do it from the panel.
+// Only the trial is free, and it lasts 21 days (spec 32): the paid plans say what the owner does, and
+// they do it from the panel.
+const TRIAL_DAYS = 21;
 const CALLS_TO_ACTION = {
-  gratis: 'Empezar gratis',
+  gratis: 'Empezar prueba gratis',
   pro: 'Elegir Pro',
   negocio: 'Elegir Negocio',
 };
@@ -107,10 +109,10 @@ export default function SaasSite() {
           </h1>
           <p className="mb-8 max-w-xl text-md leading-loose text-text-secondary">
             Creá tu negocio, cargá tus servicios y horarios, y empezá a recibir reservas en minutos.
-            Sin llamadas ni mensajes para coordinar.
+            Probalo {TRIAL_DAYS} días gratis, sin tarjeta.
           </p>
           <div className="flex flex-wrap gap-3">
-            <Button href="/empezar">Crear mi negocio</Button>
+            <Button href="/empezar">Probar {TRIAL_DAYS} días gratis</Button>
             <Button variant="secondary" href="/n/principal">Ver una demo</Button>
           </div>
         </div>
@@ -121,7 +123,9 @@ export default function SaasSite() {
 
       <section aria-label="Planes" className="mx-auto max-w-page-lg px-4 py-12">
         <h2 className="mb-2 font-display text-2xl font-bold">Planes</h2>
-        <p className="mb-8 text-text-secondary">Empezás gratis y pasás a un plan de pago cuando tu negocio lo necesite.</p>
+        <p className="mb-8 text-text-secondary">
+          Probás {TRIAL_DAYS} días gratis. Cuando termina la prueba, elegís un plan de pago para que tus clientes sigan reservando.
+        </p>
         <div className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-3">
           {PLANS.map((plan) => {
             const featured = plan.id === 'pro';
@@ -136,7 +140,7 @@ export default function SaasSite() {
                     El más elegido
                   </span>
                 )}
-                <h3 className={`mb-1 font-display text-xl font-bold ${featured ? 'text-primary-foreground' : ''}`}>{plan.name}</h3>
+                <h3 className={`mb-1 font-display text-xl font-bold ${featured ? 'text-primary-foreground' : ''}`}>{free ? 'Prueba gratis' : plan.name}</h3>
                 <p className={`mb-5 text-2xl font-bold ${featured ? 'text-primary-foreground' : 'text-text-primary'}`}>{priceText(plan, prices[plan.id])}</p>
                 <ul className={`mb-6 space-y-2 text-sm ${featured ? '' : 'text-text-secondary'}`}>
                   <li className="flex gap-2"><Check />{plan.limits.professionals} {plan.limits.professionals === 1 ? 'profesional' : 'profesionales'}</li>
@@ -154,11 +158,11 @@ export default function SaasSite() {
                   >
                     {CALLS_TO_ACTION[plan.id]}
                   </Button>
-                  {!free && (
-                    <p className={`mt-3 text-center text-xs ${featured ? 'opacity-80' : 'text-text-muted'}`}>
-                      Creás tu negocio y contratás desde el panel.
-                    </p>
-                  )}
+                  <p className={`mt-3 text-center text-xs ${featured ? 'opacity-80' : 'text-text-muted'}`}>
+                    {free
+                      ? `Al terminar los ${TRIAL_DAYS} días, tu negocio se pausa hasta que elijas un plan.`
+                      : 'Creás tu negocio y contratás desde el panel.'}
+                  </p>
                 </div>
               </div>
             );
@@ -185,9 +189,9 @@ export default function SaasSite() {
         <div className="rounded-xl border border-primary-line bg-primary px-6 py-12 text-center text-primary-foreground">
           <h2 className="mb-3 font-display text-2xl font-bold text-primary-foreground">Tu primera reserva puede llegar hoy</h2>
           <p className="mx-auto mb-6 max-w-xl text-sm leading-loose opacity-90">
-            Crear tu negocio es gratis y lleva unos minutos.
+            Probalo {TRIAL_DAYS} días gratis. Crear tu negocio lleva unos minutos.
           </p>
-          <Button href="/empezar" variant="secondary">Crear mi negocio</Button>
+          <Button href="/empezar" variant="secondary">Probar {TRIAL_DAYS} días gratis</Button>
         </div>
       </section>
     </main>

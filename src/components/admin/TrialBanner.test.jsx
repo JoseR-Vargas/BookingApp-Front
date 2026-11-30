@@ -18,9 +18,16 @@ describe('TrialBanner', () => {
     expect(screen.getByRole('status')).toHaveTextContent('te quedan 1 día y');
   });
 
-  it('says that the business no longer takes bookings when it is blocked', () => {
-    render(<TrialBanner trial={{ daysLeft: 0, bookingsMade: 20, bookingQuota: 20, blocked: true }} />);
+  it('shows only the days when the trial has no cap of bookings (spec 32)', () => {
+    render(<TrialBanner trial={{ daysLeft: 21, bookingsMade: 3, bookingQuota: null, blocked: false }} />);
+    expect(screen.getByRole('status')).toHaveTextContent('te quedan 21 días.');
+    expect(screen.getByRole('status')).not.toHaveTextContent('reservas');
+  });
+
+  it('says that the clients no longer see the business, and what to do, when the trial is over', () => {
+    render(<TrialBanner trial={{ daysLeft: 0, bookingsMade: 20, bookingQuota: null, blocked: true }} />);
     expect(screen.getByRole('alert')).toHaveTextContent('Tu prueba gratuita terminó.');
-    expect(screen.getByRole('alert')).toHaveTextContent('no acepta reservas nuevas');
+    expect(screen.getByRole('alert')).toHaveTextContent('tus clientes ya no ven tu negocio');
+    expect(screen.getByRole('alert')).toHaveTextContent('Elige un plan en Configuración');
   });
 });
