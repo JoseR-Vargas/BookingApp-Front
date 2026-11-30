@@ -10,7 +10,11 @@ vi.mock('../components/admin/config/ProfessionalsTab.jsx', () => ({ default: ({ 
 vi.mock('../components/admin/config/ScheduleTab.jsx', () => ({ default: ({ onChanged }) => <button type="button" onClick={onChanged}>guardar horarios</button> }));
 vi.mock('../components/admin/config/ShareTab.jsx', () => ({ default: ({ onChanged }) => <button type="button" onClick={onChanged}>guardar página</button> }));
 vi.mock('../ui/toast.js', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-vi.mock('../services/adminService.js', () => ({ getAdminCatalog: vi.fn() }));
+vi.mock('../services/adminService.js', () => ({
+  getAdminCatalog: vi.fn(),
+  getSessionState: vi.fn(async () => ({ emailVerified: true })),
+  resendEmailVerification: vi.fn(),
+}));
 
 import { getAdminCatalog } from '../services/adminService.js';
 import Setup from './Setup.jsx';

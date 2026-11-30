@@ -8,6 +8,7 @@ import RequireAuth from './components/auth/RequireAuth.jsx';
 import FakeCheckout from './pages/FakeCheckout.jsx';
 import SaasSite from './pages/SaasSite.jsx';
 import OwnerLogin from './pages/owner/OwnerLogin.jsx';
+import VerifyEmail from './pages/VerifyEmail.jsx';
 import Signup from './pages/Signup.jsx';
 import Setup from './pages/Setup.jsx';
 import TenantLayout from './tenancy/TenantLayout.jsx';
@@ -27,6 +28,8 @@ export default function App() {
       <Route path="/disponibilidad" element={<Availability />} />
       <Route path="/login" element={<Login />} />
       <Route path="/empezar" element={<Signup />} />
+      {/* The link of the email that confirms the owner (spec 34). */}
+      <Route path="/verificar" element={<VerifyEmail />} />
       <Route path="/saas" element={<Navigate to="/" replace />} />
       {/* The owner of the platform (spec 27): not linked from any page. */}
       <Route path="/owner" element={<OwnerLogin />} />

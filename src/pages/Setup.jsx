@@ -8,6 +8,7 @@ import ProfessionalsTab from '../components/admin/config/ProfessionalsTab.jsx';
 import ScheduleTab from '../components/admin/config/ScheduleTab.jsx';
 import ServicesTab from '../components/admin/config/ServicesTab.jsx';
 import ShareTab from '../components/admin/config/ShareTab.jsx';
+import EmailVerificationNotice from '../components/admin/EmailVerificationNotice.jsx';
 import BrandMark from '../components/ui/BrandMark.jsx';
 import Button from '../components/ui/Button.jsx';
 import Spinner from '../components/ui/Spinner.jsx';
@@ -78,6 +79,8 @@ export default function Setup() {
         <h1 className="mb-1 font-display text-2xl font-bold"><BrandMark logoClassName="h-[1.2em] w-[1.2em]" /></h1>
         <p className="text-text-secondary">Configura tu negocio. Todo es opcional y se guarda solo.</p>
       </header>
+
+      <EmailVerificationNotice />
 
       <ol className="mb-3 flex flex-wrap justify-center gap-2" aria-label="Pasos">
         {STEPS.map((item, position) => {
