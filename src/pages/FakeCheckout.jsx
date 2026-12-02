@@ -6,6 +6,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import Button from '../components/ui/Button.jsx';
 import Spinner from '../components/ui/Spinner.jsx';
 import { planName } from '../billing/plans.js';
+import { apiClient } from '../core/apiClient.js';
 
 export default function FakeCheckout() {
   const [params] = useSearchParams();
@@ -19,17 +20,10 @@ export default function FakeCheckout() {
     setPending(true);
     setError('');
     try {
-      const response = await fetch(`/api/admin/subscription/fake-checkout`, {
-        method: 'POST',
-        // The business of the payment travels in the header, so the guard finds the owner's account.
-        headers: { 'Content-Type': 'application/json', 'X-Tenant': tenant },
-        credentials: 'include',
-        body: JSON.stringify({ plan, tenant }),
-      });
-      if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        throw new Error(body.message || 'No pudimos procesar el pago.');
-      }
+      // Through the HTTP client of the app: it knows where the backend is (localhost:3000 in development),
+      // while a bare `/api` would hit the dev server of this page. The business travels in the header, so
+      // the guard finds the account of the owner; the client sends the session cookie.
+      await apiClient.post('/api/admin/subscription/fake-checkout', { plan, tenant }, { headers: { 'X-Tenant': tenant } });
       navigate(`/n/${tenant}/admin`);
     } catch (err) {
       setError(err.message);
