@@ -102,7 +102,7 @@ test.describe('the panel of the owner of the system, end to end', () => {
   test('the public SaaS site shows the plans and the way to start', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { name: 'Planes' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Prueba gratis' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Pro', exact: true })).toBeVisible();
     await expect(page.getByText('$ 410 UYU/mes')).toBeVisible();
     await expect(page.getByText('$ 610 UYU/mes')).toBeVisible();
     await page.getByRole('link', { name: 'Empezar' }).first().click();

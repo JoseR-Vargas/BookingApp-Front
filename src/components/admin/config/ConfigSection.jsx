@@ -37,7 +37,11 @@ const TAB_IDLE = 'border-transparent text-text-secondary hover:text-text-primary
 
 export default function ConfigSection() {
   // Coming back from the payment page the gateway adds `preapproval_id`: show the plan, where the result is.
-  const [tab, setTab] = useState(() => (new URLSearchParams(window.location.search).has('preapproval_id') ? 'plan' : 'professionals'));
+  const [tab, setTab] = useState(() => {
+    const query = new URLSearchParams(window.location.search);
+    // ?tab=plan: the notice of a business that must choose its plan (spec 35).
+    return query.has('preapproval_id') || query.get('tab') === 'plan' ? 'plan' : 'professionals';
+  });
   const [catalog, setCatalog] = useState(null);
   const [error, setError] = useState('');
   const tabRefs = useRef({});

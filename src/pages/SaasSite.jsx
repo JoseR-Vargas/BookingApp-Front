@@ -9,22 +9,16 @@ import Button from '../components/ui/Button.jsx';
 import { PLANS } from '../billing/plans.js';
 import { apiClient } from '../core/apiClient.js';
 
-/** The price of a plan as the site shows it: the free plan says so, a paid one shows what the backend charges. */
-const priceText = (plan, price) => {
-  if (plan.id === 'gratis') return '21 días gratis';
-  // A hole where the price should be looks like a mistake: say it is pending (spec 33).
+/** The price a plan costs after the trial: what the backend charges, or "pending" (a hole looks like a mistake). */
+const priceText = (price) => {
   if (!price) return 'Precio a confirmar';
   return `$ ${new Intl.NumberFormat('es-UY').format(price.amount)} ${price.currency}/mes`;
 };
 
-// Only the trial is free, and it lasts 21 days (spec 32): the paid plans say what the owner does, and
-// they do it from the panel.
+// The 21 days are the free trial of Mercado Pago (spec 35): a card is asked for and nothing is charged
+// until day 22. There is no free plan to stay in: the trial is of the paid ones.
 const TRIAL_DAYS = 21;
-const CALLS_TO_ACTION = {
-  gratis: 'Empezar prueba gratis',
-  pro: 'Elegir Pro',
-  negocio: 'Elegir Negocio',
-};
+const PAID_PLANS = PLANS.filter((plan) => plan.id !== 'gratis');
 
 const FEATURES = [
   ['Reservas con confirmación por correo', 'Tu cliente elige y recibe la confirmación al instante.'],
@@ -110,7 +104,7 @@ export default function SaasSite() {
           </h1>
           <p className="mb-8 max-w-xl text-md leading-loose text-text-secondary">
             Creá tu negocio, cargá tus servicios y horarios, y empezá a recibir reservas en minutos.
-            Probalo {TRIAL_DAYS} días gratis, sin tarjeta.
+            Probalo {TRIAL_DAYS} días gratis: no se cobra nada hasta el día {TRIAL_DAYS + 1} y cancelás cuando quieras.
           </p>
           <div className="flex flex-wrap gap-3">
             <Button href="/empezar">Probar {TRIAL_DAYS} días gratis</Button>
@@ -124,49 +118,43 @@ export default function SaasSite() {
 
       <section aria-label="Planes" className="mx-auto max-w-page-lg px-4 py-12">
         <h2 className="mb-2 font-display text-2xl font-bold">Planes</h2>
-        <p className="mb-8 text-text-secondary">
-          Probás {TRIAL_DAYS} días gratis. Cuando termina la prueba, elegís un plan de pago para que tus clientes sigan reservando.
+        <p data-testid="trial-terms" className="mb-8 max-w-2xl text-text-secondary">
+          Probás {TRIAL_DAYS} días gratis. Te pedimos una tarjeta para empezar, a través de Mercado Pago. No se cobra nada durante {TRIAL_DAYS} días.
+          Cancela antes y no pagas.
         </p>
-        <div className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-3">
-          {PLANS.map((plan) => {
+        <div className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-2">
+          {PAID_PLANS.map((plan) => {
             const featured = plan.id === 'pro';
-            const free = plan.id === 'gratis';
-            // The trial gives the benefits of Pro (spec 33): the card shows what the trial really allows.
-            const shown = free ? PLANS.find((item) => item.id === 'pro') : plan;
             return (
               <div
                 key={plan.id}
-                className={`relative flex flex-col rounded-xl border p-6 ${featured ? 'border-primary-line bg-primary text-primary-foreground shadow-accent md:-my-3 md:py-9' : 'border-border bg-bg-secondary'}`}
+                className={`relative flex flex-col rounded-xl border p-6 ${featured ? 'border-primary-line bg-primary text-primary-foreground shadow-accent' : 'border-border bg-bg-secondary'}`}
               >
                 {featured && (
                   <span className="absolute -top-3 left-6 rounded-full bg-accent px-3 py-1 text-xs font-medium text-bg-primary">
                     El más elegido
                   </span>
                 )}
-                <h3 className={`mb-1 font-display text-xl font-bold ${featured ? 'text-primary-foreground' : ''}`}>{free ? 'Prueba gratis' : plan.name}</h3>
-                <p className={`${free ? 'mb-1' : 'mb-5'} text-2xl font-bold ${featured ? 'text-primary-foreground' : 'text-text-primary'}`}>{priceText(plan, prices[plan.id])}</p>
-                {free && <p className="mb-5 text-sm text-text-secondary">Los mismos beneficios del plan Pro, por {TRIAL_DAYS} días.</p>}
+                <h3 className={`mb-1 font-display text-xl font-bold ${featured ? 'text-primary-foreground' : ''}`}>{plan.name}</h3>
+                <p className={`mb-1 text-sm ${featured ? 'opacity-90' : 'text-text-secondary'}`}>{TRIAL_DAYS} días gratis, después</p>
+                <p className={`mb-5 text-2xl font-bold ${featured ? 'text-primary-foreground' : 'text-text-primary'}`}>{priceText(prices[plan.id])}</p>
                 <ul className={`mb-6 space-y-2 text-sm ${featured ? '' : 'text-text-secondary'}`}>
-                  <li className="flex gap-2"><Check />{shown.limits.professionals} {shown.limits.professionals === 1 ? 'profesional' : 'profesionales'}</li>
-                  <li className="flex gap-2"><Check />{shown.limits.locations} {shown.limits.locations === 1 ? 'local' : 'locales'}</li>
-                  <li className="flex gap-2"><Check />{shown.limits.bookingsPerMonth} reservas al mes</li>
-                  <li className="flex gap-2"><Check />Página pública: {shown.limits.publicPage ? 'sí' : 'no'}</li>
-                  <li className="flex gap-2"><Check />Recordatorios: {shown.limits.reminders ? 'sí' : 'no'}</li>
+                  <li className="flex gap-2"><Check />{plan.limits.professionals} {plan.limits.professionals === 1 ? 'profesional' : 'profesionales'}</li>
+                  <li className="flex gap-2"><Check />{plan.limits.locations} {plan.limits.locations === 1 ? 'local' : 'locales'}</li>
+                  <li className="flex gap-2"><Check />{plan.limits.bookingsPerMonth} reservas al mes</li>
+                  <li className="flex gap-2"><Check />Página pública: {plan.limits.publicPage ? 'sí' : 'no'}</li>
+                  <li className="flex gap-2"><Check />Recordatorios: {plan.limits.reminders ? 'sí' : 'no'}</li>
                 </ul>
                 <div className="mt-auto">
                   <Button
-                    href="/empezar"
-                    variant={featured ? 'secondary' : free ? 'primary' : 'secondary'}
+                    href={`/empezar?plan=${plan.id}`}
+                    variant={featured ? 'secondary' : 'primary'}
                     size="sm"
                     className="w-full"
+                    aria-label={`Probar ${plan.name} ${TRIAL_DAYS} días gratis`}
                   >
-                    {CALLS_TO_ACTION[plan.id]}
+                    Probar {TRIAL_DAYS} días gratis
                   </Button>
-                  <p className={`mt-3 text-center text-xs ${featured ? 'opacity-80' : 'text-text-muted'}`}>
-                    {free
-                      ? `Al terminar los ${TRIAL_DAYS} días, tu negocio se pausa hasta que elijas un plan.`
-                      : 'Creás tu negocio y contratás desde el panel.'}
-                  </p>
                 </div>
               </div>
             );
@@ -193,7 +181,7 @@ export default function SaasSite() {
         <div className="rounded-xl border border-primary-line bg-primary px-6 py-12 text-center text-primary-foreground">
           <h2 className="mb-3 font-display text-2xl font-bold text-primary-foreground">Tu primera reserva puede llegar hoy</h2>
           <p className="mx-auto mb-6 max-w-xl text-sm leading-loose opacity-90">
-            Probalo {TRIAL_DAYS} días gratis. Crear tu negocio lleva unos minutos.
+            Probalo {TRIAL_DAYS} días gratis. Crear tu negocio lleva unos minutos y cancelás cuando quieras.
           </p>
           <Button href="/empezar" variant="secondary">Probar {TRIAL_DAYS} días gratis</Button>
         </div>

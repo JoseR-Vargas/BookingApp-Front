@@ -1,90 +1,77 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { installMockHttp, restoreHttp } from '../test/mockHttp.js';
 import SaasSite from './SaasSite.jsx';
 
 const renderSite = () => render(<MemoryRouter><SaasSite /></MemoryRouter>);
+const withPrices = () => installMockHttp(vi.fn(async () => ({
+  ok: true,
+  status: 200,
+  json: async () => ({ plans: [
+    { id: 'gratis', price: null },
+    { id: 'pro', price: { amount: 410, currency: 'UYU' } },
+    { id: 'negocio', price: { amount: 1490, currency: 'UYU' } },
+  ] }),
+})));
 
 afterEach(() => restoreHttp());
 
-describe('SaasSite prices (spec 29)', () => {
-  it('shows what the backend charges for each paid plan, and "Gratis" for the free one', async () => {
-    installMockHttp(vi.fn(async () => ({
-      ok: true,
-      status: 200,
-      json: async () => ({ plans: [
-        { id: 'gratis', price: null },
-        { id: 'pro', price: { amount: 390, currency: 'UYU' } },
-        { id: 'negocio', price: { amount: 1490, currency: 'UYU' } },
-      ] }),
-    })));
-    renderSite();
-    expect(await screen.findByText('$ 390 UYU/mes')).toBeInTheDocument();
-    expect(screen.getByText('$ 1.490 UYU/mes')).toBeInTheDocument();
-    expect(screen.getByText('21 días gratis', { selector: 'p' })).toBeInTheDocument();
-  });
-
-  describe('when the prices cannot be read', () => {
-    beforeEach(() => {
-      installMockHttp(vi.fn(async () => ({ ok: false, status: 500, json: async () => ({ message: 'x' }) })));
-    });
-
-    it('still lists the plans, with no invented price', async () => {
-      renderSite();
-      expect(await screen.findByRole('heading', { name: 'Pro' })).toBeInTheDocument();
-      expect(screen.queryByText(/USD|UYU/)).not.toBeInTheDocument();
-      expect(screen.getAllByText('Precio a confirmar')).toHaveLength(2);
-    });
-  });
-});
-
-describe('SaasSite calls to action (spec 31)', () => {
-  it('says "gratis" only on the free plan; the paid plans say what the owner does', async () => {
-    installMockHttp(vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ plans: [] }) })));
-    renderSite();
-    expect(await screen.findByRole('link', { name: 'Empezar prueba gratis' })).toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: 'Empezar prueba gratis' })).toHaveLength(1);
-    expect(screen.getByRole('link', { name: 'Elegir Pro' })).toHaveAttribute('href', '/empezar');
-    expect(screen.getByRole('link', { name: 'Elegir Negocio' })).toHaveAttribute('href', '/empezar');
-  });
-});
-
-describe('SaasSite explains the trial (spec 32)', () => {
-  it('says the trial lasts 21 days and that the business pauses until a plan is chosen', async () => {
-    installMockHttp(vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ plans: [] }) })));
-    renderSite();
-    expect(await screen.findByText(/Probás 21 días gratis\. Cuando termina la prueba, elegís un plan de pago/)).toBeInTheDocument();
-    expect(screen.getByText(/Al terminar los 21 días, tu negocio se pausa hasta que elijas un plan/)).toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: 'Probar 21 días gratis' }).length).toBeGreaterThan(0);
-  });
-});
-
-describe('SaasSite trial card (spec 33)', () => {
-  it('gives the trial the benefits of Pro, and shows the price of both paid plans', async () => {
-    installMockHttp(vi.fn(async () => ({
-      ok: true,
-      status: 200,
-      json: async () => ({ plans: [
-        { id: 'gratis', price: null },
-        { id: 'pro', price: { amount: 410, currency: 'UYU' } },
-        { id: 'negocio', price: { amount: 610, currency: 'UYU' } },
-      ] }),
-    })));
+describe('SaasSite (spec 35): the 21 days are free and a card is asked for', () => {
+  it('shows the two paid plans, each with its price after the 21 days free', async () => {
+    withPrices();
     renderSite();
     expect(await screen.findByText('$ 410 UYU/mes')).toBeInTheDocument();
-    expect(screen.getByText('$ 610 UYU/mes')).toBeInTheDocument();
-    // Trial and Pro show the same limits: 12 professionals, 2 locals, 500 bookings, public page, reminders.
-    expect(screen.getAllByText('12 profesionales')).toHaveLength(2);
-    expect(screen.getAllByText('500 reservas al mes')).toHaveLength(2);
-    expect(screen.getByText('Los mismos beneficios del plan Pro, por 21 días.')).toBeInTheDocument();
-    expect(screen.queryByText('50 reservas al mes')).not.toBeInTheDocument();
-    expect(screen.queryByText('1 profesional')).not.toBeInTheDocument();
+    expect(screen.getByText('$ 1.490 UYU/mes')).toBeInTheDocument();
+    expect(screen.getAllByText('21 días gratis, después').length).toBe(2);
+    // There is no free plan to stay in forever: only the trial.
+    expect(screen.queryByRole('heading', { name: 'Gratis' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Prueba gratis' })).not.toBeInTheDocument();
   });
 
-  it('says the price is not available instead of leaving a hole when the prices cannot be read', async () => {
+  it('shows the real limits of each plan', async () => {
+    withPrices();
+    renderSite();
+    await screen.findByText('$ 410 UYU/mes');
+    expect(screen.getByText('12 profesionales')).toBeInTheDocument();
+    expect(screen.getByText('20 profesionales')).toBeInTheDocument();
+    expect(screen.queryByText('50 reservas al mes')).not.toBeInTheDocument();
+  });
+
+  it('sends each plan to the sign-up with that plan chosen', async () => {
+    withPrices();
+    renderSite();
+    await screen.findByText('$ 410 UYU/mes');
+    const pro = screen.getByRole('link', { name: 'Probar Pro 21 días gratis' });
+    const negocio = screen.getByRole('link', { name: 'Probar Negocio 21 días gratis' });
+    expect(pro).toHaveAttribute('href', '/empezar?plan=pro');
+    expect(negocio).toHaveAttribute('href', '/empezar?plan=negocio');
+  });
+
+  it('says plainly that a card is asked for and nothing is charged until day 22, and that it can be cancelled', async () => {
+    withPrices();
+    renderSite();
+    await screen.findByText('$ 410 UYU/mes');
+    const notice = screen.getByTestId('trial-terms');
+    expect(notice).toHaveTextContent('Te pedimos una tarjeta para empezar');
+    expect(notice).toHaveTextContent('No se cobra nada durante 21 días');
+    expect(notice).toHaveTextContent('Cancela antes y no pagas');
+    expect(screen.queryByText(/sin tarjeta/i)).not.toBeInTheDocument();
+  });
+
+  it('keeps the hero and the closing call to the trial', async () => {
+    withPrices();
+    renderSite();
+    await screen.findByText('$ 410 UYU/mes');
+    expect(screen.getAllByRole('link', { name: 'Probar 21 días gratis' }).length).toBeGreaterThanOrEqual(2);
+    const planes = screen.getByRole('region', { name: 'Planes' });
+    expect(within(planes).getAllByRole('link').length).toBe(2);
+  });
+
+  it('says the price is pending instead of leaving a hole when the prices cannot be read', async () => {
     installMockHttp(vi.fn(async () => ({ ok: false, status: 500, json: async () => ({ message: 'x' }) })));
     renderSite();
     expect(await screen.findAllByText('Precio a confirmar')).toHaveLength(2);
+    expect(screen.queryByText(/USD|UYU/)).not.toBeInTheDocument();
   });
 });

@@ -29,6 +29,8 @@ export const BACKEND_ENV = {
   // There is no mail in the suite to confirm the email, and the suite signs the same mailboxes up on every
   // run (spec 34): the confirmation and the one trial per mailbox are off here.
   EMAIL_VERIFICATION: 'off',
+  // The trial with a card (spec 35) needs Mercado Pago: the suite signs businesses up with no card.
+  SIGNUP_TRIAL: 'off',
   // The fake payment gateway (spec 23): the e2e signs its own webhooks with this secret.
   PAYMENT_GATEWAY: 'fake',
   PAYMENT_WEBHOOK_SECRET: 'e2e-payment-secret',

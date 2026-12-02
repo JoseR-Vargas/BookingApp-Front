@@ -169,4 +169,51 @@ describe('PlanTab', () => {
       expect(screen.queryByTestId('plan-choose-pro')).not.toBeInTheDocument();
     });
   });
+
+  describe('the trial with a card of Mercado Pago (spec 35)', () => {
+    const CARD = { ...PRO, status: 'trialing', autoRenew: true, cancelAtPeriodEnd: false, currentPeriodEnd: '2030-02-15T00:00:00.000Z' };
+
+    it('says when the trial ends and when it is charged, and keeps it as the plan of the business', async () => {
+      session = { ...session, plan: CARD };
+      render(<PlanTab />);
+      const current = await screen.findByTestId('plan-current');
+      expect(current).toHaveTextContent('Pro · En prueba');
+      expect(current).toHaveTextContent('Tu prueba gratis termina y se cobra el');
+      expect(screen.getByText('Tu plan actual')).toBeInTheDocument();
+    });
+
+    it('lets the owner cancel before the charge', async () => {
+      session = { ...session, plan: CARD };
+      render(<PlanTab />);
+      await screen.findByTestId('plan-current');
+      expect(screen.getByRole('button', { name: 'Cancelar al final del período' })).toBeInTheDocument();
+    });
+
+    it('stops saying it is confirming the payment once the trial is on', async () => {
+      vi.stubGlobal('location', { ...window.location, assign, pathname: '/admin', search: '?preapproval_id=pre_1' });
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      render(<PlanTab />);
+      expect(await screen.findByTestId('plan-confirming')).toBeInTheDocument();
+      session = { ...session, plan: CARD };
+      await vi.advanceTimersByTimeAsync(3100);
+      await waitFor(() => expect(screen.queryByTestId('plan-confirming')).not.toBeInTheDocument());
+      vi.useRealTimers();
+    });
+  });
+
+  describe('a business that must choose its plan to open (spec 35)', () => {
+    it('offers the free trial of each paid plan instead of a plain purchase', async () => {
+      session = { ...session, plan: null, planRequired: true };
+      render(<PlanTab />);
+      expect(await screen.findByTestId('plan-choose-pro')).toHaveTextContent('Probar 21 días gratis con Pro');
+      expect(screen.getByTestId('plan-choose-negocio')).toHaveTextContent('Probar 21 días gratis con Negocio');
+      expect(screen.getByText(/Elige un plan para empezar tu prueba de 21 días gratis/)).toBeInTheDocument();
+    });
+
+    it('keeps the plain purchase for a business that does not need it', async () => {
+      session = { ...session, plan: null };
+      render(<PlanTab />);
+      expect(await screen.findByTestId('plan-choose-pro')).toHaveTextContent('Contratar Pro');
+    });
+  });
 });
