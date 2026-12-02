@@ -23,6 +23,12 @@ const priceLabel = (price) => `$ ${new Intl.NumberFormat('es-UY').format(price.a
 // Coming back from the gateway the payment may not be confirmed yet (it arrives by webhook): ask again a few times.
 const CONFIRM_EVERY_MS = 3000;
 const CONFIRM_ATTEMPTS = 10;
+/** What the date of the period means: when it renews, when it ends, or when the trial turns into a charge. */
+const renewalLabel = (plan, onTrial) => {
+  if (onTrial) return 'Tu prueba termina el ';
+  if (plan.status === 'trialing' && plan.autoRenew) return 'Tu prueba gratis termina y se cobra el ';
+  return plan.cancelAtPeriodEnd ? 'Termina el ' : 'Se renueva el ';
+};
 const returnedFromPayment = () => new URLSearchParams(window.location.search).has('preapproval_id');
 const date = (iso) => new Date(iso).toLocaleDateString('es-UY', { day: 'numeric', month: 'long', year: 'numeric' });
 
@@ -32,11 +38,15 @@ export default function PlanTab() {
   const [error, setError] = useState('');
   const [prices, setPrices] = useState({});
   const [confirming, setConfirming] = useState(returnedFromPayment);
+  // Born with the trial with a card and still without a plan (spec 35): the plan opens the business.
+  const [planRequired, setPlanRequired] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      const next = (await getSessionState()).plan;
+      const state = await getSessionState();
+      const next = state.plan;
       setPlan(next);
+      setPlanRequired(state.planRequired);
       setError('');
       return next;
     } catch (err) {
@@ -63,7 +73,9 @@ export default function PlanTab() {
     const timer = setInterval(async () => {
       attempts += 1;
       const next = await load();
-      if ((next && next.planId !== 'gratis' && next.status === 'active') || attempts >= CONFIRM_ATTEMPTS) {
+      // Paid, or the trial of the gateway started: the notice from Mercado Pago arrived.
+      const confirmed = next && next.planId !== 'gratis' && (next.status === 'active' || (next.status === 'trialing' && next.autoRenew));
+      if (confirmed || attempts >= CONFIRM_ATTEMPTS) {
         setConfirming(false);
       }
     }, CONFIRM_EVERY_MS);
@@ -106,7 +118,9 @@ export default function PlanTab() {
 
   // The trial is the plan Pro for a few days (spec 33): it is hired, not "the current plan", and it
   // has nothing to cancel.
-  const onTrial = Boolean(plan) && plan.status === 'trialing';
+  // A trial of the gateway (it charges by itself) is a subscription like any other; the one with no gateway
+  // behind it (spec 33) is only a few days of Pro.
+  const onTrial = Boolean(plan) && plan.status === 'trialing' && !plan.autoRenew;
   const current = plan && !onTrial ? plan.planId : null;
   const renewing = plan && !plan.cancelAtPeriodEnd && !onTrial;
 
@@ -126,7 +140,7 @@ export default function PlanTab() {
             )}
             {plan.currentPeriodEnd && (
               <p>
-                {plan.cancelAtPeriodEnd || onTrial ? (onTrial ? 'Tu prueba termina el ' : 'Termina el ') : 'Se renueva el '}
+                {renewalLabel(plan, onTrial)}
                 {date(plan.currentPeriodEnd)}
               </p>
             )}
@@ -151,7 +165,7 @@ export default function PlanTab() {
             </div>
           </div>
         ) : (
-          <p className="text-sm text-text-secondary">Todavía no contrataste un plan. Elige uno para ampliar los límites de tu negocio.</p>
+          <p className="text-sm text-text-secondary">{planRequired ? 'Elige un plan para empezar tu prueba de 21 días gratis. No se cobra nada hasta el día 22 y puedes cancelar antes.' : 'Todavía no contrataste un plan. Elige uno para ampliar los límites de tu negocio.'}</p>
         )}
       </Card>
 
@@ -171,7 +185,7 @@ export default function PlanTab() {
             ) : (
               item.id !== 'gratis' && (
                 <Button size="sm" disabled={busy !== ''} data-testid={`plan-choose-${item.id}`} onClick={() => run(`checkout-${item.id}`, () => startCheckout(item.id), '')}>
-                  Contratar {item.name}
+                  {planRequired ? `Probar 21 días gratis con ${item.name}` : `Contratar ${item.name}`}
                 </Button>
               )
             )}

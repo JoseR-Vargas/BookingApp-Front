@@ -144,6 +144,8 @@ export const getSessionState = async () => {
     plan: state && state.plan ? state.plan : null,
     // false keeps the business closed to the public until the owner opens the link (spec 34); absent = confirmed.
     emailVerified: state && state.emailVerified === false ? false : true,
+    // The business was born with the trial with a card and still has no plan (spec 35).
+    planRequired: Boolean(state && state.planRequired),
   };
 };
 

@@ -1,13 +1,14 @@
 // Public sign-up page (/empezar, spec 21): one form creates the business and its first owner, and the
 // visitor lands in the setup wizard already signed in.
 
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import BrandMark from '../components/ui/BrandMark.jsx';
 import Button from '../components/ui/Button.jsx';
 import { CONTROL_CLASSES, LABEL_CLASSES } from '../components/ui/controls.js';
 import PasswordInput from '../components/ui/PasswordInput.jsx';
 import Spinner from '../components/ui/Spinner.jsx';
+import { apiClient } from '../core/apiClient.js';
 import { signUpBusiness } from '../services/signupService.js';
 import { slugify, slugifyWhileTyping } from '../tenancy/tenant-slug.js';
 
@@ -24,8 +25,26 @@ function Field({ id, label, hint, ...inputProps }) {
   );
 }
 
+// The plans the visitor can try (spec 35): the free one is not a plan to try, the trial is the paid ones'.
+const PAID_PLANS = [
+  { id: 'pro', name: 'Pro', detail: '12 profesionales, 2 locales, 500 reservas al mes' },
+  { id: 'negocio', name: 'Negocio', detail: '20 profesionales, 5 locales, 2000 reservas al mes' },
+];
+
+const priceOf = (price) => (price ? `$ ${new Intl.NumberFormat('es-UY').format(price.amount)} ${price.currency}/mes` : '');
+
 export default function Signup() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const wanted = params.get('plan');
+  const [planId, setPlanId] = useState(PAID_PLANS.some((plan) => plan.id === wanted) ? wanted : 'pro');
+  // The prices come from the backend; without them the plans show with no price.
+  const [prices, setPrices] = useState({});
+  useEffect(() => {
+    apiClient.get('/api/plans')
+      .then((answer) => setPrices(Object.fromEntries((answer.plans || []).filter((item) => item.price).map((item) => [item.id, item.price]))))
+      .catch(() => {});
+  }, []);
   const [form, setForm] = useState({ businessName: '', adminName: '', email: '', password: '', slug: '' });
   const [slugTouched, setSlugTouched] = useState(false);
   const [pending, setPending] = useState(false);
@@ -52,7 +71,13 @@ export default function Signup() {
         email: form.email.trim(),
         password: form.password,
         slug: slugify(form.slug),
+        planId,
       });
+      // With a card the owner goes to Mercado Pago to authorize it: nothing is charged during the trial.
+      if (created.checkoutUrl) {
+        window.location.assign(created.checkoutUrl);
+        return;
+      }
       navigate(`/n/${created.slug}/asistente`);
     } catch (err) {
       setError(err.message);
@@ -81,11 +106,33 @@ export default function Signup() {
           <Field id="email" label="Correo" type="email" value={form.email} onChange={change('email')} autoComplete="email" />
           <Field id="password" label="Contraseña (mínimo 10 caracteres)" type="password" value={form.password} onChange={change('password')} autoComplete="new-password" />
 
+          <fieldset className="mb-4">
+            <legend className={LABEL_CLASSES}>Plan que vas a probar</legend>
+            <div className="grid grid-cols-2 gap-2">
+              {PAID_PLANS.map((plan) => (
+                <label
+                  key={plan.id}
+                  className={`flex cursor-pointer flex-col gap-1 rounded-lg border p-3 text-sm ${planId === plan.id ? 'border-primary-line bg-accent-muted' : 'border-border'}`}
+                >
+                  <span className="flex items-center gap-2 font-semibold">
+                    <input type="radio" name="plan" value={plan.id} checked={planId === plan.id} onChange={() => setPlanId(plan.id)} />
+                    {plan.name}
+                  </span>
+                  <span className="text-text-secondary">{priceOf(prices[plan.id])}</span>
+                  <span className="text-xs text-text-secondary">{plan.detail}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
           {error && <p role="alert" data-testid="signup-error" className="mb-4 text-sm text-error">{error}</p>}
 
           <Button type="submit" className="w-full" disabled={pending}>
-            {pending ? <Spinner /> : 'Crear mi negocio'}
+            {pending ? <Spinner /> : 'Crear mi negocio y empezar la prueba'}
           </Button>
+          <p className="mt-3 text-center text-xs text-text-secondary">
+            Te pedimos tu tarjeta en Mercado Pago para empezar la prueba. No se cobra nada durante 21 días y puedes cancelar antes.
+          </p>
         </form>
 
         <p className="mt-6 text-center text-sm text-text-secondary">

@@ -17,6 +17,7 @@ import { useBookingNotifications } from '../hooks/useBookingNotifications.js';
 import { useBookingPolling } from '../hooks/useBookingPolling.js';
 import { authService } from '../services/authService.js';
 import StorageNotice from '../components/admin/StorageNotice.jsx';
+import PlanRequiredNotice from '../components/admin/PlanRequiredNotice.jsx';
 import EmailVerificationNotice from '../components/admin/EmailVerificationNotice.jsx';
 import TrialBanner from '../components/admin/TrialBanner.jsx';
 import { getSessionState } from '../services/adminService.js';
@@ -38,12 +39,14 @@ export default function Admin() {
   const [storage, setStorage] = useState(null);
   const [plan, setPlan] = useState(null);
   const [emailVerified, setEmailVerified] = useState(true);
+  const [planRequired, setPlanRequired] = useState(false);
   useEffect(() => {
     // The notice is a courtesy: if the state cannot be read the panel works without it.
     getSessionState().then((state) => {
       setTrial(state.trial);
       setPlan(state.plan || null);
       setEmailVerified(state.emailVerified);
+      setPlanRequired(state.planRequired);
       setStorage(state.storage);
     }).catch(() => {});
   }, []);
@@ -199,6 +202,7 @@ export default function Admin() {
           />
         )}
       >
+        <PlanRequiredNotice required={planRequired} />
         <EmailVerificationNotice verified={emailVerified} />
         <TrialBanner trial={trial} plan={plan} />
         <StorageNotice storage={storage} />
