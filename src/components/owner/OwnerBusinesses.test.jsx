@@ -6,6 +6,7 @@ import { installMockHttp, restoreHttp } from '../../test/mockHttp.js';
 vi.mock('../../ui/toast.js', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { toast } from '../../ui/toast.js';
 import OwnerBusinesses from './OwnerBusinesses.jsx';
 
 const business = (overrides) => ({
@@ -122,6 +123,28 @@ describe('OwnerBusinesses', () => {
     await actor.click(await screen.findByRole('button', { name: 'Barbería Sur' }));
     await actor.click(await screen.findByRole('button', { name: 'Permitir reanudar otra vez' }));
     await waitFor(() => expect(calls).toContainEqual(['POST', '/api/platform/tenants/b1/resume', undefined, undefined]));
+  });
+
+  it('has a visible button to open the details of each business', async () => {
+    answer = { business: business(), breakdown: { professionals: [], services: [], locations: [], catalog: { professionals: 0, services: 0, locations: 0 } } };
+    const actor = userEvent.setup();
+    renderBusinesses();
+    await actor.click(await screen.findByTestId('platform-detail-sur'));
+    expect(await screen.findByTestId('platform-detail')).toHaveTextContent('Barbería Sur');
+    expect(calls).toContainEqual(['GET', '/api/platform/tenants/b1', undefined, undefined]);
+  });
+
+  it('after an action it reloads the business that is open, by its own id (it asked for "undefined" and said "Negocio no encontrado")', async () => {
+    toast.error.mockClear();
+    answer = { business: business(), breakdown: { professionals: [], services: [], locations: [], catalog: { professionals: 0, services: 0, locations: 0 } } };
+    const actor = userEvent.setup();
+    renderBusinesses();
+    await actor.click(await screen.findByTestId('platform-detail-sur'));
+    await actor.click(await screen.findByRole('button', { name: 'Permitir reanudar otra vez' }));
+    await waitFor(() => expect(calls).toContainEqual(['POST', '/api/platform/tenants/b1/resume', undefined, undefined]));
+    await waitFor(() => expect(calls.filter((call) => call[0] === 'GET' && call[1] === '/api/platform/tenants/b1')).toHaveLength(2));
+    expect(calls.some((call) => call[1].includes('undefined'))).toBe(false);
+    expect(toast.error).not.toHaveBeenCalled();
   });
 });
 
