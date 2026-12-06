@@ -61,7 +61,6 @@ describe('RemindersTab', () => {
       enabled: false,
       channels: ['email'],
       hoursBefore: [24, 3, 1],
-      template: 'Hola {cliente}',
     }]));
   });
 
@@ -71,36 +70,33 @@ describe('RemindersTab', () => {
     expect(await screen.findByText(/Tu plan no incluye recordatorios/)).toBeInTheDocument();
   });
 
-  describe('a message a client could read (spec 24)', () => {
-    it('shows the message with plain words instead of code, and saves it with the markers the backend knows', async () => {
+  describe('the message is fixed (spec 24)', () => {
+    it('only shows the message the clients will receive: no editor and no buttons to build one', async () => {
+      render(<RemindersTab />);
+      await screen.findByTestId('reminders-counters');
+      expect(screen.queryByTestId('reminders-template-input')).not.toBeInTheDocument();
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Nombre del cliente' })).not.toBeInTheDocument();
+      expect(screen.queryByText(/Marcadores/)).not.toBeInTheDocument();
+    });
+
+    it('shows the message the way a client reads it, with sample data and nothing that looks like code', async () => {
       state = { ...base(), config: { ...base().config, template: 'Hola {cliente}, te recordamos tu cita en {negocio}: {fecha} a las {hora} con {profesional}. Si necesitas cancelar, entra aquí: {cancelar}' } };
+      render(<RemindersTab />);
+      const message = await screen.findByTestId('reminders-preview');
+      expect(message).toHaveTextContent('Hola María, te recordamos tu cita en');
+      expect(message).toHaveTextContent('Cancelar mi cita');
+      expect(message.textContent).not.toMatch(/[{}[\]]/);
+      expect(screen.getByText(/lo mismo para todos|igual para todos|predeterminado/i)).toBeInTheDocument();
+    });
+
+    it('saves only the switch, the channels and the hours: the message is never sent', async () => {
       const actor = userEvent.setup();
       render(<RemindersTab />);
-      const input = await screen.findByTestId('reminders-template-input');
-      expect(input.value).toContain('Hola [Nombre del cliente]');
-      expect(input.value).not.toMatch(/[{}]/);
-      expect(screen.queryByText(/Marcadores:/)).not.toBeInTheDocument();
+      await screen.findByTestId('reminders-counters');
       await actor.click(screen.getByRole('button', { name: 'Guardar recordatorios' }));
-      await waitFor(() => expect(calls.find(([method]) => method === 'PUT')[2].template).toContain('Hola {cliente}, te recordamos tu cita en {negocio}'));
-    });
-
-    it('previews what the client will read, with sample data', async () => {
-      state = { ...base(), config: { ...base().config, template: 'Hola {cliente}, tu cita es el {fecha} a las {hora}. Cancela: {cancelar}' } };
-      render(<RemindersTab />);
-      const preview = await screen.findByTestId('reminders-preview');
-      expect(preview).toHaveTextContent('Hola María, tu cita es el');
-      expect(preview).toHaveTextContent('Cancelar mi cita');
-      expect(preview.textContent).not.toMatch(/[{}]/);
-    });
-
-    it('inserts a piece of data with a button, in plain words', async () => {
-      state = { ...base(), config: { ...base().config, template: 'Hola ' } };
-      const actor = userEvent.setup();
-      render(<RemindersTab />);
-      await screen.findByTestId('reminders-template-input');
-      await actor.click(screen.getByRole('button', { name: 'Nombre del cliente' }));
-      expect(screen.getByTestId('reminders-template-input').value).toContain('[Nombre del cliente]');
+      await waitFor(() => expect(calls.find(([method]) => method === 'PUT')).toBeTruthy());
+      expect(calls.find(([method]) => method === 'PUT')[2]).toEqual({ enabled: true, channels: ['email'], hoursBefore: [24, 3] });
     });
   });
 });
-

@@ -1,13 +1,13 @@
 // "Recordatorios" tab (spec 24): when the business reminds its clients, through which channel, with which text,
 // and how many went out (and how many failed). The backend sends them; this only configures and shows.
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { getReminders, saveReminders } from '../../../services/adminService.js';
 import { toast } from '../../../ui/toast.js';
-import { MARKERS, previewOf, toFriendly, toTemplate } from '../../../utils/reminderTemplate.js';
+import { previewOf } from '../../../utils/reminderTemplate.js';
 import Button from '../../ui/Button.jsx';
 import Spinner from '../../ui/Spinner.jsx';
-import { ActiveBadge, CONTROL, Field, FormError, SaveButton } from './configParts.jsx';
+import { ActiveBadge, FormError, SaveButton } from './configParts.jsx';
 
 const CHANNELS = [{ value: 'email', label: 'Correo' }];
 const HOURS = [48, 24, 6, 3, 1];
@@ -19,7 +19,6 @@ export default function RemindersTab() {
   const [form, setForm] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const textRef = useRef(null);
 
   const load = useCallback(async () => {
     try {
@@ -29,7 +28,6 @@ export default function RemindersTab() {
         enabled: loaded.config.enabled,
         channels: loaded.config.channels,
         hoursBefore: loaded.config.hoursBefore,
-        template: loaded.config.template,
       });
       setError('');
     } catch (err) {
@@ -38,16 +36,6 @@ export default function RemindersTab() {
   }, []);
 
   useEffect(() => { load(); }, [load]);
-
-  // A piece of data goes where the cursor is, in plain words; the backend gets its own marker when it saves.
-  const insertMarker = (marker) => {
-    const input = textRef.current;
-    const shown = toFriendly(form.template);
-    const at = input ? input.selectionStart : shown.length;
-    const to = input ? input.selectionEnd : shown.length;
-    const next = `${shown.slice(0, at)}[${marker.label}]${shown.slice(to)}`;
-    setForm((current) => ({ ...current, template: toTemplate(next) }));
-  };
 
   const toggleChannel = (channel) => setForm((current) => ({
     ...current,
@@ -157,30 +145,12 @@ export default function RemindersTab() {
           </div>
         </fieldset>
 
-        <Field id="reminders-template" label="Mensaje" className="mb-2">
-          <textarea
-            id="reminders-template"
-            ref={textRef}
-            data-testid="reminders-template-input"
-            rows={4}
-            value={toFriendly(form.template)}
-            onChange={(event) => setForm((current) => ({ ...current, template: toTemplate(event.target.value) }))}
-            className={CONTROL}
-          />
-        </Field>
-        <div className="mb-4">
-          <p className="mb-2 text-xs text-text-secondary">Toca un dato para agregarlo al mensaje. Se completa solo con cada cita.</p>
-          <div className="flex flex-wrap gap-2">
-            {MARKERS.map((marker) => (
-              <Button key={marker.key} type="button" variant="secondary" size="sm" onClick={() => insertMarker(marker)}>
-                {marker.label}
-              </Button>
-            ))}
-          </div>
-        </div>
         <div className="mb-4 rounded-lg border border-border bg-accent-muted p-3 text-sm" data-testid="reminders-preview">
-          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-text-secondary">Así lo verá tu cliente</p>
-          <p>{previewOf(form.template)}</p>
+          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-text-secondary">Mensaje que recibirán tus clientes</p>
+          <p>{previewOf(state.config.template)}</p>
+          <p className="mt-2 text-xs text-text-secondary">
+            Es un mensaje predeterminado, igual para todos. Los datos de cada cita (nombre, negocio, fecha, hora y profesional) se completan solos.
+          </p>
         </div>
 
         <FormError message={error} testId="reminders-error" />
