@@ -167,6 +167,8 @@ export default function PlanTab() {
   const gatewayTrial = Boolean(plan) && plan.status === 'trialing' && plan.autoRenew;
   const cancelingTrial = gatewayTrial && !plan.cancelAtPeriodEnd;
   // The owner cancelled it: nothing will be charged, the business stays open until the trial ends.
+  // What the backend does not say is the one resume everybody has.
+  const resumesLeft = plan ? (plan.resumesLeft ?? 1) : 0;
   const canceledTrial = gatewayTrial && plan.cancelAtPeriodEnd;
 
   return (
@@ -220,10 +222,15 @@ export default function PlanTab() {
                   {cancelingTrial ? 'Cancelar mi prueba' : 'Cancelar al final del período'}
                 </Button>
               )}
-              {plan.cancelAtPeriodEnd && (
+              {plan.cancelAtPeriodEnd && resumesLeft > 0 && (
                 <Button size="sm" disabled={busy !== ''} onClick={() => run('resume', resumeSubscription, 'Suscripción reanudada')}>
                   Reanudar
                 </Button>
+              )}
+              {plan.cancelAtPeriodEnd && resumesLeft <= 0 && (
+                <p data-testid="resume-limit" className="text-sm text-text-secondary">
+                  Ya usaste tu reanudación. Si quieres seguir, contacta al administrador.
+                </p>
               )}
             </div>
           </div>

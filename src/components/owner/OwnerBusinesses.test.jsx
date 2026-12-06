@@ -53,7 +53,7 @@ beforeEach(() => {
         }),
       };
     }
-    if (path.includes('/suspend') || path.includes('/reactivate') || path.includes('/trial') || path.includes('/plan')) {
+    if (path.includes('/suspend') || path.includes('/reactivate') || path.includes('/trial') || path.includes('/plan') || path.includes('/resume')) {
       return { ok: true, status: 200, json: async () => ({ business: business() }) };
     }
     return { ok: true, status: 200, json: async () => answer };
@@ -114,4 +114,14 @@ describe('OwnerBusinesses', () => {
     await actor.click(await screen.findByRole('button', { name: 'Suspender' }));
     await waitFor(() => expect(calls).toContainEqual(['POST', '/api/platform/tenants/b1/suspend', undefined, undefined]));
   });
+
+  it('lets the owner give a business one more resume of its cancellation (spec 36)', async () => {
+    answer = { business: business(), breakdown: { professionals: [], services: [], locations: [], catalog: { professionals: 0, services: 0, locations: 0 } } };
+    const actor = userEvent.setup();
+    renderBusinesses();
+    await actor.click(await screen.findByRole('button', { name: 'Barbería Sur' }));
+    await actor.click(await screen.findByRole('button', { name: 'Permitir reanudar otra vez' }));
+    await waitFor(() => expect(calls).toContainEqual(['POST', '/api/platform/tenants/b1/resume', undefined, undefined]));
+  });
 });
+
