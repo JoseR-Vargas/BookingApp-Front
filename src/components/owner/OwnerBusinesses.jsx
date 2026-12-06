@@ -3,7 +3,7 @@
 // change its plan by hand or delete it. It lives in the dashboard of the owner (`/owner`), never in
 // the panel of a business.
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   allowResume,
@@ -34,6 +34,7 @@ const date = (iso) => (iso ? new Date(iso).toLocaleDateString('es-UY', { day: 'n
 export default function OwnerBusinesses() {
   const navigate = useNavigate();
   const [state, setState] = useState(undefined);
+  const detailRef = useRef(null);
   const [metrics, setMetrics] = useState(null);
   const [selected, setSelected] = useState(null);
   const [error, setError] = useState('');
@@ -65,7 +66,8 @@ export default function OwnerBusinesses() {
       await action();
       toast.success(success);
       await load();
-      if (selected) await openDetail(selected.id);
+      // The business that is open is read again by ITS id (`selected` is the whole detail, not the business).
+      if (selected) await openDetail(selected.business.id);
     } catch (err) {
       toast.error(err.message);
     } finally {
@@ -77,6 +79,8 @@ export default function OwnerBusinesses() {
     try {
       const detail = await getBusiness(id);
       setSelected(detail);
+      // The detail opens under the table, out of sight on a long list: bring it into view.
+      requestAnimationFrame(() => detailRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }));
       setPlanChoice(detail.business.plan ? detail.business.plan.id : 'pro');
     } catch (err) {
       toast.error(err.message);
@@ -146,6 +150,15 @@ export default function OwnerBusinesses() {
                   <td className={TD}>{business.status === 'suspended' ? 'Suspendido' : 'Activo'}</td>
                   <td className={TD_ACTIONS}>
                     <div className="flex flex-wrap justify-end gap-2">
+                      <Button
+                        size="sm"
+                        disabled={busy !== ''}
+                        data-testid={`platform-detail-${business.slug}`}
+                        aria-label={`Administrar ${business.name}`}
+                        onClick={() => openDetail(business.id)}
+                      >
+                        Administrar
+                      </Button>
                       {business.status === 'active' ? (
                         <Button
                           variant="secondary"
@@ -192,7 +205,7 @@ export default function OwnerBusinesses() {
       </div>
 
       {selected && (
-        <div data-testid="platform-detail" className="mt-8 rounded-lg border border-border p-4">
+        <div ref={detailRef} data-testid="platform-detail" className="mt-8 rounded-lg border border-border p-4">
           <h3 className="mb-3 text-lg font-bold">{selected.business.name}</h3>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
