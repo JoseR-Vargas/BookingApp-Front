@@ -80,7 +80,25 @@ describe('UsersTab', () => {
     const actor = userEvent.setup();
     render(<UsersTab />);
     await screen.findByText('ana@sur.com');
-    await actor.selectOptions(screen.getByLabelText('Rol de ana@sur.com'), 'viewer');
+    await actor.selectOptions(screen.getByLabelText('Rol de ana@sur.com'), 'staff');
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Debe quedar al menos un dueño activo.'));
   });
+
+  it('offers only two roles: Dueño and Personal', async () => {
+    render(<UsersTab />);
+    await screen.findByText('ana@sur.com');
+    const options = within(screen.getByLabelText('Rol de leo@sur.com')).getAllByRole('option').map((option) => option.textContent).filter((text) => text !== 'Elige un rol');
+    expect(options).toEqual(['Dueño', 'Personal']);
+  });
+
+  it('keeps showing the role of an account that already had the old one, without offering it to anybody else', async () => {
+    users = [user(), user({ id: '3', email: 'old@sur.com', name: 'Old', role: 'viewer' })];
+    render(<UsersTab />);
+    await screen.findByText('old@sur.com');
+    const options = within(screen.getByLabelText('Rol de old@sur.com')).getAllByRole('option').map((option) => option.textContent).filter((text) => text !== 'Elige un rol');
+    expect(options).toEqual(['Dueño', 'Personal', 'Solo lectura']);
+    const others = within(screen.getByLabelText('Rol de ana@sur.com')).getAllByRole('option').map((option) => option.textContent).filter((text) => text !== 'Elige un rol');
+    expect(others).toEqual(['Dueño', 'Personal']);
+  });
 });
+
