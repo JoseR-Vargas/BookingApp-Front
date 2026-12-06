@@ -5,6 +5,9 @@
 import { Link } from 'react-router-dom';
 import { useTenantPath } from '../../tenancy/tenant-context.jsx';
 
+/** Asks the configuration to show its plan tab (the notice lives outside of it). */
+export const OPEN_PLAN_TAB = 'bookingapp:open-plan';
+
 export default function PlanRequiredNotice({ required }) {
   const tenantLink = useTenantPath();
   if (!required) return null;
@@ -16,7 +19,14 @@ export default function PlanRequiredNotice({ required }) {
         Si ya autorizaste tu tarjeta en Mercado Pago, estamos esperando su confirmación. Si no, elige tu plan.
         No se cobra nada durante 21 días y puedes cancelar antes.
       </p>
-      <Link to={tenantLink('/admin/config?tab=plan')} className="font-semibold text-accent underline">Ver mi plan</Link>
+      {/* Already inside the configuration the address changes but the tab does not: it is asked to open. */}
+      <Link
+        to={tenantLink('/admin/config?tab=plan')}
+        onClick={() => window.dispatchEvent(new Event(OPEN_PLAN_TAB))}
+        className="font-semibold text-accent underline"
+      >
+        Ver mi plan
+      </Link>
     </div>
   );
 }

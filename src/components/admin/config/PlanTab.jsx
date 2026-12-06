@@ -1,7 +1,7 @@
 // "Plan" tab (spec 23): the current plan, its renewal and the comparison of plans. Hiring sends the owner to
 // the payment page of the gateway; the backend confirms the payment by webhook and enforces every limit.
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { PLANS, STATUS_LABELS, planName } from '../../../billing/plans.js';
 import {
   cancelSubscription,
@@ -32,6 +32,13 @@ const renewalLabel = (plan, onTrial) => {
 };
 const returnedFromPayment = () => new URLSearchParams(window.location.search).has('preapproval_id');
 const subscriptionOfTheReturn = () => new URLSearchParams(window.location.search).get('preapproval_id') || '';
+/** Mercado Pago may take a while: the owner can ask again. */
+const verifyPayment = async () => {
+  const result = await confirmCheckout();
+  if (!result.confirmed) toast.info('Mercado Pago todavía no confirmó tu pago. Si ya autorizaste tu tarjeta, espera un minuto y vuelve a intentarlo.');
+  else toast.success('¡Listo! Tu prueba gratis está activa.');
+  return null;
+};
 const date = (iso) => new Date(iso).toLocaleDateString('es-UY', { day: 'numeric', month: 'long', year: 'numeric' });
 
 export default function PlanTab() {
@@ -42,6 +49,7 @@ export default function PlanTab() {
   const [confirming, setConfirming] = useState(returnedFromPayment);
   // Born with the trial with a card and still without a plan (spec 35): the plan opens the business.
   const [planRequired, setPlanRequired] = useState(false);
+  const waiting = useRef(false); // the last session said the business still waits for its plan
 
   const load = useCallback(async () => {
     try {
@@ -49,6 +57,7 @@ export default function PlanTab() {
       const next = state.plan;
       setPlan(next);
       setPlanRequired(state.planRequired);
+      waiting.current = Boolean(state.planRequired);
       setError('');
       return next;
     } catch (err) {
@@ -71,7 +80,17 @@ export default function PlanTab() {
           if (alive) toast.error(err.message);
         }
       }
-      if (alive) await load();
+      await load();
+      // No id (the owner did not come back through the address that carries it, or the notice never arrived):
+      // if the business is still waiting for its plan, the backend looks the payment up by itself.
+      if (!id && alive && waiting.current) {
+        try {
+          await confirmCheckout();
+          if (alive) await load();
+        } catch {
+          // Nothing to say: the owner can check it by hand below.
+        }
+      }
     })();
     return () => { alive = false; };
   }, [load]);
@@ -109,7 +128,7 @@ export default function PlanTab() {
         window.location.assign(result.checkoutUrl);
         return;
       }
-      toast.success(success);
+      if (success) toast.success(success);
       await load();
     } catch (err) {
       toast.error(err.message);
@@ -156,6 +175,13 @@ export default function PlanTab() {
         {plan ? (
           <div data-testid="plan-current" className="text-sm leading-loose">
             <p><strong>{planName(plan.planId)}</strong> · {STATUS_LABELS[plan.status] || plan.status}</p>
+            {cancelingTrial && plan.currentPeriodEnd && (
+              <p data-testid="trial-explainer" className="my-2 rounded-lg border border-border bg-accent-muted p-3">
+                Estás en tu prueba gratis del plan {planName(plan.planId)}. No se te cobra nada hasta el {date(plan.currentPeriodEnd)}:
+                ese día pasas a pagar {prices[plan.planId] ? priceLabel(prices[plan.planId]) : 'el precio del plan'} con la tarjeta que autorizaste.
+                Si no quieres seguir, puedes cancelar cuando quieras antes de esa fecha y no se te cobra nada.
+              </p>
+            )}
             {plan.status === 'past_due' && (
               <p role="alert" className="text-error">Tu último pago no se pudo cobrar. Tu negocio sigue funcionando; regulariza el pago para no perder el plan.</p>
             )}
@@ -191,7 +217,17 @@ export default function PlanTab() {
             </div>
           </div>
         ) : (
-          <p className="text-sm text-text-secondary">{planRequired ? 'Elige un plan para empezar tu prueba de 21 días gratis. No se cobra nada hasta el día 22 y puedes cancelar antes.' : 'Todavía no contrataste un plan. Elige uno para ampliar los límites de tu negocio.'}</p>
+          <div>
+            <p className="text-sm text-text-secondary">{planRequired ? 'Elige un plan para empezar tu prueba de 21 días gratis. No se cobra nada hasta el día 22 y puedes cancelar antes.' : 'Todavía no contrataste un plan. Elige uno para ampliar los límites de tu negocio.'}</p>
+            {planRequired && (
+              <div className="mt-3">
+                <p className="mb-2 text-sm">¿Ya autorizaste tu tarjeta en Mercado Pago? Toca aquí y buscamos tu pago.</p>
+                <Button size="sm" variant="secondary" disabled={busy !== ''} onClick={() => run('verify', verifyPayment)}>
+                  Ya pagué: verificar mi pago
+                </Button>
+              </div>
+            )}
+          </div>
         )}
       </Card>
 
