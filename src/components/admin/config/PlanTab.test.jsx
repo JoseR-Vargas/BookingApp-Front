@@ -182,11 +182,15 @@ describe('PlanTab', () => {
       expect(screen.getByText('Tu plan actual')).toBeInTheDocument();
     });
 
-    it('lets the owner cancel before the charge', async () => {
+    it('lets the owner cancel the trial, saying nothing is charged, in words that name what is cancelled', async () => {
       session = { ...session, plan: CARD };
+      const actor = userEvent.setup();
       render(<PlanTab />);
       await screen.findByTestId('plan-current');
-      expect(screen.getByRole('button', { name: 'Cancelar al final del período' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Cancelar al final del período' })).not.toBeInTheDocument();
+      await actor.click(screen.getByRole('button', { name: 'Cancelar mi prueba' }));
+      await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Cancelaste tu prueba: no se te va a cobrar nada.'));
+      expect(calls).toContainEqual(['POST', '/api/admin/subscription/cancel', undefined]);
     });
 
     it('stops saying it is confirming the payment once the trial is on', async () => {
@@ -214,6 +218,51 @@ describe('PlanTab', () => {
       session = { ...session, plan: null };
       render(<PlanTab />);
       expect(await screen.findByTestId('plan-choose-pro')).toHaveTextContent('Contratar Pro');
+    });
+  });
+
+  describe('coming back from the payment page confirms the subscription with the gateway (spec 35)', () => {
+    const CARD = { ...PRO, status: 'trialing', autoRenew: true, cancelAtPeriodEnd: false, currentPeriodEnd: '2030-02-15T00:00:00.000Z' };
+
+    it('sends the id of the subscription to the backend, once, and shows the plan', async () => {
+      vi.stubGlobal('location', { ...window.location, assign, pathname: '/admin/config', search: '?preapproval_id=pre_77' });
+      session = { ...session, plan: null, planRequired: true };
+      installMockHttp(vi.fn(async (url, init) => {
+        const path = url.replace(/^https?:\/\/[^/]+/, '');
+        calls.push([init.method, path, init.body && JSON.parse(init.body)]);
+        if (path === '/api/admin/session') return { ok: true, status: 200, json: async () => session };
+        if (path === '/api/admin/subscription/confirm') {
+          session = { ...session, plan: CARD, planRequired: false };
+          return { ok: true, status: 200, json: async () => ({ confirmed: true, plans: [], subscription: CARD }) };
+        }
+        return { ok: true, status: 200, json: async () => ({ plans: [] }) };
+      }));
+      render(<PlanTab />);
+      expect(await screen.findByText('Tu plan actual')).toBeInTheDocument();
+      expect(calls.filter(([, path]) => path === '/api/admin/subscription/confirm')).toEqual([
+        ['POST', '/api/admin/subscription/confirm', { preapprovalId: 'pre_77' }],
+      ]);
+    });
+
+    it('does not call it when the owner did not come from a payment', async () => {
+      render(<PlanTab />);
+      await screen.findByTestId('plan-choose-pro');
+      expect(calls.some(([, path]) => path === '/api/admin/subscription/confirm')).toBe(false);
+    });
+
+    it('says what the backend answers when it cannot confirm, and keeps the plans to choose from', async () => {
+      vi.stubGlobal('location', { ...window.location, assign, pathname: '/admin/config', search: '?preapproval_id=pre_77' });
+      installMockHttp(vi.fn(async (url) => {
+        const path = url.replace(/^https?:\/\/[^/]+/, '');
+        if (path === '/api/admin/session') return { ok: true, status: 200, json: async () => ({ ...session, planRequired: true }) };
+        if (path === '/api/admin/subscription/confirm') {
+          return { ok: false, status: 403, text: async () => JSON.stringify({ message: 'Esa suscripción no pertenece a este negocio.' }) };
+        }
+        return { ok: true, status: 200, json: async () => ({ plans: [] }) };
+      }));
+      render(<PlanTab />);
+      await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Esa suscripción no pertenece a este negocio.'));
+      expect(await screen.findByTestId('plan-choose-pro')).toBeInTheDocument();
     });
   });
 });

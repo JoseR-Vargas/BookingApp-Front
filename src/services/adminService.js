@@ -154,6 +154,11 @@ export const resendEmailVerification = () => adminRequest('POST', '/api/admin/em
 
 // ----- Subscription of the business (owner only, spec 23) -----
 // `checkoutUrl` is where the payment gateway takes the owner to pay.
+/**
+ * The owner came back from the payment page with the id of its subscription (spec 35): the backend asks the
+ * gateway directly instead of waiting for its notice. Answers `{ confirmed, subscription }`.
+ */
+export const confirmCheckout = (preapprovalId) => adminRequest('POST', '/api/admin/subscription/confirm', { preapprovalId });
 export const startCheckout = (planId) => adminRequest('POST', '/api/admin/subscription/checkout', { planId });
 export const cancelSubscription = () => adminRequest('POST', '/api/admin/subscription/cancel');
 export const resumeSubscription = () => adminRequest('POST', '/api/admin/subscription/resume');
