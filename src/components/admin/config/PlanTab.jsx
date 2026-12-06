@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { PLANS, STATUS_LABELS, planName } from '../../../billing/plans.js';
 import {
   cancelSubscription,
+  confirmCheckout,
   getSessionState,
   resumeSubscription,
   startCheckout,
@@ -30,6 +31,7 @@ const renewalLabel = (plan, onTrial) => {
   return plan.cancelAtPeriodEnd ? 'Termina el ' : 'Se renueva el ';
 };
 const returnedFromPayment = () => new URLSearchParams(window.location.search).has('preapproval_id');
+const subscriptionOfTheReturn = () => new URLSearchParams(window.location.search).get('preapproval_id') || '';
 const date = (iso) => new Date(iso).toLocaleDateString('es-UY', { day: 'numeric', month: 'long', year: 'numeric' });
 
 export default function PlanTab() {
@@ -55,7 +57,24 @@ export default function PlanTab() {
     }
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  // Back from paying (spec 35): ask the gateway, through the backend, whether the subscription is authorized.
+  // The notice of the gateway may be late or may not arrive, so the tab does not wait for it. Once, then the
+  // plan is read; the polling below is the fallback.
+  useEffect(() => {
+    const id = subscriptionOfTheReturn();
+    let alive = true;
+    (async () => {
+      if (id) {
+        try {
+          await confirmCheckout(id);
+        } catch (err) {
+          if (alive) toast.error(err.message);
+        }
+      }
+      if (alive) await load();
+    })();
+    return () => { alive = false; };
+  }, [load]);
 
   // The prices come from the public catalog (no login, cacheable): the tab asks the backend once for
   // its own plan, and this one does not repeat the work of the session. A courtesy: without it the
@@ -123,6 +142,8 @@ export default function PlanTab() {
   const onTrial = Boolean(plan) && plan.status === 'trialing' && !plan.autoRenew;
   const current = plan && !onTrial ? plan.planId : null;
   const renewing = plan && !plan.cancelAtPeriodEnd && !onTrial;
+  // Cancelling while the trial of the gateway runs means nothing is ever charged: say so.
+  const cancelingTrial = Boolean(plan) && plan.status === 'trialing' && plan.autoRenew;
 
   return (
     <div>
@@ -153,8 +174,13 @@ export default function PlanTab() {
             )}
             <div className="mt-3 flex gap-2">
               {renewing && plan.status !== 'canceled' && (
-                <Button variant="secondary" size="sm" disabled={busy !== ''} onClick={() => run('cancel', cancelSubscription, 'La suscripción terminará al final del período')}>
-                  Cancelar al final del período
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={busy !== ''}
+                  onClick={() => run('cancel', cancelSubscription, cancelingTrial ? 'Cancelaste tu prueba: no se te va a cobrar nada.' : 'La suscripción terminará al final del período')}
+                >
+                  {cancelingTrial ? 'Cancelar mi prueba' : 'Cancelar al final del período'}
                 </Button>
               )}
               {plan.cancelAtPeriodEnd && (

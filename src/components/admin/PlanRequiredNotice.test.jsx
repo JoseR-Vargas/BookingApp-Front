@@ -13,8 +13,15 @@ describe('PlanRequiredNotice (spec 35)', () => {
 
   it('says the clients cannot see the business until a plan is chosen, and links to the plan tab', () => {
     renderNotice({ required: true });
-    expect(screen.getByRole('alert')).toHaveTextContent('Elige tu plan para empezar tu prueba');
+    expect(screen.getByRole('alert')).toHaveTextContent('Falta activar tu prueba');
     expect(screen.getByRole('alert')).toHaveTextContent('tus clientes todavía no ven tu negocio');
-    expect(screen.getByRole('link', { name: 'Elegir mi plan' })).toHaveAttribute('href', '/admin/config?tab=plan');
+    expect(screen.getByRole('link', { name: 'Ver mi plan' })).toHaveAttribute('href', '/admin/config?tab=plan');
+  });
+
+  it('says what to do if the card was already authorized, and what if it was not', () => {
+    renderNotice({ required: true });
+    expect(screen.getByRole('alert')).toHaveTextContent('Si ya autorizaste tu tarjeta en Mercado Pago, estamos esperando su confirmación');
+    expect(screen.getByRole('alert')).toHaveTextContent('Si no, elige tu plan');
+    expect(screen.getByRole('alert')).toHaveTextContent('No se cobra nada durante 21 días y puedes cancelar antes');
   });
 });
