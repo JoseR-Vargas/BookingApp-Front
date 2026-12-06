@@ -2,6 +2,7 @@
 // catalog (GET /api/admin/catalog, inactive items included), not from the public CatalogProvider.
 // After any mutation the tabs call `refresh`, which re-reads the admin catalog.
 
+import { OPEN_PLAN_TAB } from '../PlanRequiredNotice.jsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getAdminCatalog } from '../../../services/adminService.js';
 import { catalogLocations } from '../../../utils/locations.js';
@@ -58,6 +59,13 @@ export default function ConfigSection() {
   }, []);
 
   useEffect(() => { load(); }, [load]);
+
+  // The notice of the plan (outside of this section) asks for its tab: the address alone does not switch it.
+  useEffect(() => {
+    const open = () => setTab('plan');
+    window.addEventListener(OPEN_PLAN_TAB, open);
+    return () => window.removeEventListener(OPEN_PLAN_TAB, open);
+  }, []);
 
   const refresh = useCallback(() => load({ silent: true }), [load]);
 

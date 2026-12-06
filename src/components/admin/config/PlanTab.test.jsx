@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installMockHttp, restoreHttp } from '../../../test/mockHttp.js';
 
-vi.mock('../../../ui/toast.js', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock('../../../ui/toast.js', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
 import PlanTab from './PlanTab.jsx';
 import { toast } from '../../../ui/toast.js';
@@ -263,6 +263,60 @@ describe('PlanTab', () => {
       render(<PlanTab />);
       await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Esa suscripción no pertenece a este negocio.'));
       expect(await screen.findByTestId('plan-choose-pro')).toBeInTheDocument();
+    });
+  });
+
+  describe('finding the payment by itself, with no id and no notice (spec 35)', () => {
+    const CARD = { ...PRO, status: 'trialing', autoRenew: true, cancelAtPeriodEnd: false, currentPeriodEnd: '2030-02-15T00:00:00.000Z' };
+    const gateway = (confirmedAnswer) => installMockHttp(vi.fn(async (url, init) => {
+      const path = url.replace(/^https?:\/\/[^/]+/, '');
+      calls.push([init.method, path, init.body && JSON.parse(init.body)]);
+      if (path === '/api/admin/session') return { ok: true, status: 200, json: async () => session };
+      if (path === '/api/admin/subscription/confirm') {
+        if (confirmedAnswer) session = { ...session, plan: CARD, planRequired: false };
+        return { ok: true, status: 200, json: async () => ({ confirmed: confirmedAnswer, subscription: confirmedAnswer ? CARD : null }) };
+      }
+      return { ok: true, status: 200, json: async () => ({ plans: [] }) };
+    }));
+
+    it('asks the backend by itself, without an id, when the business still has no plan, and shows the trial', async () => {
+      session = { ...session, plan: null, planRequired: true };
+      gateway(true);
+      render(<PlanTab />);
+      expect(await screen.findByTestId('plan-current')).toBeInTheDocument();
+      expect(calls).toContainEqual(['POST', '/api/admin/subscription/confirm', {}]);
+    });
+
+    it('does not ask when the business already has a plan', async () => {
+      session = { ...session, plan: PRO };
+      render(<PlanTab />);
+      await screen.findByTestId('plan-current');
+      expect(calls.some(([, path]) => path === '/api/admin/subscription/confirm')).toBe(false);
+    });
+
+    it('lets the owner check the payment by hand, and says when Mercado Pago has not confirmed it', async () => {
+      session = { ...session, plan: null, planRequired: true };
+      gateway(false);
+      const actor = userEvent.setup();
+      render(<PlanTab />);
+      await actor.click(await screen.findByRole('button', { name: 'Ya pagué: verificar mi pago' }));
+      await waitFor(() => expect(toast.info).toHaveBeenCalledWith(expect.stringContaining('todavía no confirmó')));
+    });
+
+    it('tells the owner on the trial, in plain words, that nothing is charged until the date and that it can be cancelled', async () => {
+      session = { ...session, plan: CARD };
+      render(<PlanTab />);
+      const box = await screen.findByTestId('trial-explainer');
+      expect(box).toHaveTextContent('Estás en tu prueba gratis');
+      expect(box).toHaveTextContent('No se te cobra nada hasta el');
+      expect(box).toHaveTextContent('puedes cancelar cuando quieras');
+    });
+
+    it('shows no trial explainer for a plan that is already charged', async () => {
+      session = { ...session, plan: PRO };
+      render(<PlanTab />);
+      await screen.findByTestId('plan-current');
+      expect(screen.queryByTestId('trial-explainer')).not.toBeInTheDocument();
     });
   });
 });

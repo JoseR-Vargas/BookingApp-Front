@@ -161,4 +161,11 @@ describe('ConfigSection "Marca" tab', () => {
     expect(screen.getByLabelText('Nombre del negocio')).toBeInTheDocument();
     expect(screen.getByLabelText('Acento (hexadecimal)')).toBeInTheDocument();
   });
+
+  it('opens the plan tab when the notice of the plan asks for it', async () => {
+    render(<ConfigSection />);
+    await screen.findByTestId('config-tab-professionals');
+    window.dispatchEvent(new Event('bookingapp:open-plan'));
+    await waitFor(() => expect(screen.getByTestId('config-tab-plan')).toHaveAttribute('aria-selected', 'true'));
+  });
 });
