@@ -22,6 +22,8 @@ export const getPlatformMetrics = () => json(platformRequest('GET', '/api/platfo
 export const suspendBusiness = (id) => json(platformRequest('POST', `/api/platform/tenants/${id}/suspend`));
 export const reactivateBusiness = (id) => json(platformRequest('POST', `/api/platform/tenants/${id}/reactivate`));
 export const extendTrial = (id, days) => json(platformRequest('POST', `/api/platform/tenants/${id}/trial`, { days }));
+/** Lets a business undo one more cancellation (spec 36): its owner used the one it had. */
+export const allowResume = (id) => json(platformRequest('POST', `/api/platform/tenants/${id}/resume`));
 export const changePlan = (id, planId) => json(platformRequest('POST', `/api/platform/tenants/${id}/plan`, { planId }));
 
 /**

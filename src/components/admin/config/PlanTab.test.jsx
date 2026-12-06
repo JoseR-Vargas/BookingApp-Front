@@ -325,6 +325,27 @@ describe('PlanTab', () => {
       expect(screen.getByRole('button', { name: 'Reanudar' })).toBeInTheDocument();
     });
 
+    it('offers Reanudar while the owner still has a resume left', async () => {
+      session = { ...session, plan: { ...CARD, cancelAtPeriodEnd: true, resumesLeft: 1 } };
+      render(<PlanTab />);
+      expect(await screen.findByRole('button', { name: 'Reanudar' })).toBeEnabled();
+    });
+
+    it('with no resume left it says to contact the administrator and offers no Reanudar (spec 36)', async () => {
+      session = { ...session, plan: { ...CARD, cancelAtPeriodEnd: true, resumesLeft: 0 } };
+      render(<PlanTab />);
+      const notice = await screen.findByTestId('resume-limit');
+      expect(notice).toHaveTextContent('Ya usaste tu reanudación. Si quieres seguir, contacta al administrador.');
+      expect(screen.queryByRole('button', { name: 'Reanudar' })).not.toBeInTheDocument();
+    });
+
+    it('a paid plan that cancels at the end of the period follows the same rule', async () => {
+      session = { ...session, plan: { ...PRO, cancelAtPeriodEnd: true, resumesLeft: 0 } };
+      render(<PlanTab />);
+      expect(await screen.findByTestId('resume-limit')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Reanudar' })).not.toBeInTheDocument();
+    });
+
     it('shows no trial explainer for a plan that is already charged', async () => {
       session = { ...session, plan: PRO };
       render(<PlanTab />);

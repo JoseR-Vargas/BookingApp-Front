@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
+  allowResume,
   changePlan,
   deleteBusiness,
   extendTrial,
@@ -236,6 +237,21 @@ export default function OwnerBusinesses() {
                   Cambiar
                 </Button>
               </div>
+              {selected.business.plan && (
+                <div className="mt-3">
+                  <p className="mb-1 text-sm text-text-secondary">
+                    Un cliente puede deshacer una cancelación una sola vez. Si pide otra, puedes permitírsela.
+                  </p>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={busy !== ''}
+                    onClick={() => act(`resume-${selected.business.id}`, () => allowResume(selected.business.id), 'Reanudación permitida')}
+                  >
+                    Permitir reanudar otra vez
+                  </Button>
+                </div>
+              )}
             </div>
           </div>
           <div className="mt-4">
