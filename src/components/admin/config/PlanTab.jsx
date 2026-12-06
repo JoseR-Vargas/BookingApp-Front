@@ -27,7 +27,9 @@ const CONFIRM_ATTEMPTS = 10;
 /** What the date of the period means: when it renews, when it ends, or when the trial turns into a charge. */
 const renewalLabel = (plan, onTrial) => {
   if (onTrial) return 'Tu prueba termina el ';
-  if (plan.status === 'trialing' && plan.autoRenew) return 'Tu prueba gratis termina y se cobra el ';
+  if (plan.status === 'trialing' && plan.autoRenew) {
+    return plan.cancelAtPeriodEnd ? 'Tu prueba termina el ' : 'Tu prueba gratis termina y se cobra el ';
+  }
   return plan.cancelAtPeriodEnd ? 'Termina el ' : 'Se renueva el ';
 };
 const returnedFromPayment = () => new URLSearchParams(window.location.search).has('preapproval_id');
@@ -162,7 +164,10 @@ export default function PlanTab() {
   const current = plan && !onTrial ? plan.planId : null;
   const renewing = plan && !plan.cancelAtPeriodEnd && !onTrial;
   // Cancelling while the trial of the gateway runs means nothing is ever charged: say so.
-  const cancelingTrial = Boolean(plan) && plan.status === 'trialing' && plan.autoRenew;
+  const gatewayTrial = Boolean(plan) && plan.status === 'trialing' && plan.autoRenew;
+  const cancelingTrial = gatewayTrial && !plan.cancelAtPeriodEnd;
+  // The owner cancelled it: nothing will be charged, the business stays open until the trial ends.
+  const canceledTrial = gatewayTrial && plan.cancelAtPeriodEnd;
 
   return (
     <div>
@@ -175,6 +180,12 @@ export default function PlanTab() {
         {plan ? (
           <div data-testid="plan-current" className="text-sm leading-loose">
             <p><strong>{planName(plan.planId)}</strong> · {STATUS_LABELS[plan.status] || plan.status}</p>
+            {canceledTrial && plan.currentPeriodEnd && (
+              <p data-testid="trial-canceled" className="my-2 rounded-lg border border-border bg-accent-muted p-3">
+                Cancelaste tu prueba. No se te va a cobrar nada. Tu negocio sigue abierto hasta el {date(plan.currentPeriodEnd)}.
+                Si cambias de idea antes de esa fecha, puedes reanudarla.
+              </p>
+            )}
             {cancelingTrial && plan.currentPeriodEnd && (
               <p data-testid="trial-explainer" className="my-2 rounded-lg border border-border bg-accent-muted p-3">
                 Estás en tu prueba gratis del plan {planName(plan.planId)}. No se te cobra nada hasta el {date(plan.currentPeriodEnd)}:

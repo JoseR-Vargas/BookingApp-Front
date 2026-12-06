@@ -312,6 +312,19 @@ describe('PlanTab', () => {
       expect(box).toHaveTextContent('puedes cancelar cuando quieras');
     });
 
+    it('once the trial is cancelled it says so, that nothing will be charged, and offers to undo it', async () => {
+      session = { ...session, plan: { ...CARD, cancelAtPeriodEnd: true } };
+      render(<PlanTab />);
+      const box = await screen.findByTestId('trial-canceled');
+      expect(box).toHaveTextContent('Cancelaste tu prueba');
+      expect(box).toHaveTextContent('No se te va a cobrar nada');
+      expect(box).toHaveTextContent('Tu negocio sigue abierto hasta el');
+      expect(screen.queryByTestId('trial-explainer')).not.toBeInTheDocument();
+      expect(screen.queryByText(/se cobra el/)).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Cancelar mi prueba' })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Reanudar' })).toBeInTheDocument();
+    });
+
     it('shows no trial explainer for a plan that is already charged', async () => {
       session = { ...session, plan: PRO };
       render(<PlanTab />);
