@@ -26,6 +26,10 @@ const ROLES = [
   { value: 'staff', label: 'Personal' },
   { value: 'viewer', label: 'Solo lectura' },
 ];
+// Two roles are offered: owner and staff. An account that already had the old read-only role keeps it
+// (and shows it) until its owner changes it, but nobody else can be given it.
+const OFFERED_ROLES = ROLES.filter((role) => role.value !== 'viewer');
+const rolesFor = (current) => (current === 'viewer' ? ROLES : OFFERED_ROLES);
 const roleLabel = (value) => ROLES.find((role) => role.value === value)?.label || value;
 const EMPTY_FORM = { name: '', email: '', password: '', role: 'staff' };
 
@@ -76,7 +80,7 @@ function NewUserForm({ onSaved, onCancel }) {
                 toggleClassName={SELECT_TOGGLE_CLASSES}
                 nativeClassName={SELECT_NATIVE_CLASSES}
                 plainOptions
-                options={ROLES}
+                options={OFFERED_ROLES}
                 value={form.role}
                 onChange={(role) => setForm((current) => ({ ...current, role: role || current.role }))}
               />
@@ -178,7 +182,7 @@ export default function UsersTab() {
                         // The list opens over the page: the table scrolls and would clip it.
                         dropdownScope="window"
                         plainOptions
-                        options={ROLES}
+                        options={rolesFor(user.role)}
                         value={user.role}
                         onChange={(role) => {
                           if (role && role !== user.role) act(() => changeUserRole(user.id, role), 'Rol actualizado');
