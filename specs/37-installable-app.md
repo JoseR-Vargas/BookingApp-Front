@@ -1,82 +1,118 @@
-# SPEC 37 — La app se instala en el celular (PWA) y muestra cuántas reservas nuevas hay
+# SPEC 37 — La app del negocio se instala en el celular y muestra las reservas nuevas
 
-> **Status:** Propuesta (2026-12-06); sin implementar
-> **Depends on:** SPEC 18 (notificaciones de reservas en tiempo real), SPEC 21 (negocios por dirección)
-> **Date:** 2026-12-06
-> **Objective:** Que el dueño y el personal de un negocio instalen el panel como una app en su celular (Android e iPhone), y que el ícono de la app y la campanita del panel muestren cuántas reservas nuevas hay sin ver.
+> **Status:** Borrador
+> **Depends on:** SPEC 18, SPEC 21
+> **Date:** 2026-12-07
+> **Objective:** Que el dueño y el personal de un negocio instalen su panel como una app en Android y en iPhone, con el logo del negocio, y que el ícono y la campanita muestren cuántas reservas nuevas hay sin ver.
 
 ---
 
 ## Por qué existe esta spec
 
-El panel ya tiene una campanita que suma 1, 2, 3 con cada reserva nueva, pero solo mientras el panel está abierto en el navegador. Quien atiende un local quiere tocar un ícono en su celular, como cualquier otra app, y ver ahí cuántas reservas llegaron.
+La campanita del panel ya suma 1, 2, 3 con cada reserva nueva, pero solo mientras el panel está abierto en el navegador. Quien atiende un local quiere tocar un ícono en su celular, como cualquier otra app, y ver ahí cuántas reservas llegaron.
 
-Esta spec cubre **la entrega 1**: que la app sea instalable y que el número se vea con el panel abierto o recién abierto. Los avisos con la app **cerrada** (notificaciones push) son otra spec: dependen de claves, de guardar dispositivos y de enviar desde el servidor, y se decide aparte.
+Esta spec es **la entrega 1**: la app instalable y el número visible. Los avisos con la app **cerrada** (notificaciones push) dependen de claves, de guardar dispositivos por persona y de enviar desde el servidor: son otra spec, y el sistema de avisos del dueño del sistema es otra más.
+
+Decisiones cerradas con el dueño (2026-12-07): el ícono es el logo del negocio; el manifest sale de una ruta del backend por negocio; la guía la ven el dueño y el personal; hay un Android y un iPhone reales para probar.
 
 ## Scope
 
 **Dentro:**
 
-- **App instalable.** Un `manifest` (nombre, nombre corto, colores del negocio por defecto, `display: standalone`, `start_url` = la dirección del panel del negocio, íconos de 192 y 512 px, ícono enmascarable) y un service worker mínimo que cumple lo que Chrome exige para instalar y deja la app cargar sin conexión una pantalla de "Sin conexión". No guarda datos de reservas ni de clientes en caché.
-- **Una app por negocio.** Cada negocio se instala con su propia dirección (`/n/<slug>/admin`); el `manifest` se calcula para el negocio que abre el panel, así un celular puede tener la app de dos negocios y no se mezclan.
+- **Una app por negocio.** Cada negocio se instala con su propia dirección (`/n/<slug>/admin`). Un mismo celular puede tener la app de dos negocios sin que se mezclen.
+- **Manifest dinámico en el backend.** `GET /api/manifest?tenant=<slug>` es público y responde un Web App Manifest con el nombre del negocio, `short_name`, `start_url` y `scope` = `/n/<slug>/admin`, `display: standalone`, `theme_color` y `background_color` de su marca, y los íconos. Un negocio que no existe o que no está abierto responde 404 como el resto de lo público.
+- **Íconos.** El logo del negocio (`GET /api/branding/logo?tenant=<slug>`) declarado como ícono `any` y `maskable`; si el negocio no subió logo, los íconos de BookingApp de 192 y 512 px (archivos nuevos en `public/`). Nunca se usa el logo de otro negocio.
+- **Service worker mínimo** (`public/sw.js`), registrado solo en producción y solo desde el panel: cumple lo que Chrome exige para instalar y muestra una pantalla `offline.html` cuando no hay conexión. **No guarda en caché ninguna respuesta de `/api/*`** ni datos de reservas o clientes.
 - **Guía para instalar, dentro del panel y solo en celular:**
-  - **Aviso al entrar:** una tarjeta "Instala BookingApp en tu celular" con un botón. Se puede cerrar y no vuelve a aparecer en ese celular.
-  - **Entrada fija:** "Instalar app" en el menú del usuario (arriba a la derecha), disponible siempre en celular mientras la app no esté instalada.
-  - **Android:** el botón dispara el aviso nativo de instalación (`beforeinstallprompt`).
-  - **iPhone:** no existe aviso nativo, el botón abre una guía de 3 pasos con dibujos: *Compartir → "Añadir a pantalla de inicio" → "Añadir"*. Si el usuario no está en Safari, la guía dice que abra la dirección en Safari.
-  - Cuando la app ya está instalada (`display-mode: standalone`), la tarjeta y la entrada desaparecen.
-- **Número en el ícono de la app.** El contador de reservas sin ver que ya existe (campanita) se refleja en el ícono con `navigator.setAppBadge(n)` donde el sistema lo permite, y se borra al abrir el panel (`clearAppBadge`).
-- **Nada que ver con el dueño del sistema:** el panel de plataforma (`/owner`) no es instalable ni tiene contador; su sistema de avisos es aparte y se hace luego.
+  - **Tarjeta al entrar:** "Instala BookingApp en tu celular" con un botón. Se puede cerrar y no vuelve a aparecer en ese celular.
+  - **Entrada fija:** "Instalar app" en el menú del usuario (arriba a la derecha), en celular y mientras la app no esté instalada.
+  - **Android:** el botón dispara el aviso nativo (`beforeinstallprompt`).
+  - **iPhone:** no existe aviso nativo; el botón abre una guía de 3 pasos con dibujos: *Compartir → "Añadir a pantalla de inicio" → "Añadir"*. Si el navegador no es Safari, la guía lo dice.
+  - Cuando la app ya está instalada (`display-mode: standalone`) la tarjeta y la entrada desaparecen.
+  - La ven el dueño, el personal y la cuenta de solo lectura.
+- **Número en el ícono.** El contador de reservas sin ver que ya existe (`useBookingNotifications`) se refleja con `navigator.setAppBadge(n)` donde el sistema lo permite, y se borra al abrir el panel (`clearAppBadge`).
+- **El panel del dueño del sistema** (`/owner`) no es instalable ni tiene contador.
 
-**Fuera:**
+**Fuera de alcance (para otras specs):**
 
-- Notificaciones push con la app cerrada (otra spec: claves VAPID, guardar dispositivos por negocio y por persona, enviar al crear una reserva).
-- Funcionar sin conexión con datos de reservas.
+- Notificaciones push con la app cerrada (claves VAPID, dispositivos por negocio y por persona, envío al crear una reserva).
+- El sistema de avisos del dueño del sistema.
+- Datos de reservas sin conexión.
 - Publicar la app en Play Store o App Store.
-- Avisos para el dueño del sistema.
 
 ## Data model
 
-Sin colecciones nuevas ni cambios en el backend.
+Sin colecciones nuevas.
 
-- `localStorage`: `install-prompt:dismissed` (el aviso se cerró en este celular).
-- Archivos nuevos en `public/`: `manifest.webmanifest` (o una ruta que lo calcule por negocio), `sw.js`, `icon-512.png`, `icon-maskable-512.png`, `offline.html`.
+```js
+// GET /api/manifest?tenant=sur  (público, sin sesión)
+{
+  name: 'Barbería Sur',
+  short_name: 'Barbería Sur',            // 12 caracteres como máximo
+  start_url: '/n/sur/admin',
+  scope: '/n/sur/admin',
+  display: 'standalone',
+  theme_color: '#...',                   // color de la marca del negocio
+  background_color: '#...',
+  icons: [
+    { src: '/api/branding/logo?tenant=sur', sizes: '512x512', purpose: 'any' },
+    { src: '/api/branding/logo?tenant=sur', sizes: '512x512', purpose: 'maskable' },
+  ],                                     // sin logo: /icon-192.png y /icon-512.png de BookingApp
+}
+```
+
+- `localStorage`: `install-prompt:dismissed` (la tarjeta se cerró en este celular).
+- Archivos nuevos del front en `public/`: `sw.js`, `offline.html`, `icon-512.png`, `icon-maskable-512.png`.
+- Módulo nuevo del backend: `manifest` (caso de uso que arma el manifest a partir de la marca y el negocio, controlador público).
 
 ## Implementation plan
 
-1. RED/GREEN: un hook `useInstallPrompt` con cuatro estados (`installed`, `can-install` en Android, `ios-guide`, `unavailable`), probado con `beforeinstallprompt` simulado, `matchMedia('(display-mode: standalone)')` y el `userAgent` de iPhone.
-2. RED/GREEN: componente `InstallAppCard` (el aviso) y `InstallAppGuide` (los 3 pasos de iPhone), con sus textos en español neutro.
-3. Entrada "Instalar app" en el menú del usuario del `Topbar`, solo en celular y mientras no esté instalada.
-4. `manifest` por negocio: la ruta lo arma con el `slug` del negocio y los colores por defecto de la marca; `index.html` lo enlaza y fija `theme-color` y las metas de iOS (`apple-mobile-web-app-capable`, título).
-5. Service worker mínimo registrado solo en producción y solo para el panel; pantalla de "Sin conexión".
-6. Badge: un efecto en `useBookingNotifications` que llama a `setAppBadge(count)` cuando el sistema lo soporta y no falla si no.
-7. Documentación en `docs/` y prueba en dispositivos reales (Android Chrome e iPhone Safari 16.4 o superior).
+1. **Backend, RED/GREEN:** caso de uso `GetManifestUseCase` y `GET /api/manifest?tenant=` con tests: negocio abierto con y sin logo, negocio inexistente (404), negocio sin acceso (404), el `slug` en `start_url` y `scope`, `short_name` recortado, y que ningún dato de otro negocio aparece. Documentar en `docs/`.
+2. **Front, RED/GREEN:** hook `useInstallPrompt` con cuatro estados (`installed`, `can-install`, `ios-guide`, `unavailable`), probado con `beforeinstallprompt` simulado, `matchMedia('(display-mode: standalone)')` y el `userAgent` de iPhone.
+3. **Front:** componentes `InstallAppCard` y `InstallAppGuide` (los 3 pasos), con textos en español neutro; la entrada "Instalar app" en `UserMenu`, solo en celular y mientras no esté instalada.
+4. **Front:** `<link rel="manifest">` apuntando a `/api/manifest?tenant=<slug>` al abrir el panel de un negocio; metas `theme-color` y de iOS (`apple-mobile-web-app-capable`, título) en `index.html`; íconos nuevos.
+5. **Front:** service worker mínimo y su registro en producción, con `offline.html`.
+6. **Front:** efecto en `useBookingNotifications` que llama a `setAppBadge(count)` y `clearAppBadge()`, sin fallar si el navegador no tiene esa API.
+7. **Prueba manual en el Android y en el iPhone del dueño:** instalar, abrir, ver el número en el ícono, y comprobar que dos negocios quedan como dos apps.
 
 ## Acceptance criteria
 
-- [ ] En Android Chrome, el panel de un negocio cumple los requisitos de instalación (manifest válido, service worker, íconos) y el botón "Instalar" abre el aviso nativo.
+- [ ] `GET /api/manifest?tenant=sur` responde un manifest con el nombre, el `start_url` y el `scope` de ese negocio, y 404 para un negocio que no existe o que no responde.
+- [ ] El manifest de un negocio con logo lo usa como ícono; el de uno sin logo usa los íconos de BookingApp; ninguno usa el logo de otro negocio.
+- [ ] En Android Chrome el panel cumple los requisitos de instalación y el botón "Instalar" abre el aviso nativo.
 - [ ] En iPhone, "Instalar app" abre la guía de 3 pasos; la app añadida a la pantalla de inicio abre el panel de ese negocio a pantalla completa.
-- [ ] La tarjeta no aparece en computadora, ni cuando la app ya está instalada, ni después de cerrarla.
+- [ ] La tarjeta no aparece en computadora, ni con la app ya instalada, ni después de cerrarla.
 - [ ] Dos negocios se instalan como dos apps distintas, cada una con su `start_url`.
-- [ ] El contador de la campanita aparece también en el ícono donde el sistema lo permite, y desaparece al abrir el panel.
-- [ ] Un navegador sin la API de badge, o sin service worker, sigue funcionando sin errores.
+- [ ] El contador de la campanita aparece también en el ícono donde el sistema lo permite y se borra al abrir el panel.
+- [ ] Un navegador sin la API de badge o sin service worker funciona sin errores.
 - [ ] El service worker no guarda en caché respuestas de `/api/*`.
-- [ ] El panel de plataforma `/owner` no ofrece instalación ni contador.
-- [ ] vitest, build y e2e en verde.
+- [ ] `/owner` no ofrece instalación ni contador.
+- [ ] jest, `test:int`, vitest y build en verde.
 
 ## Decisions
 
-- **Dos entregas, no una:** instalar y mostrar el número es seguro y barato. Los avisos push tocan datos de personas y dinero de envío, y merecen su propia spec.
-- **Una app por negocio:** cada negocio es un producto distinto para quien lo atiende.
-- **La guía vive en el panel, no en un correo ni en un manual:** aparece donde la persona ya está, y solo cuando le sirve.
-- **No se guardan datos en caché:** una reserva o un cliente nunca queda en el celular después de cerrar sesión.
+- **Sí:** el logo del negocio como ícono, porque quien tiene dos locales tiene que distinguirlos entre sus apps. **No:** el ícono de BookingApp para todos.
+- **Sí:** manifest dinámico en el backend, porque el nombre, el ícono y la dirección de arranque son del negocio. **No:** un archivo fijo en el front, porque la app instalada abriría una dirección genérica. **No:** un manifest en un `blob:` generado en el navegador, porque Chrome no lo acepta para instalar.
+- **Sí:** dos entregas separadas. Instalar y mostrar el número es contenido y seguro; los avisos push tocan datos de personas y merecen su propia spec.
+- **Sí:** la guía vive en el panel y solo aparece cuando sirve (celular, sin instalar). **No:** un correo ni un manual aparte.
+- **Sí:** la ven dueño, personal y solo lectura; instalar una app no da ningún permiso.
+- **No:** guardar datos en caché, para que una reserva o un cliente nunca queden en el celular tras cerrar sesión.
 
 ## Risks
 
-- Item 6 (no hay prueba automática que detecte un fallo en un celular real): se compensa con una prueba manual en Android e iPhone antes de dar la spec por cerrada.
-- iPhone: la instalación y el número en el ícono exigen iOS 16.4 o superior y la app añadida a la pantalla de inicio; en versiones anteriores solo funciona la campanita dentro del panel.
-- Un service worker mal hecho puede dejar a un usuario con una versión vieja del panel: por eso no guarda nada salvo la pantalla de "Sin conexión" y se actualiza al abrir.
+| Riesgo | Mitigación |
+| --- | --- |
+| Un logo pequeño o con proporciones raras se ve mal como ícono | El manifest lo declara a 512; se prueba con un logo real en los dos celulares y la guía de Marca recomienda un cuadrado de 512 px |
+| Un service worker mal hecho deja una versión vieja del panel | Solo guarda la pantalla sin conexión, no el panel; se actualiza al abrir |
+| iPhone con iOS anterior a 16.4 | Solo funciona la campanita dentro del panel; la guía lo avisa |
+| La ruta pública del manifest permite averiguar qué negocios existen | Responde lo mismo que la portada pública de un negocio (nombre y logo) y 404 para el que no responde |
+| No hay prueba automática de un celular real | Prueba manual obligatoria en el Android y el iPhone del dueño antes de cerrar la spec |
 
 ## What is **not** in this spec
 
-Notificaciones push con la app cerrada, el sistema de avisos del dueño del sistema, funcionar sin conexión con datos, tiendas de aplicaciones.
+- Notificaciones push con la app cerrada.
+- El sistema de avisos del dueño del sistema.
+- Funcionar sin conexión con datos de reservas.
+- Publicar en Play Store o App Store.
+
+Cada una, si se hace, va en su propia spec.
