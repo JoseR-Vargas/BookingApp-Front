@@ -7,6 +7,12 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <!-- The panel of a business can be added to the home screen (spec 37). The manifest of each business is
+         linked by the panel itself (src/pwa/useAppManifest.js): no other page offers to be installed. -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="BookingApp" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 
     <!--
       Paints the last saved brand colors before React loads, so a reload never flashes the default

@@ -18,6 +18,7 @@ export default function Topbar({
   onEnableSound,
   onBellClick,
   onLogout,
+  onInstall = null,
 }) {
   return (
     <header className="sticky top-0 z-999 flex h-top-nav items-center justify-between border-b border-border-subtle bg-bg-secondary px-6 shadow-sm lte-md:h-auto lte-md:min-h-top-nav lte-md:flex-wrap lte-md:px-3 lte-sm:gap-2 lte-sm:px-2">
@@ -53,7 +54,7 @@ export default function Topbar({
 
         <NotificationBell count={notificationCount} onClick={onBellClick} />
 
-        <UserMenu userName={userName} onLogout={onLogout} />
+        <UserMenu userName={userName} onLogout={onLogout} onInstall={onInstall} />
       </div>
     </header>
   );

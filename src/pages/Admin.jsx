@@ -18,6 +18,11 @@ import { useBookingPolling } from '../hooks/useBookingPolling.js';
 import { authService } from '../services/authService.js';
 import StorageNotice from '../components/admin/StorageNotice.jsx';
 import PlanRequiredNotice from '../components/admin/PlanRequiredNotice.jsx';
+import InstallAppCard from '../components/pwa/InstallAppCard.jsx';
+import InstallAppGuide from '../components/pwa/InstallAppGuide.jsx';
+import { useInstallPrompt } from '../pwa/installPrompt.js';
+import { useAppBadge } from '../pwa/useAppBadge.js';
+import { useAppManifest } from '../pwa/useAppManifest.js';
 import EmailVerificationNotice from '../components/admin/EmailVerificationNotice.jsx';
 import TrialBanner from '../components/admin/TrialBanner.jsx';
 import { getSessionState } from '../services/adminService.js';
@@ -61,6 +66,12 @@ export default function Admin() {
   // In-app confirmations. The delete target is kept after the dialog closes so the text does not
   // blank out during the fade-out; only `deleteOpen` decides visibility.
   const [logoutOpen, setLogoutOpen] = useState(false);
+  // Installing the app (spec 37): the same offer is a card on the page and an entry of the user menu.
+  useAppManifest();
+  const install = useInstallPrompt();
+  const [guideOpen, setGuideOpen] = useState(false);
+  const installOffered = install.state === 'can-install' || install.state === 'ios-guide';
+  const openInstall = () => (install.state === 'can-install' ? install.install() : setGuideOpen(true));
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -97,6 +108,8 @@ export default function Admin() {
       if (section === 'bookings') await loadBookings();
     },
   );
+  // The same number as the bell, in the icon of the installed app (spec 37).
+  useAppBadge(notifications.count);
 
   // The address follows the section: /admin/negocios can be shared or bookmarked.
   useEffect(() => {
@@ -199,9 +212,11 @@ export default function Admin() {
             onEnableSound={notifications.activateSound}
             onBellClick={handleBellClick}
             onLogout={() => setLogoutOpen(true)}
+            onInstall={installOffered ? openInstall : null}
           />
         )}
       >
+        <InstallAppCard onGuide={() => setGuideOpen(true)} />
         <PlanRequiredNotice required={planRequired} />
         <EmailVerificationNotice verified={emailVerified} />
         <TrialBanner trial={trial} plan={plan} />
@@ -226,6 +241,7 @@ export default function Admin() {
         {section === 'reports' && <ReportsSection bookings={data.bookings} />}
         {section === 'config' && canConfigure(role) && <ConfigSection />}
       </AdminLayout>
+      <InstallAppGuide open={guideOpen} onClose={() => setGuideOpen(false)} needsSafari={install.needsSafari} />
       <ConfirmDialog
         open={logoutOpen}
         title="Cerrar sesión"

@@ -27,7 +27,7 @@ beforeEach(() => {
     const path = url.replace(/^https?:\/\/[^/]+/, '');
     calls.push([init.method, path, init.body && JSON.parse(init.body)]);
     if (init.method === 'PUT') {
-      state = { ...state, config: JSON.parse(init.body) };
+      state = { ...state, config: { ...state.config, ...JSON.parse(init.body) } };
     }
     return { ok: true, status: 200, json: async () => state };
   }));

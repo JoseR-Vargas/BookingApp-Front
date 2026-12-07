@@ -1,6 +1,6 @@
 # SPEC 37 — La app del negocio se instala en el celular y muestra las reservas nuevas
 
-> **Status:** Borrador
+> **Status:** Aprobado. Construido (pasos 1 a 6); falta la prueba en celulares reales (paso 7)
 > **Depends on:** SPEC 18, SPEC 21
 > **Date:** 2026-12-07
 > **Objective:** Que el dueño y el personal de un negocio instalen su panel como una app en Android y en iPhone, con el logo del negocio, y que el ícono y la campanita muestren cuántas reservas nuevas hay sin ver.
@@ -116,3 +116,25 @@ Sin colecciones nuevas.
 - Publicar en Play Store o App Store.
 
 Cada una, si se hace, va en su propia spec.
+
+## Estado de la implementación (2026-12-07)
+
+**Construido y probado con tests (pasos 1 a 6):**
+
+- Backend: `GET /api/manifest?tenant=<slug>` (`src/branding/application/use-cases/get-manifest.use-case.ts`, `src/branding/infrastructure/http/manifest.controller.ts`), con su prueba de integración y `docs/installable-app.md`.
+- Front: `src/pwa/` (`installPrompt.js`, `useAppManifest.js`, `useAppBadge.js`, `registerServiceWorker.js`), `src/components/pwa/` (`InstallAppCard`, `InstallAppGuide`), la entrada "Instalar app" en `UserMenu`, `public/sw.js`, `public/offline.html` y los íconos de 512 px.
+
+**Pendiente: paso 7, la prueba en celulares reales** (la hace el dueño después del deploy; los tests automáticos no pueden verificarlo):
+
+1. En el Android: abrir el panel de un negocio con logo en Chrome, tocar "Instalar" (tarjeta o menú), abrir la app y comprobar que arranca a pantalla completa en `/n/<slug>/admin`.
+2. En el iPhone (iOS 16.4 o superior): abrir el panel en Safari, tocar "Instalar app", seguir los 3 pasos de la guía y abrir la app desde la pantalla de inicio.
+3. Con un negocio con logo y otro sin logo: el ícono de la app es el del negocio en el primero y el de BookingApp en el segundo.
+4. Instalar dos negocios en el mismo celular: quedan dos apps, cada una abre su propio panel.
+5. Crear una reserva con el panel abierto: el número aparece en el ícono y se borra al leerlas.
+6. Sin conexión: la app muestra "Sin conexión", no una página de error del navegador.
+7. Cerrar sesión y comprobar que el celular no guarda ninguna reserva ni dato de cliente.
+
+**Cuando el paso 7 esté hecho:** cambiar el estado de la cabecera a `Implementado`.
+
+**Ideas anotadas para otras specs, sin hacer:** notificaciones push con la app cerrada (cada persona activa su botón, los avisos van solo al negocio de esa persona); el sistema de avisos del dueño del sistema; íconos de 512 px de BookingApp con la resolución original, si existe el logo grande.
+
