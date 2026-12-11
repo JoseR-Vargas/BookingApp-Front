@@ -13,7 +13,7 @@ const SAMPLES = {
 
 /** The message with sample data instead of the markers; a marker that is not known is left out of sight. */
 export const previewOf = (template, businessName) =>
-  template.replace(/\{(\w+)\}/g, (_marker, key) => {
+  (template ?? '').replace(/\{(\w+)\}/g, (_marker, key) => {
     if (key === 'negocio' && businessName) return businessName;
     return SAMPLES[key] ?? '';
   });

@@ -11,10 +11,11 @@ const ITEM =
   'block w-full cursor-pointer rounded-md px-3 py-2 touch:min-h-11 text-left text-sm font-medium text-error transition-colors duration-150 ease-[ease] hover:bg-error/15 focus:bg-error/15 focus:outline-hidden';
 
 /**
- * Admin account menu (Preline dropdown): the admin name opens a menu with the logout action.
+ * Admin account menu (Preline dropdown): the admin name opens a menu with the logout action and, on a phone that
+ * can install the app (spec 37), the entry to install it. `onInstall` is null when it cannot.
  * `onLogout` owns the confirmation and navigation; the menu only closes itself on click.
  */
-export default function UserMenu({ userName, onLogout }) {
+export default function UserMenu({ userName, onLogout, onInstall = null }) {
   const rootRef = useRef(null);
   const toggleId = useId();
 
@@ -38,6 +39,9 @@ export default function UserMenu({ userName, onLogout }) {
       <div className={MENU} role="menu" aria-orientation="vertical" aria-labelledby={toggleId}>
         {/* Text only on purpose: Preline's Enter handler clicks a focused item only when it has no
             child ELEMENTS (an element child makes it look for a nested checkbox/radio instead). */}
+        {onInstall && (
+          <button type="button" role="menuitem" className={`${ITEM} text-text-primary hover:bg-accent-muted focus:bg-accent-muted`} onClick={onInstall}>Instalar app</button>
+        )}
         <button type="button" role="menuitem" className={ITEM} onClick={onLogout}>Cerrar sesión</button>
       </div>
     </div>

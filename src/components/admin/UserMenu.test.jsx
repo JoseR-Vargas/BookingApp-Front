@@ -68,4 +68,15 @@ describe('UserMenu', () => {
     unmount();
     expect(instances[0].destroy).toHaveBeenCalledTimes(1);
   });
+
+  it('offers "Instalar app" only when the phone can install it, and runs the install action', async () => {
+    const onInstall = vi.fn();
+    const { rerender } = render(<UserMenu userName="Carlos" onLogout={vi.fn()} />);
+    expect(screen.queryByRole('menuitem', { name: 'Instalar app' })).not.toBeInTheDocument();
+
+    rerender(<UserMenu userName="Carlos" onLogout={vi.fn()} onInstall={onInstall} />);
+    await userEvent.setup().click(screen.getByRole('menuitem', { name: 'Instalar app' }));
+    expect(onInstall).toHaveBeenCalledTimes(1);
+  });
 });
+

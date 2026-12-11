@@ -23,6 +23,7 @@ import { audioService } from '../services/audioService.js';
 import { ADMIN_CATALOG } from '../test/catalogFixture.js';
 import { toast } from '../ui/toast.js';
 import Admin from './Admin.jsx';
+import { resetInstallPrompt, startInstallListeners } from '../pwa/installPrompt.js';
 import { installMockHttp, restoreHttp } from '../test/mockHttp.js';
 
 const BASE = 'http://localhost:3000';
@@ -1012,3 +1013,38 @@ describe('the address of the panel', () => {
     ).toBeInTheDocument();
   });
 });
+
+describe('Admin installs the app on a phone (spec 37)', () => {
+  const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/130.0.0.0 Mobile Safari/537.36';
+  const originalAgent = window.navigator.userAgent;
+  const setAgent = (value) => Object.defineProperty(window.navigator, 'userAgent', { value, configurable: true });
+
+  beforeEach(() => {
+    localStorage.clear();
+    resetInstallPrompt();
+    startInstallListeners(window);
+  });
+  afterEach(() => {
+    setAgent(originalAgent);
+    resetInstallPrompt();
+  });
+
+  it('shows nothing on a computer', async () => {
+    await loadedAdmin();
+    expect(screen.queryByTestId('install-app-card')).not.toBeInTheDocument();
+  });
+
+  it('on Android, once the browser offers it, shows the card and the entry of the menu', async () => {
+    setAgent(ANDROID);
+    await loadedAdmin();
+    const offer = new Event('beforeinstallprompt', { cancelable: true });
+    offer.prompt = vi.fn().mockResolvedValue(undefined);
+    offer.userChoice = Promise.resolve({ outcome: 'dismissed' });
+    act(() => { window.dispatchEvent(offer); });
+
+    expect(await screen.findByTestId('install-app-card')).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: /Menú de/ }));
+    expect(screen.getByRole('menuitem', { name: 'Instalar app' })).toBeInTheDocument();
+  });
+});
+

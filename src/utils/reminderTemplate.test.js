@@ -14,6 +14,10 @@ describe('previewOf', () => {
     expect(previewOf('En {negocio}', 'Barbería Sur')).toBe('En Barbería Sur');
   });
 
+  it('shows nothing, and does not break, when the backend sends no message', () => {
+    expect(previewOf(undefined)).toBe('');
+  });
+
   it('never shows a marker it does not know', () => {
     expect(previewOf('Hola {otra}')).toBe('Hola ');
   });
