@@ -91,6 +91,9 @@
   --text-3xl: 2.5rem;
   --text-4xl: 3.5rem;
   --text-hero: 5rem;
+  /* Landing headline (SPEC 38): grows from 2.5rem on phones to 4.25rem on wide screens. */
+  --text-landing: clamp(2.5rem, 1.5rem + 3.5vw, 4.25rem);
+  --text-landing--line-height: 1.05;
 
   --font-weight-regular: 400;
 

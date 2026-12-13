@@ -1,6 +1,6 @@
 # SPEC 38 — La portada muestra el producto funcionando y responde las dudas antes de empezar
 
-> **Status:** Aprobado
+> **Status:** Implementado (2026-12-13)
 > **Depends on:** SPEC 25, SPEC 35, SPEC 37
 > **Date:** 2026-12-12
 > **Objective:** Que quien entra a la portada pruebe una reserva de ejemplo de su propio rubro, lea un titular con más presencia y encuentre navegación, preguntas frecuentes, contacto y páginas legales.
@@ -35,7 +35,7 @@ Decisiones cerradas con el dueño (2026-12-12): dos specs; la demo muestra solo 
   3. ¿Mis clientes necesitan crear cuenta? (no: reservan con su nombre y su correo).
   4. ¿Necesito instalar algo? (no: funciona en el navegador; el panel se puede instalar en el celular, SPEC 37).
   5. ¿Quién ve los datos de mis clientes? (solo tu negocio, SPEC 18).
-- **Footer** con: BrandMark, contacto (correo y enlace `wa.me`), enlaces a Términos y a Privacidad, y el año.
+- **Footer** con: BrandMark, contacto (enlace `wa.me` al +59898115693; sin correo, por decisión del dueño del 2026-12-12), enlaces a Términos y a Privacidad, y el año.
 - **Páginas legales nuevas:** `/terminos` y `/privacidad`, con el layout de la portada (header y footer). Su texto es un **borrador** que muestra arriba un aviso visible "Borrador pendiente de revisión legal".
 
 **Fuera de alcance:**
@@ -71,8 +71,8 @@ export const FAQ = [
 ];
 
 export const CONTACT = {
-  email: null,        // PENDIENTE: lo da el dueño
-  whatsapp: null,     // PENDIENTE: número en formato internacional, sin "+"
+  email: null,             // sin correo, por decisión del dueño (2026-12-12)
+  whatsapp: '59898115693', // formato internacional, sin "+"
 };
 ```
 
@@ -89,7 +89,7 @@ Estado de la demo (local al componente):
 3. **Selector de rubro.** Crear `TradePicker.jsx` y conectarlo a la demo. Tests: cambiar de rubro cambia negocio, servicio y horarios, y reinicia la demo.
 4. **Hero tipográfico.** Aplicar la escala nueva al H1 y los números tabulares a las horas. Revisar en 375 px y 1366 px.
 5. **Header fijo y FAQ.** Crear `LandingHeader.jsx` (con menú en celular) y `LandingFaq.jsx`. Agregar los `id` de ancla a Planes, FAQ y demo. Tests: los enlaces apuntan a sus destinos y el FAQ muestra las cinco preguntas.
-6. **Footer y páginas legales.** Crear `LandingFooter.jsx`, `src/pages/Terms.jsx` y `src/pages/Privacy.jsx` con el aviso de borrador, y registrar `/terminos` y `/privacidad` en `App.jsx`. Mientras `CONTACT` tenga `null`, el footer no muestra ese dato (nunca un enlace roto). **Bloqueado para cerrar** hasta que el dueño pase el correo y el número.
+6. **Footer y páginas legales.** Crear `LandingFooter.jsx`, `src/pages/Terms.jsx` y `src/pages/Privacy.jsx` con el aviso de borrador, y registrar `/terminos` y `/privacidad` en `App.jsx`. Mientras `CONTACT` tenga `null`, el footer no muestra ese dato (nunca un enlace roto). El enlace de WhatsApp muestra el número, no la palabra "WhatsApp".
 7. **Cierre.** Pasar los tests existentes de `SaasSite.test.jsx` (precios, límites, enlaces por plan, `trial-terms`), correr `npm test` y `npm run build`, y revisar con teclado y con movimiento reducido.
 
 ## Acceptance criteria
@@ -106,7 +106,7 @@ Estado de la demo (local al componente):
 - [ ] "Ingresar" lleva a `/login` y "Probar 21 días gratis" a `/empezar`.
 - [ ] El FAQ muestra las cinco preguntas en el orden del scope y cada una abre su respuesta.
 - [ ] `/terminos` y `/privacidad` cargan, muestran el aviso "Borrador pendiente de revisión legal" y están enlazadas desde el footer.
-- [ ] El footer muestra el correo y el enlace `wa.me` del dueño (no placeholders).
+- [ ] El footer muestra el enlace `https://wa.me/59898115693` con el texto `+59898115693`, y ningún correo.
 - [ ] Los tests existentes de `SaasSite.test.jsx` siguen pasando sin cambiar lo que comprueban.
 - [ ] `npm test` y `npm run build` pasan.
 
@@ -130,5 +130,5 @@ Estado de la demo (local al componente):
 ## Risks
 
 - **Texto legal sin revisar en producción.** Mitigación: el aviso visible de borrador; el dueño decide cuándo publicarlo.
-- **Contacto pendiente.** Mitigación: el footer oculta lo que falta y el paso 6 no cierra sin esos datos.
+- **Contacto sin correo.** Decisión del dueño (2026-12-12): solo WhatsApp. Un campo en `null` no se muestra.
 - **Header fijo tapando las anclas.** Mitigación: `scroll-margin-top` en las secciones de destino.

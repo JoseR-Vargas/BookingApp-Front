@@ -7,6 +7,8 @@ import Login from './pages/Login.jsx';
 import RequireAuth from './components/auth/RequireAuth.jsx';
 import FakeCheckout from './pages/FakeCheckout.jsx';
 import SaasSite from './pages/SaasSite.jsx';
+import Terms from './pages/Terms.jsx';
+import Privacy from './pages/Privacy.jsx';
 import OwnerLogin from './pages/owner/OwnerLogin.jsx';
 import VerifyEmail from './pages/VerifyEmail.jsx';
 import Signup from './pages/Signup.jsx';
@@ -25,6 +27,8 @@ export default function App() {
           business answers at /n/<its slug> and keeps the plain routes below, so the links shared
           before (cancel links of sent emails, bookmarks) keep working. */}
       <Route path="/" element={<SaasSite />} />
+      <Route path="/terminos" element={<Terms />} />
+      <Route path="/privacidad" element={<Privacy />} />
       <Route path="/disponibilidad" element={<Availability />} />
       <Route path="/login" element={<Login />} />
       <Route path="/empezar" element={<Signup />} />
