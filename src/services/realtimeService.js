@@ -5,16 +5,15 @@
 // only `{ id, status }`: it tells the panel to refresh, never client data.
 
 import { io } from 'socket.io-client';
-import { getAdminKey, getAdminUser } from './authService.js';
 import { currentTenantSlug } from '../tenancy/tenant-resolver.js';
 
 export function connectBookingSocket(backendUrl, { onNewBooking, onBookingCancelled, onError } = {}) {
   try {
-    // The backend only lets admins in (spec 18): the credentials travel in the handshake and are
-    // read again on every reconnection. The business is the one of the route.
+    // The backend only lets admins in (spec 18): the session cookie travels with the handshake
+    // (withCredentials). The business is the one of the route, read again on every reconnection.
     const socket = io(backendUrl, {
       withCredentials: true,
-      auth: (cb) => cb({ key: getAdminKey() || '', username: getAdminUser() || '', tenant: currentTenantSlug() || '' }),
+      auth: (cb) => cb({ tenant: currentTenantSlug() || '' }),
     });
 
     socket.on('newBooking', (booking) => {

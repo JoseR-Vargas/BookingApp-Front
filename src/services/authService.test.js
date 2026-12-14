@@ -1,222 +1,189 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { APP_CONFIG } from '../config/appConfig.js';
-import { authService, getAdminKey } from './authService.js';
+import { authService } from './authService.js';
 import { installMockHttp, restoreHttp } from '../test/mockHttp.js';
-import { ContractError } from '../schemas/contract-error.js';
+
+const EMAIL = 'ana@sur.com';
+const PASSWORD = 'correct-horse-1';
+const owner = { id: '1', email: EMAIL, name: 'Ana', role: 'owner', active: true };
+const TOO_MANY = 'Demasiados intentos. Probá de nuevo en unos minutos.';
 
 let httpMock;
 
-const GOOD_KEY = 'good-admin-key';
+const unauthorized = () => ({
+  ok: false,
+  status: 401,
+  text: async () => JSON.stringify({ statusCode: 401, message: 'Invalid credentials', error: 'Unauthorized' }),
+});
 
-// Fake backend: GET /api/admin/session answers 200 only for the right Bearer key.
+// Fake backend: POST /api/admin/session opens a session only for the right email + password.
 function installBackend() {
-  httpMock = installMockHttp(vi.fn(async (_url, init) => {
-    if (init.headers.Authorization === `Bearer ${GOOD_KEY}`) {
-      return { ok: true, status: 200, json: async () => ({ ok: true }) };
+  httpMock = installMockHttp(vi.fn(async (url, init) => {
+    if (init.method === 'POST' && url.endsWith('/api/admin/session')) {
+      const body = JSON.parse(init.body);
+      if (body.email === EMAIL && body.password === PASSWORD) {
+        return { ok: true, status: 200, json: async () => ({ ok: true, user: owner }) };
+      }
+      return unauthorized();
     }
-    return {
-      ok: false,
-      status: 401,
-      text: async () => JSON.stringify({ statusCode: 401, message: 'Invalid or missing admin key', error: 'Unauthorized' }),
-    };
+    if (init.method === 'DELETE') return { ok: true, status: 200, json: async () => ({ ok: true }) };
+    return unauthorized();
   }));
 }
 
-const bad = () => authService.login('admin', 'wrong');
+const storedValues = () => {
+  const values = [];
+  for (const store of [sessionStorage, localStorage]) {
+    for (let i = 0; i < store.length; i += 1) {
+      const name = store.key(i);
+      values.push([name, store.getItem(name)]);
+    }
+  }
+  return values;
+};
 
 beforeEach(() => {
-  vi.useFakeTimers();
-  vi.setSystemTime(new Date('2030-01-07T10:00:00Z'));
   sessionStorage.clear();
-  authService._reset();
+  localStorage.clear();
   installBackend();
 });
 
 afterEach(() => {
-  vi.useRealTimers();
   vi.unstubAllGlobals();
   restoreHttp();
 });
 
-describe('authService', () => {
-  it('validates the key against GET /api/admin/session sending it as Bearer', async () => {
-    await authService.login('admin', GOOD_KEY);
+describe('authService login (email + password only)', () => {
+  it('opens a cookie session with POST /api/admin/session sending email and password, and no Authorization', async () => {
+    await expect(authService.login(EMAIL, PASSWORD)).resolves.toEqual({ username: 'Ana' });
 
+    expect(httpMock).toHaveBeenCalledTimes(1);
     const [url, init] = httpMock.mock.calls[0];
     expect(url).toBe(`${APP_CONFIG.BACKEND_URL}/api/admin/session`);
-    expect(init.method).toBe('GET');
-    expect(init.headers.Authorization).toBe(`Bearer ${GOOD_KEY}`);
-  });
-
-  it('sends the typed username in X-Admin-Username, as the backend can require it', async () => {
-    await authService.login('barberia', GOOD_KEY);
-
-    const [, init] = httpMock.mock.calls[0];
-    expect(init.headers['X-Admin-Username']).toBe('barberia');
-    expect(init.headers.Authorization).toBe(`Bearer ${GOOD_KEY}`);
-  });
-
-  it('counts a username the backend rejects as a wrong login, like a wrong key', async () => {
-    httpMock = installMockHttp(vi.fn(async () => ({
-      ok: false,
-      status: 401,
-      text: async () => JSON.stringify({ statusCode: 401, message: 'Invalid or missing admin key', error: 'Unauthorized' }),
-    })));
-
-    await expect(authService.login('otro', GOOD_KEY)).rejects.toThrow(/Usuario o contraseña incorrectos/);
-    expect(sessionStorage.getItem('isAdmin')).toBeNull();
-  });
-
-  it('stores the session and the key on a valid key', async () => {
-    const result = await authService.login('admin', GOOD_KEY);
-    expect(result).toEqual({ username: 'admin' });
-    expect(sessionStorage.getItem('isAdmin')).toBe('true');
-    expect(sessionStorage.getItem('adminUser')).toBe('admin');
-    expect(sessionStorage.getItem('adminKey')).toBe(GOOD_KEY);
-    expect(getAdminKey()).toBe(GOOD_KEY);
+    expect(init.method).toBe('POST');
+    expect(JSON.parse(init.body)).toEqual({ email: EMAIL, password: PASSWORD });
+    expect(init.headers).not.toHaveProperty('Authorization');
     expect(authService.isAuthenticated()).toBe(true);
-    expect(authService.getUser()).toBe('admin');
+    expect(authService.getRole()).toBe('owner');
+    expect(authService.getUser()).toBe('Ana');
   });
 
-  it('no longer accepts the old hardcoded admin / admin123 credentials', async () => {
-    await expect(authService.login('admin', 'admin123')).rejects.toThrow('Usuario o contraseña incorrectos');
+  it('never writes a key or the password to sessionStorage or localStorage after a successful login', async () => {
+    await authService.login(EMAIL, PASSWORD);
+
+    const values = storedValues();
+    expect(values.length).toBeGreaterThan(0);
+    for (const [name, value] of values) {
+      expect(name).not.toMatch(/key|password/i);
+      expect(value).not.toContain(PASSWORD);
+    }
+    expect(localStorage.length).toBe(0);
+  });
+
+  it('rejects an identifier that is not an email without calling the network', async () => {
+    await expect(authService.login('admin', PASSWORD)).rejects.toThrow('Ingresá tu email.');
+
+    expect(httpMock).not.toHaveBeenCalled();
     expect(authService.isAuthenticated()).toBe(false);
-    expect(getAdminKey()).toBeNull();
   });
 
   it('rejects empty fields without calling the backend', async () => {
     await expect(authService.login('', 'x')).rejects.toThrow('Por favor completa todos los campos');
-    await expect(authService.login('admin', '')).rejects.toThrow('Por favor completa todos los campos');
+    await expect(authService.login(EMAIL, '')).rejects.toThrow('Por favor completa todos los campos');
     expect(httpMock).not.toHaveBeenCalled();
   });
 
-  it('reports the remaining attempts on a rejected key (4, 3, 2, 1)', async () => {
-    for (const remaining of [4, 3, 2, 1]) {
-      await expect(bad()).rejects.toThrow(`Usuario o contraseña incorrectos. Intentos restantes: ${remaining}`);
+  it('a wrong password is a generic error without remaining attempts', async () => {
+    const error = await authService.login(EMAIL, 'nope').catch((e) => e);
+
+    expect(error.message).toBe('Usuario o contraseña incorrectos.');
+    expect(authService.isAuthenticated()).toBe(false);
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it('keeps no client lockout: the sixth wrong attempt still reaches the backend', async () => {
+    for (let i = 0; i < 6; i += 1) {
+      await expect(authService.login(EMAIL, 'nope')).rejects.toThrow('Usuario o contraseña incorrectos.');
     }
-    expect(sessionStorage.getItem('isAdmin')).toBeNull();
-    expect(sessionStorage.getItem('adminKey')).toBeNull();
+    expect(httpMock).toHaveBeenCalledTimes(6);
+
+    await expect(authService.login(EMAIL, PASSWORD)).resolves.toEqual({ username: 'Ana' });
   });
 
-  it('locks the account on the 5th failure and reports the countdown', async () => {
-    for (let i = 0; i < 4; i++) await expect(bad()).rejects.toThrow();
-    await expect(bad()).rejects.toThrow('Cuenta bloqueada por demasiados intentos. Intenta en 60 segundos.');
+  it('shows the backend message on a 429', async () => {
+    httpMock.mockResolvedValue({
+      ok: false,
+      status: 429,
+      text: async () => JSON.stringify({ statusCode: 429, message: TOO_MANY }),
+    });
 
-    await expect(bad()).rejects.toThrow('Demasiados intentos fallidos. Intenta de nuevo en 60 segundos.');
-
-    vi.advanceTimersByTime(10_500);
-    await expect(authService.login('admin', GOOD_KEY)).rejects.toThrow(
-      'Demasiados intentos fallidos. Intenta de nuevo en 50 segundos.'
-    );
+    await expect(authService.login(EMAIL, PASSWORD)).rejects.toThrow(TOO_MANY);
+    expect(authService.isAuthenticated()).toBe(false);
   });
 
-  it('does not even call the backend while locked out', async () => {
-    for (let i = 0; i < 5; i++) await expect(bad()).rejects.toThrow();
-    httpMock.mockClear();
+  it('shows the backend 429 message as given, whatever its wording', async () => {
+    httpMock.mockResolvedValue({
+      ok: false,
+      status: 429,
+      text: async () => JSON.stringify({ statusCode: 429, message: 'Esperá un rato.' }),
+    });
 
-    await expect(authService.login('admin', GOOD_KEY)).rejects.toThrow(/Demasiados intentos fallidos/);
-    expect(httpMock).not.toHaveBeenCalled();
+    await expect(authService.login(EMAIL, PASSWORD)).rejects.toThrow('Esperá un rato.');
   });
 
-  it('works again once the 60s lockout expires', async () => {
-    for (let i = 0; i < 5; i++) await expect(bad()).rejects.toThrow();
+  it('falls back to its own message on a 429 without a body', async () => {
+    httpMock.mockResolvedValue({ ok: false, status: 429, text: async () => '' });
 
-    vi.advanceTimersByTime(59_999);
-    await expect(authService.login('admin', GOOD_KEY)).rejects.toThrow(/Demasiados intentos fallidos/);
-
-    vi.advanceTimersByTime(1);
-    await expect(authService.login('admin', GOOD_KEY)).resolves.toEqual({ username: 'admin' });
+    const error = await authService.login(EMAIL, PASSWORD).catch((e) => e);
+    expect(error.message).toBe(TOO_MANY);
   });
 
-  it('resets the attempt counter after a successful login', async () => {
-    await expect(bad()).rejects.toThrow();
-    await expect(bad()).rejects.toThrow();
-    await authService.login('admin', GOOD_KEY);
-    await expect(bad()).rejects.toThrow('Intentos restantes: 4');
-  });
-
-  it('reports a network failure with a distinct message and does not count it as a failed attempt', async () => {
+  it('reports a network failure with a distinct message', async () => {
     httpMock.mockRejectedValue(new TypeError('Failed to fetch'));
 
-    await expect(bad()).rejects.toThrow('No se pudo conectar con el servidor. Intenta de nuevo en unos minutos.');
-
-    httpMock.mockImplementation(async () => ({ ok: false, status: 401, text: async () => '' }));
-    await expect(bad()).rejects.toThrow('Intentos restantes: 4');
-    expect(sessionStorage.getItem('isAdmin')).toBeNull();
-  });
-
-  it('reports a server error (5xx) like a connectivity problem, not as a wrong key', async () => {
-    httpMock.mockResolvedValue({ ok: false, status: 500, text: async () => '' });
-
-    await expect(bad()).rejects.toThrow('No se pudo conectar con el servidor');
-  });
-
-  it('logout clears the session and the key', async () => {
-    await authService.login('admin', GOOD_KEY);
-    authService.logout();
-    expect(sessionStorage.getItem('isAdmin')).toBeNull();
-    expect(sessionStorage.getItem('adminUser')).toBeNull();
-    expect(sessionStorage.getItem('adminKey')).toBeNull();
-    expect(authService.isAuthenticated()).toBe(false);
-    expect(authService.getUser()).toBeNull();
-    expect(getAdminKey()).toBeNull();
-  });
-});
-
-describe('authService response contract', () => {
-  it('a session answer without { ok: true } is not a login and does not count as a wrong key', async () => {
-    httpMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ nope: 1 }) });
-
-    await expect(authService.login('admin', GOOD_KEY)).rejects.toThrow(
+    await expect(authService.login(EMAIL, PASSWORD)).rejects.toThrow(
       'No se pudo conectar con el servidor. Intenta de nuevo en unos minutos.',
     );
     expect(authService.isAuthenticated()).toBe(false);
-    expect(getAdminKey()).toBeNull();
+  });
+
+  it('reports a server error (5xx) like a connectivity problem, not as wrong credentials', async () => {
+    httpMock.mockResolvedValue({ ok: false, status: 500, text: async () => '' });
+
+    await expect(authService.login(EMAIL, PASSWORD)).rejects.toThrow('No se pudo conectar con el servidor');
+  });
+
+  it('a 200 answer without a user is not a login', async () => {
+    httpMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ ok: true }) });
+
+    await expect(authService.login(EMAIL, PASSWORD)).rejects.toThrow(
+      'No se pudo conectar con el servidor. Intenta de nuevo en unos minutos.',
+    );
+    expect(authService.isAuthenticated()).toBe(false);
   });
 });
 
-describe('account login (spec 20)', () => {
-  const owner = { id: '1', email: 'ana@sur.com', name: 'Ana', role: 'owner', active: true };
-  let calls;
+describe('authService logout', () => {
+  it('closes the cookie session in the backend and clears the local state', async () => {
+    await authService.login(EMAIL, PASSWORD);
+    httpMock.mockClear();
 
-  beforeEach(() => {
-    calls = [];
-    installMockHttp(vi.fn(async (url, init) => {
-      calls.push([init.method, url]);
-      if (init.method === 'POST' && url.endsWith('/api/admin/session')) {
-        const body = JSON.parse(init.body);
-        if (body.email === 'ana@sur.com' && body.password === 'correct-horse-1') {
-          return { ok: true, status: 200, json: async () => ({ ok: true, user: owner }) };
-        }
-      }
-      return { ok: false, status: 401, text: async () => JSON.stringify({ statusCode: 401, message: 'x' }) };
-    }));
-  });
-
-  it('opens a cookie session with email and password and keeps no key', async () => {
-    await expect(authService.login('ana@sur.com', 'correct-horse-1')).resolves.toEqual({ username: 'Ana' });
-    expect(authService.isAuthenticated()).toBe(true);
-    expect(authService.getRole()).toBe('owner');
-    expect(authService.getUser()).toBe('Ana');
-    expect(getAdminKey()).toBeNull();
-  });
-
-  it('a wrong password is the same generic error as a wrong key', async () => {
-    await expect(authService.login('ana@sur.com', 'nope')).rejects.toThrow('Usuario o contraseña incorrectos');
-    expect(authService.isAuthenticated()).toBe(false);
-  });
-
-  it('closes the cookie session in the backend on logout', async () => {
-    await authService.login('ana@sur.com', 'correct-horse-1');
     authService.logout();
-    expect(calls).toContainEqual(['DELETE', expect.stringContaining('/api/admin/session')]);
-    expect(authService.isAuthenticated()).toBe(false);
-  });
 
-  it('the shared key counts as owner', async () => {
-    installBackend();
-    await authService.login('admin', GOOD_KEY);
-    expect(authService.getRole()).toBe('owner');
+    expect(httpMock).toHaveBeenCalledWith(`${APP_CONFIG.BACKEND_URL}/api/admin/session`, expect.objectContaining({ method: 'DELETE' }));
+    expect(authService.isAuthenticated()).toBe(false);
+    expect(authService.getUser()).toBeNull();
+    expect(sessionStorage.length).toBe(0);
   });
 });
 
+describe('startAccountSession (after the signup)', () => {
+  it('stores the account of the business and no key', () => {
+    authService.startAccountSession('sur', { email: EMAIL, name: 'Ana', role: 'owner' });
+
+    expect(sessionStorage.getItem('isAdmin:sur')).toBe('true');
+    expect(sessionStorage.getItem('adminUser:sur')).toBe('Ana');
+    expect(sessionStorage.getItem('adminRole:sur')).toBe('owner');
+    for (const [name] of storedValues()) expect(name).not.toMatch(/key|password/i);
+  });
+});

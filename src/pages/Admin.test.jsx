@@ -76,7 +76,7 @@ function installFetch() {
     }
     if (key === 'GET /api/admin/catalog') {
       if (db.failing401) {
-        return { ok: false, status: 401, text: async () => JSON.stringify({ message: 'Invalid or missing admin key' }) };
+        return { ok: false, status: 401, text: async () => JSON.stringify({ message: 'Invalid or missing admin session' }) };
       }
       return jsonResponse(ADMIN_CATALOG);
     }
@@ -161,7 +161,8 @@ beforeEach(() => {
   sessionStorage.clear();
   sessionStorage.setItem('isAdmin', 'true');
   sessionStorage.setItem('adminUser', 'admin');
-  sessionStorage.setItem('adminKey', 'admin-key');
+  sessionStorage.setItem('adminRole', 'owner');
+  sessionStorage.setItem('adminMode', 'session');
   db = {
     bookings: seed(),
     stats: { totalBookings: 7, totalRevenue: 12500, todayBookings: 2 },
@@ -545,7 +546,7 @@ describe('Admin bookings section', () => {
       expect(fetchMock.mock.calls.length).toBe(callsBefore);
     });
 
-    it('PATCHes status "cancelled" with the admin key, refreshes, and shows the booking as cancelled without deleting it', async () => {
+    it('PATCHes status "cancelled" with the admin session, refreshes, and shows the booking as cancelled without deleting it', async () => {
       const table = await openBookings();
       const statsBefore = callsTo('GET', '/api/bookings/statistics').length;
       const dialog = await openCancelDialog(table, 'Cliente 4');
@@ -557,7 +558,7 @@ describe('Admin bookings section', () => {
       const patches = callsTo('PATCH', '/api/bookings/id-4');
       expect(patches).toHaveLength(1);
       expect(JSON.parse(patches[0][1].body)).toEqual({ status: 'cancelled' });
-      expect(patches[0][1].headers.Authorization).toBe('Bearer admin-key');
+      expect(patches[0][1].headers).not.toHaveProperty('Authorization');
       expect(callsTo('DELETE', '/api/bookings/id-4')).toHaveLength(0);
       expect(callsTo('GET', '/api/bookings/statistics')).toHaveLength(statsBefore + 1);
 
@@ -934,12 +935,12 @@ describe('Admin configuration section', () => {
     expect(pageTitle()).toHaveTextContent('Configuración del Negocio');
     expect(await screen.findByText('Alex García')).toBeInTheDocument();
     expect(callsTo('GET', '/api/admin/catalog')).toHaveLength(1);
-    expect(callsTo('GET', '/api/admin/catalog')[0][1].headers.Authorization).toBe('Bearer admin-key');
+    expect(callsTo('GET', '/api/admin/catalog')[0][1].headers).not.toHaveProperty('Authorization');
     const tabs = within(screen.getByRole('tablist')).getAllByRole('tab');
     expect(tabs.map((tab) => tab.textContent)).toEqual(['Profesionales', 'Servicios', 'Locales', 'Horarios', 'Marca', 'Usuarios', 'Plan', 'Recordatorios', 'Compartir']);
   });
 
-  it('logs the user out and goes to /login when the admin key is rejected (401)', async () => {
+  it('logs the user out and goes to /login when the admin session is rejected (401)', async () => {
     db.failing401 = true;
     await loadedAdmin();
     const assign = vi.fn();
@@ -949,7 +950,7 @@ describe('Admin configuration section', () => {
 
     await waitFor(() => expect(assign).toHaveBeenCalledWith('/login?expired=1'));
     expect(sessionStorage.getItem('isAdmin')).toBeNull();
-    expect(sessionStorage.getItem('adminKey')).toBeNull();
+    expect(sessionStorage.getItem('adminUser')).toBeNull();
   });
 });
 

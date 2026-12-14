@@ -89,9 +89,10 @@ describe('bookingService HTTP contract', () => {
   });
 });
 
-describe('public booking calls never carry the admin key', () => {
+describe('public booking calls never carry admin credentials', () => {
   it('createBooking, getAvailability and checkAvailability send no Authorization even with an admin session open', async () => {
-    sessionStorage.setItem('adminKey', 'secret');
+    sessionStorage.setItem('isAdmin', 'true');
+    sessionStorage.setItem('adminUser', 'Ana');
     httpMock.mockImplementation(async (url) => {
       if (url.includes('/api/availability?')) return okJson({ date: '2030-01-15', closed: false, professionals: [] });
       if (url.endsWith('/availability')) return okJson({ available: true });
@@ -105,6 +106,7 @@ describe('public booking calls never carry the admin key', () => {
     expect(httpMock).toHaveBeenCalledTimes(3);
     for (const [, init] of httpMock.mock.calls) {
       expect(init.headers.Authorization).toBeUndefined();
+      expect(Object.keys(init.headers).filter((name) => /^x-admin/i.test(name))).toEqual([]);
     }
     sessionStorage.clear();
   });

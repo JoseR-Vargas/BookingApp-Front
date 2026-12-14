@@ -94,13 +94,13 @@ describe('connectBookingSocket', () => {
     expect(() => conn.disconnect()).not.toThrow();
   });
 
-  it('sends the admin credentials in the handshake', () => {
-    sessionStorage.setItem('adminKey', 'k');
+  it('sends only the business in the handshake: the admin session travels in its cookie', () => {
+    sessionStorage.setItem('isAdmin', 'true');
     sessionStorage.setItem('adminUser', 'u');
     connectBookingSocket('http://x', {});
     const cb = vi.fn();
     io.mock.calls[0][1].auth(cb);
-    expect(cb).toHaveBeenCalledWith({ key: 'k', username: 'u', tenant: '' });
+    expect(cb).toHaveBeenCalledWith({ tenant: '' });
     sessionStorage.clear();
   });
 });
