@@ -38,12 +38,12 @@ export default function Login() {
   const handleSubmit = async (event) => {
     event.preventDefault();
     const form = event.currentTarget;
-    const username = form.elements.username.value.trim();
+    const email = form.elements.username.value.trim();
     const password = form.elements.password.value;
 
     setPending(true);
     try {
-      await authService.login(username, password);
+      await authService.login(email, password);
       toast.success('Inicio de sesión exitoso');
       // The button stays disabled on success: the redirect follows (legacy behavior).
       redirectTimer.current = setTimeout(() => navigate(tenantLink('/admin')), REDIRECT_DELAY_MS);
@@ -74,10 +74,9 @@ export default function Login() {
                 <Field
                   id="username"
                   spacing="mb-4"
-                  label="Usuario"
-                 
-                  type="text"
-                  placeholder="Ingresa tu usuario"
+                  label="Email"
+                  type="email"
+                  placeholder="Ingresa tu email"
                   autoComplete="username"
                 />
                 <Field

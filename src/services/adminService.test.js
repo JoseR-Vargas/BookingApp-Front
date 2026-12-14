@@ -51,25 +51,16 @@ afterEach(() => {
   sessionStorage.clear();
 });
 
-describe('adminService username header', () => {
-  it('sends the logged-in username in X-Admin-Username with every admin request', async () => {
-    sessionStorage.setItem('adminKey', 'secret');
+describe('adminService credentials', () => {
+  it('sends no Authorization nor username header: the session travels in its cookie', async () => {
+    sessionStorage.setItem('isAdmin', 'true');
     sessionStorage.setItem('adminUser', 'barberia');
 
     await getBookings();
 
     const [, init] = httpMock.mock.calls[0];
-    expect(init.headers['X-Admin-Username']).toBe('barberia');
-    expect(init.headers.Authorization).toBe('Bearer secret');
-  });
-
-  it('omits the header when there is no username (never sends "null")', async () => {
-    sessionStorage.setItem('adminKey', 'secret');
-
-    await getBookings();
-
-    const [, init] = httpMock.mock.calls[0];
-    expect(init.headers).not.toHaveProperty('X-Admin-Username');
+    expect(init.headers).not.toHaveProperty('Authorization');
+    expect(Object.keys(init.headers).filter((name) => /^x-admin/i.test(name))).toEqual([]);
   });
 });
 
@@ -102,21 +93,21 @@ describe('adminService HTTP contract', () => {
     ['getStatistics', () => getStatistics(), 'GET', '/api/bookings/statistics', undefined],
     ['deleteBooking', () => deleteBooking('abc123'), 'DELETE', '/api/bookings/abc123', undefined],
     ['cancelBooking', () => cancelBooking('abc123'), 'PATCH', '/api/bookings/abc123', { status: 'cancelled' }],
-  ])('%s sends the Bearer admin key (the backend now protects these routes)', async (_name, call, method, path, body) => {
-    sessionStorage.setItem('adminKey', 'secret');
+  ])('%s goes to its admin route with the session cookie only', async (_name, call, method, path, body) => {
+    sessionStorage.setItem('isAdmin', 'true');
 
     await call();
 
     const [url, init] = httpMock.mock.calls[0];
     expect(url).toBe(`${APP_CONFIG.BACKEND_URL}${path}`);
     expect(init.method).toBe(method);
-    expect(init.headers.Authorization).toBe('Bearer secret');
+    expect(init.headers).not.toHaveProperty('Authorization');
     if (body === undefined) expect(init.body).toBeUndefined();
     else expect(JSON.parse(init.body)).toEqual(body);
   });
 
   it('cancelBooking keeps the history: it marks the booking cancelled instead of deleting it', async () => {
-    sessionStorage.setItem('adminKey', 'secret');
+    sessionStorage.setItem('isAdmin', 'true');
 
     await cancelBooking('abc123');
 
@@ -156,21 +147,21 @@ describe('adminService config endpoints', () => {
     ['createProfessional with a photo', () => createProfessional({ name: 'Ana', photoDataUrl: 'data:image/jpeg;base64,AAAA' }), 'POST', '/api/admin/professionals', { name: 'Ana', photoDataUrl: 'data:image/jpeg;base64,AAAA' }],
   ];
 
-  it.each(cases)('%s sends the Bearer admin key to the right route', async (_name, call, method, path, body) => {
-    sessionStorage.setItem('adminKey', 'secret');
+  it.each(cases)('%s goes to the right route with the session cookie only', async (_name, call, method, path, body) => {
+    sessionStorage.setItem('isAdmin', 'true');
 
     await call();
 
     const [url, init] = httpMock.mock.calls[0];
     expect(url).toBe(`${APP_CONFIG.BACKEND_URL}${path}`);
     expect(init.method).toBe(method);
-    expect(init.headers.Authorization).toBe('Bearer secret');
+    expect(init.headers).not.toHaveProperty('Authorization');
     if (body === undefined) expect(init.body).toBeUndefined();
     else expect(JSON.parse(init.body)).toEqual(body);
   });
 
   it('surfaces the backend 400 message', async () => {
-    sessionStorage.setItem('adminKey', 'secret');
+    sessionStorage.setItem('isAdmin', 'true');
     httpMock.mockResolvedValue({
       ok: false,
       status: 400,
@@ -188,11 +179,10 @@ describe('adminService config endpoints', () => {
       vi.stubGlobal('location', { ...window.location, assign });
       sessionStorage.setItem('isAdmin', 'true');
       sessionStorage.setItem('adminUser', 'admin');
-      sessionStorage.setItem('adminKey', 'stale');
       httpMock.mockResolvedValue({
         ok: false,
         status: 401,
-        text: async () => JSON.stringify({ statusCode: 401, message: 'Invalid or missing admin key' }),
+        text: async () => JSON.stringify({ statusCode: 401, message: 'Invalid or missing admin session' }),
       });
     });
 
@@ -203,10 +193,10 @@ describe('adminService config endpoints', () => {
       ['deleteBooking', () => deleteBooking('abc123')],
       ['cancelBooking', () => cancelBooking('abc123')],
     ])('%s: logs the user out and sends them to /login, still rejecting the call', async (_name, call) => {
-      await expect(call()).rejects.toThrow('Invalid or missing admin key');
+      await expect(call()).rejects.toThrow('Invalid or missing admin session');
 
       expect(authService.isAuthenticated()).toBe(false);
-      expect(sessionStorage.getItem('adminKey')).toBeNull();
+      expect(sessionStorage.getItem('adminUser')).toBeNull();
       expect(assign).toHaveBeenCalledWith('/login?expired=1');
     });
   });
@@ -214,7 +204,7 @@ describe('adminService config endpoints', () => {
 
 describe('adminService response contract', () => {
   beforeEach(() => {
-    sessionStorage.setItem('adminKey', 'secret');
+    sessionStorage.setItem('isAdmin', 'true');
   });
 
   it('getAdminCatalog rejects with a ContractError when the schedule is missing', async () => {

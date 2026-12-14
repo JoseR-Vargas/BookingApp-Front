@@ -45,7 +45,7 @@ describe('tenantPath', () => {
 
 describe('sessionKey', () => {
   it('keeps the legacy key for the default business and scopes the others', () => {
-    expect(sessionKey('adminKey', null)).toBe('adminKey');
-    expect(sessionKey('adminKey', 'sur')).toBe('adminKey:sur');
+    expect(sessionKey('isAdmin', null)).toBe('isAdmin');
+    expect(sessionKey('isAdmin', 'sur')).toBe('isAdmin:sur');
   });
 });

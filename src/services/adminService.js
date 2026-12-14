@@ -7,26 +7,18 @@ import { apiClient } from '../core/apiClient.js';
 import { adminCatalogSchema } from '../schemas/api/catalog.schema.js';
 import { bookingListSchema, statisticsSchema } from '../schemas/api/booking.schema.js';
 import { parseResponse } from '../schemas/parse-response.js';
-import { authService, getAdminKey, getAdminUser } from './authService.js';
+import { authService } from './authService.js';
 
-// Every admin route requires the admin key (`Authorization: Bearer <ADMIN_API_KEY>`). This is the
-// single place where an expired/invalid key is handled: the session is cleared and the
+// Every admin route requires the admin session, which travels in its HttpOnly cookie (the HTTP client
+// sends credentials). This is the single place where an expired/invalid session is handled: the session is cleared and the
 // browser goes back to /login (hard navigation, so no stale panel state survives). The error is
 // still rethrown so callers stop their own flow.
 async function adminRequest(method, path, body) {
-  // An account session travels in its cookie; the shared key goes as a Bearer token.
-  const headers = {};
-  const adminKey = getAdminKey();
-  if (adminKey) headers.Authorization = 'Bearer ' + adminKey;
-  // The backend requires the username too when it has ADMIN_USERNAME configured.
-  const user = getAdminUser();
-  if (user) headers['X-Admin-Username'] = user;
-  const options = { headers };
   try {
     if (method === 'GET' || method === 'DELETE') {
-      return await apiClient[method.toLowerCase()](path, options);
+      return await apiClient[method.toLowerCase()](path);
     }
-    return await apiClient[method.toLowerCase()](path, body, options);
+    return await apiClient[method.toLowerCase()](path, body);
   } catch (error) {
     if (error && error.status === 401) {
       authService.logout();
@@ -36,9 +28,9 @@ async function adminRequest(method, path, body) {
   }
 }
 
-// ----- Bookings (the backend protects them with the admin key) -----
+// ----- Bookings (the backend protects them with the admin session) -----
 // The public booking calls (create, availability, cancel by link) live in bookingService and
-// cancellationService and never carry the key.
+// cancellationService.
 
 export const getBookings = async () => parseResponse(bookingListSchema, await adminRequest('GET', '/api/bookings'));
 

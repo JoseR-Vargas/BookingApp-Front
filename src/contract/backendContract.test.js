@@ -169,7 +169,8 @@ const BACKEND_ROUTES = [
   ['GET', '/api/bookings/cancel/:token'],
   ['POST', '/api/bookings/cancel/:token'],
   ['GET', '/api/catalog'],
-  ['GET', '/api/admin/session'],
+  ['POST', '/api/admin/session'],
+  ['DELETE', '/api/admin/session'],
   ['GET', '/api/admin/catalog'],
   ['POST', '/api/admin/professionals'],
   ['PATCH', '/api/admin/professionals/:id'],
@@ -184,7 +185,7 @@ const matchesRoute = (method, url) => BACKEND_ROUTES.some(([m, template]) => (
   m === method && new RegExp(`^${template.replace(/:\w+/g, '[^/]+')}$`).test(url.split('?')[0])
 ));
 
-// Routes of /api/bookings that the backend protects with ADMIN_API_KEY. The rest of the bookings
+// Routes of /api/bookings that the backend protects with the admin session. The rest of the bookings
 // controller is public: creating a booking, availability, and the token-based cancel routes.
 const ADMIN_BOOKING_ROUTES = [
   ['GET', '/api/bookings'],
@@ -208,7 +209,9 @@ function bodyFor(method, url) {
   if (method === 'POST' && path === '/api/bookings') return { _id: '665f1c2e9b1d4a0012345678' };
   if (method === 'GET' && path === '/api/catalog') return CATALOG;
   if (method === 'GET' && path === '/api/admin/catalog') return ADMIN_CATALOG;
-  if (method === 'GET' && path === '/api/admin/session') return { ok: true };
+  if (method === 'POST' && path === '/api/admin/session') {
+    return { ok: true, user: { id: '1', email: 'ana@sur.com', name: 'Ana', role: 'owner', active: true } };
+  }
   return {};
 }
 
@@ -216,13 +219,14 @@ describe('endpoints used by the services exist in the backend controller', () =>
   let calls;
 
   beforeEach(() => {
-    sessionStorage.setItem('adminKey', 'k');
+    sessionStorage.setItem('isAdmin', 'true');
     calls = [];
     installMockHttp(async (url, options) => {
       calls.push({
         method: options.method,
         url: String(url).replace(APP_CONFIG.BACKEND_URL, ''),
         auth: options.headers.Authorization,
+        adminHeaders: Object.keys(options.headers).filter((name) => /^x-admin/i.test(name)),
       });
       return { ok: true, json: async () => bodyFor(options.method, url.replace(APP_CONFIG.BACKEND_URL, '')) };
     });
@@ -261,7 +265,7 @@ describe('endpoints used by the services exist in the backend controller', () =>
     }
   });
 
-  it('only the admin booking routes carry the Bearer key; the public ones never do', async () => {
+  it('no booking route carries a credential header: the admin ones rely on the session cookie', async () => {
     await bookingService.createBooking(payloadFor({ name: 'Ana', email: 'a@b.co', phone: '1' }));
     await bookingService.getAvailability('2030-01-15', ['consulta-inicial']);
     await bookingService.checkAvailability('2030-01-15', '10:00', 'alex-garcia', ['consulta-inicial']);
@@ -273,8 +277,10 @@ describe('endpoints used by the services exist in the backend controller', () =>
     await adminService.cancelBooking('665f1c2e9b1d4a0012345678');
 
     expect(calls).toHaveLength(9);
-    for (const { method, url, auth } of calls) {
-      expect(auth, `${method} ${url}`).toBe(isAdminBookingRoute(method, url) ? 'Bearer k' : undefined);
+    expect(calls.filter(({ method, url }) => isAdminBookingRoute(method, url))).toHaveLength(4);
+    for (const { method, url, auth, adminHeaders } of calls) {
+      expect(auth, `${method} ${url}`).toBeUndefined();
+      expect(adminHeaders, `${method} ${url}`).toEqual([]);
     }
   });
 });
@@ -283,13 +289,14 @@ describe('catalog and admin config endpoints exist in the backend contract', () 
   let calls;
 
   beforeEach(() => {
-    sessionStorage.setItem('adminKey', 'k');
+    sessionStorage.setItem('isAdmin', 'true');
     calls = [];
     installMockHttp(async (url, options) => {
       calls.push({
         method: options.method,
         url: String(url).replace(APP_CONFIG.BACKEND_URL, ''),
         auth: options.headers.Authorization,
+        adminHeaders: Object.keys(options.headers).filter((name) => /^x-admin/i.test(name)),
       });
       return { ok: true, json: async () => bodyFor(options.method, url.replace(APP_CONFIG.BACKEND_URL, '')) };
     });
@@ -301,9 +308,9 @@ describe('catalog and admin config endpoints exist in the backend contract', () 
     sessionStorage.clear();
   });
 
-  it('every catalog / admin call maps to a backend route; only admin routes carry the Bearer key', async () => {
+  it('every catalog / admin call maps to a backend route and none carries a credential header', async () => {
     await catalogService.getCatalog();
-    await authService.login('admin', 'k');
+    await authService.login('ana@sur.com', 'correct-horse-1');
     await adminService.getAdminCatalog();
     await adminService.createProfessional({ name: 'Ana', specialty: 'x', experience: '1' });
     await adminService.updateProfessional('ana', { active: false });
@@ -313,9 +320,11 @@ describe('catalog and admin config endpoints exist in the backend contract', () 
     await adminService.deleteService('corte');
     await adminService.saveSchedule({ 0: { closed: true } });
 
-    for (const { method, url, auth } of calls) {
+    expect(calls[1]).toMatchObject({ method: 'POST', url: '/api/admin/session' });
+    for (const { method, url, auth, adminHeaders } of calls) {
       expect(matchesRoute(method, url), `${method} ${url}`).toBe(true);
-      expect(auth, `${method} ${url}`).toBe(url.startsWith('/api/admin') ? 'Bearer k' : undefined);
+      expect(auth, `${method} ${url}`).toBeUndefined();
+      expect(adminHeaders, `${method} ${url}`).toEqual([]);
     }
     expect(calls).toHaveLength(10);
   });

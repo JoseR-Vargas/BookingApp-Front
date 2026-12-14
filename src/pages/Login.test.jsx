@@ -12,17 +12,20 @@ import { toast } from '../ui/toast.js';
 import Login from './Login.jsx';
 import { installMockHttp, restoreHttp } from '../test/mockHttp.js';
 
-// The "password" is the backend ADMIN_API_KEY: the fake backend only accepts this Bearer key.
-const GOOD_KEY = 'good-admin-key';
+// The fake backend opens a session only for this email + password.
+const EMAIL = 'ana@sur.com';
+const PASSWORD = 'correct-horse-1';
+const TOO_MANY = 'Demasiados intentos. Probá de nuevo en unos minutos.';
 
 let httpMock;
 
 function installBackend() {
-  httpMock = installMockHttp(async (_url, init) => (
-    init.headers.Authorization === `Bearer ${GOOD_KEY}`
-      ? { ok: true, status: 200, json: async () => ({ ok: true }) }
-      : { ok: false, status: 401, text: async () => JSON.stringify({ message: 'Invalid or missing admin key' }) }
-  ));
+  httpMock = installMockHttp(async (_url, init) => {
+    const body = init.body ? JSON.parse(init.body) : {};
+    return body.email === EMAIL && body.password === PASSWORD
+      ? { ok: true, status: 200, json: async () => ({ ok: true, user: { id: '1', email: EMAIL, name: 'Ana', role: 'owner', active: true } }) }
+      : { ok: false, status: 401, text: async () => JSON.stringify({ message: 'Invalid credentials' }) };
+  });
 }
 
 function renderLogin() {
@@ -37,8 +40,8 @@ function renderLogin() {
   );
 }
 
-// Fake timers also freeze Date, which the lockout window relies on; user-event needs the
-// timer advance hook, otherwise its internal delays would hang.
+// Fake timers drive the redirect delay; user-event needs the timer advance hook, otherwise its
+// internal delays would hang.
 function setup() {
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
   renderLogin();
@@ -46,7 +49,7 @@ function setup() {
 }
 
 async function submit(user, username, password) {
-  const userInput = screen.getByLabelText('Usuario');
+  const userInput = screen.getByLabelText('Email');
   const passInput = screen.getByLabelText('Contraseña');
   await user.clear(userInput);
   await user.clear(passInput);
@@ -61,7 +64,6 @@ beforeEach(() => {
   // global; without this shim every waitFor/findBy hangs under vitest fake timers.
   globalThis.jest = { advanceTimersByTime: (ms) => vi.advanceTimersByTime(ms) };
   sessionStorage.clear();
-  authService._reset();
   installBackend();
   Object.values(toast).forEach((fn) => fn.mockClear());
 });
@@ -80,7 +82,10 @@ describe('Login page markup', () => {
 
     expect(screen.getByRole('heading', { name: 'BookingApp' })).toBeInTheDocument();
     expect(screen.getByText('Panel de Administración')).toBeInTheDocument();
-    expect(screen.getByLabelText('Usuario')).toHaveAttribute('autocomplete', 'username');
+    expect(screen.getByLabelText('Email')).toHaveAttribute('type', 'email');
+    expect(screen.getByLabelText('Email')).toHaveAttribute('autocomplete', 'username');
+    expect(screen.getByLabelText('Email')).toHaveAttribute('placeholder', 'Ingresa tu email');
+    expect(screen.queryByLabelText('Usuario')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Contraseña')).toHaveAttribute('type', 'password');
     expect(screen.getByLabelText('Contraseña')).toHaveAttribute('autocomplete', 'current-password');
     expect(screen.getByRole('button', { name: /Iniciar Sesión/ })).toBeEnabled();
@@ -101,7 +106,7 @@ describe('Login success flow', () => {
   it('toasts success, stores the session and navigates to /admin after exactly 1000ms', async () => {
     const user = setup();
 
-    await submit(user, 'admin', GOOD_KEY);
+    await submit(user, EMAIL, PASSWORD);
 
     expect(toast.success).toHaveBeenCalledWith('Inicio de sesión exitoso');
     expect(sessionStorage.getItem('isAdmin')).toBe('true');
@@ -118,9 +123,9 @@ describe('Login success flow', () => {
     const login = vi.spyOn(authService, 'login');
     const user = setup();
 
-    await submit(user, '  admin  ', GOOD_KEY);
+    await submit(user, `  ${EMAIL}  `, PASSWORD);
 
-    expect(login).toHaveBeenCalledWith('admin', GOOD_KEY);
+    expect(login).toHaveBeenCalledWith(EMAIL, PASSWORD);
     expect(toast.success).toHaveBeenCalledWith('Inicio de sesión exitoso');
   });
 
@@ -131,13 +136,13 @@ describe('Login success flow', () => {
     );
     const user = setup();
 
-    await submit(user, 'admin', GOOD_KEY);
+    await submit(user, EMAIL, PASSWORD);
 
     const button = screen.getByRole('button', { name: /Iniciando sesión\.\.\./ });
     expect(button).toBeDisabled();
     expect(screen.queryByRole('button', { name: /^Iniciar Sesión/ })).not.toBeInTheDocument();
 
-    await act(async () => { resolveLogin({ username: 'admin' }); });
+    await act(async () => { resolveLogin({ username: 'Ana' }); });
 
     // Legacy never re-enabled the button after a successful login: the redirect follows.
     expect(screen.getByRole('button', { name: /Iniciando sesión\.\.\./ })).toBeDisabled();
@@ -147,7 +152,7 @@ describe('Login success flow', () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const { unmount } = renderLogin();
 
-    await submit(user, 'admin', GOOD_KEY);
+    await submit(user, EMAIL, PASSWORD);
     unmount();
 
     expect(() => act(() => { vi.advanceTimersByTime(1000); })).not.toThrow();
@@ -155,73 +160,74 @@ describe('Login success flow', () => {
 });
 
 describe('Login failure flow', () => {
-  it('toasts the error with the cross prefix and restores the button', async () => {
+  it('toasts the generic error, without remaining attempts, and restores the button', async () => {
     const user = setup();
 
-    await submit(user, 'admin', 'wrong');
+    await submit(user, EMAIL, 'wrong');
 
-    expect(toast.error).toHaveBeenCalledWith('Usuario o contraseña incorrectos. Intentos restantes: 4');
+    expect(toast.error).toHaveBeenCalledWith('Usuario o contraseña incorrectos.');
     expect(toast.success).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: /Iniciar Sesión/ })).toBeEnabled();
     expect(sessionStorage.getItem('isAdmin')).toBeNull();
     expect(screen.queryByText('admin page')).not.toBeInTheDocument();
   });
 
-  it('counts down the remaining attempts, then locks out and keeps rejecting valid credentials', async () => {
+  it('keeps no client lockout: after five failures valid credentials still log in', async () => {
     const user = setup();
 
-    for (let i = 0; i < 4; i += 1) await submit(user, 'admin', 'nope');
-    expect(toast.error).toHaveBeenLastCalledWith('Usuario o contraseña incorrectos. Intentos restantes: 1');
+    for (let i = 0; i < 5; i += 1) await submit(user, EMAIL, 'nope');
+    expect(toast.error).toHaveBeenLastCalledWith('Usuario o contraseña incorrectos.');
 
-    await submit(user, 'admin', 'nope');
-    expect(toast.error).toHaveBeenLastCalledWith('Cuenta bloqueada por demasiados intentos. Intenta en 60 segundos.');
+    await submit(user, EMAIL, PASSWORD);
+    expect(toast.success).toHaveBeenCalledWith('Inicio de sesión exitoso');
+  }, 20000); // six typed submissions: slow when the whole suite runs in parallel
 
-    await submit(user, 'admin', GOOD_KEY);
-    expect(toast.error).toHaveBeenLastCalledWith(
-      'Demasiados intentos fallidos. Intenta de nuevo en 60 segundos.',
-    );
+  it('shows the backend message when it answers 429', async () => {
+    httpMock.mockResolvedValue({ ok: false, status: 429, text: async () => JSON.stringify({ statusCode: 429, message: TOO_MANY }) });
+    const user = setup();
+
+    await submit(user, EMAIL, PASSWORD);
+
+    expect(toast.error).toHaveBeenCalledWith(TOO_MANY);
     expect(sessionStorage.getItem('isAdmin')).toBeNull();
     expect(screen.getByRole('button', { name: /Iniciar Sesión/ })).toBeEnabled();
   });
 
-  it('accepts valid credentials again once the lockout window has elapsed', async () => {
+  it('does not call the backend with an identifier that is not an email', async () => {
     const user = setup();
-    for (let i = 0; i < 5; i += 1) await submit(user, 'admin', 'nope');
 
-    act(() => { vi.advanceTimersByTime(60000); });
-    await submit(user, 'admin', GOOD_KEY);
+    await submit(user, 'admin', PASSWORD);
 
-    expect(toast.success).toHaveBeenCalledWith('Inicio de sesión exitoso');
+    expect(httpMock).not.toHaveBeenCalled();
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem('isAdmin')).toBeNull();
   });
 
-  it('rejects the old hardcoded admin / admin123 credentials', async () => {
+  it('keeps no key nor password in sessionStorage or localStorage after a successful login', async () => {
+    localStorage.clear();
     const user = setup();
 
-    await submit(user, 'admin', 'admin123');
+    await submit(user, EMAIL, PASSWORD);
 
-    expect(toast.error).toHaveBeenCalledWith('Usuario o contraseña incorrectos. Intentos restantes: 4');
-    expect(sessionStorage.getItem('isAdmin')).toBeNull();
+    expect(toast.success).toHaveBeenCalledWith('Inicio de sesión exitoso');
+    for (const store of [sessionStorage, localStorage]) {
+      for (let i = 0; i < store.length; i += 1) {
+        const name = store.key(i);
+        expect(name).not.toMatch(/key|password/i);
+        expect(store.getItem(name)).not.toContain(PASSWORD);
+      }
+    }
   });
 
   it('shows a distinct message when the backend cannot be reached and keeps the form usable', async () => {
     httpMock.mockRejectedValue(new TypeError('Failed to fetch'));
     const user = setup();
 
-    await submit(user, 'admin', GOOD_KEY);
+    await submit(user, EMAIL, PASSWORD);
 
     expect(toast.error).toHaveBeenCalledWith(
       'No se pudo conectar con el servidor. Intenta de nuevo en unos minutos.',
     );
-    expect(screen.getByRole('button', { name: /Iniciar Sesión/ })).toBeEnabled();
-  });
-
-  it('rejects an empty submission with the service message', async () => {
-    const user = setup();
-    // `required` would block a native submit; the legacy script relied on it too, so submit through
-    // whitespace-only input, which passes `required` but trims to empty.
-    await submit(user, '   ', 'something');
-
-    expect(toast.error).toHaveBeenCalledWith('Por favor completa todos los campos');
     expect(screen.getByRole('button', { name: /Iniciar Sesión/ })).toBeEnabled();
   });
 });

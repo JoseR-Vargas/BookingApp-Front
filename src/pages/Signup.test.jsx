@@ -73,7 +73,14 @@ describe('Signup page', () => {
     }]);
     expect(sessionStorage.getItem('isAdmin:barberia-sur')).toBe('true');
     expect(sessionStorage.getItem('adminRole:barberia-sur')).toBe('owner');
-    expect(sessionStorage.getItem('adminKey:barberia-sur')).toBeNull();
+    // No credential is kept in the browser: the session lives in its HttpOnly cookie.
+    for (const store of [sessionStorage, localStorage]) {
+      for (let i = 0; i < store.length; i += 1) {
+        const name = store.key(i);
+        expect(name).not.toMatch(/key|password/i);
+        expect(store.getItem(name)).not.toContain('correct-horse-1');
+      }
+    }
     expect(sessionStorage.getItem('isAdmin')).toBeNull();
   });
 
