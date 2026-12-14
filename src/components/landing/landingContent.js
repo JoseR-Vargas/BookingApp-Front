@@ -70,3 +70,15 @@ export const CONTACT = {
   email: null, // No email: the owner chose WhatsApp only (2026-12-12)
   whatsapp: '59898115693',
 };
+
+/** The live board of SPEC 40: a new sample booking every 4 s, 5 rows on screen. */
+export const BOARD_INTERVAL_MS = 4000;
+export const BOARD_ROWS = 5;
+
+/** True facts of the product (SPEC 40), not metrics. `from` is where the count starts. */
+export const PRODUCT_FACTS = [
+  { value: 21, label: 'días gratis' },
+  { value: 4, label: 'rubros' },
+  { value: 24, suffix: ' h', label: 'reservando' },
+  { value: 0, from: 30, label: 'mensajes a mano' },
+];

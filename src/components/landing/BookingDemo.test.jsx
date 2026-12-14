@@ -116,4 +116,15 @@ describe('BookingDemo (SPEC 38): a sample booking anyone can try', () => {
       animations.forEach((name) => expect(name.startsWith('motion-safe:')).toBe(true));
     });
   });
+
+  it('tells the parent the confirmed booking, and null when it starts over (SPEC 40)', async () => {
+    const onConfirm = vi.fn();
+    const user = userEvent.setup();
+    render(<BookingDemo trade={barber} onConfirm={onConfirm} />);
+    await pickDayAndTime(user);
+    await user.click(screen.getByRole('button', { name: 'Confirmar reserva' }));
+    expect(onConfirm).toHaveBeenLastCalledWith({ time: '11:00', service: 'Corte clásico', business: 'Barbería Sur' });
+    await user.click(screen.getByRole('button', { name: 'Probar otra vez' }));
+    expect(onConfirm).toHaveBeenLastCalledWith(null);
+  });
 });

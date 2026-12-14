@@ -29,8 +29,11 @@ function Notice({ title, children }) {
   );
 }
 
-/** `trade` is one entry of TRADES. The parent remounts the demo (with `key`) to start over. */
-export default function BookingDemo({ trade }) {
+/**
+ * `trade` is one entry of TRADES. The parent remounts the demo (with `key`) to start over.
+ * `onConfirm` (SPEC 40) gets the confirmed booking ({ time, service, business }), and null on restart.
+ */
+export default function BookingDemo({ trade, onConfirm }) {
   const [state, setState] = useState(INITIAL);
   const { day, slot, step } = state;
   const confirmed = step === 'confirmed';
@@ -38,8 +41,14 @@ export default function BookingDemo({ trade }) {
 
   const pickDay = (picked) => setState((current) => ({ ...current, day: picked }));
   const pickSlot = (time) => setState((current) => ({ ...current, slot: time }));
-  const confirm = () => setState((current) => ({ ...current, step: 'confirmed' }));
-  const restart = () => setState(INITIAL);
+  const confirm = () => {
+    setState((current) => ({ ...current, step: 'confirmed' }));
+    onConfirm?.({ time: slot, service: trade.service, business: trade.business });
+  };
+  const restart = () => {
+    setState(INITIAL);
+    onConfirm?.(null);
+  };
 
   return (
     <div className="w-full max-w-sm rounded-xl border border-border bg-bg-secondary p-5 shadow-accent">

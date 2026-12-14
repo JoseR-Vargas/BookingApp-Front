@@ -23,7 +23,7 @@ export default function LandingHeader({ trialDays, sectionBase = '' }) {
   const close = () => setOpen(false);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-border-subtle bg-bg-primary/90 backdrop-blur">
+    <header className="landing-ink sticky top-0 z-30 border-b border-border-subtle bg-bg-primary/90 backdrop-blur">
       <div className="mx-auto flex max-w-page-lg items-center justify-between gap-3 px-4 py-3">
         <Link to="/" className={`flex items-center text-text-primary no-underline ${FOCUS}`}>
           <BrandMark textClassName="font-display text-lg font-bold" logoClassName="h-8 w-8" />

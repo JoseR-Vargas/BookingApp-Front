@@ -9,7 +9,7 @@ const TRIAL_DAYS = 21;
 /** `sections` is a list of { title, paragraphs }. `updated` is the date of the draft, as text. */
 export default function LegalPage({ title, updated, sections }) {
   return (
-    <div className="min-h-screen-dvh bg-bg-primary">
+    <div className="landing min-h-screen-dvh">
       <LandingHeader trialDays={TRIAL_DAYS} sectionBase="/" />
       <main className="mx-auto max-w-3xl px-4 py-12">
         <p role="note" className="mb-8 rounded-lg border border-accent bg-accent-muted px-4 py-3 text-sm font-medium">

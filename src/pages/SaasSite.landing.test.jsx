@@ -145,3 +145,99 @@ describe('SaasSite (SPEC 38): contact of the owner', () => {
     expect(footer.textContent).not.toMatch(/whatsapp/i);
   });
 });
+
+describe('SaasSite (SPEC 40): own palette', () => {
+  it('wraps the landing in the paper scope and the header and the hero in the ink scope', () => {
+    renderSite();
+    expect(screen.getByRole('banner')).toHaveClass('landing-ink');
+    expect(screen.getByRole('banner').closest('.landing')).not.toBeNull();
+    const hero = screen.getByRole('heading', { level: 1 }).closest('.landing-ink');
+    expect(hero).not.toBeNull();
+    expect(hero).toContainElement(screen.getByRole('group', { name: 'Rubro' }));
+  });
+
+  it('keeps plans and questions on paper', () => {
+    renderSite();
+    expect(screen.getByRole('region', { name: 'Planes' }).closest('.landing-ink')).toBeNull();
+    expect(screen.getByRole('region', { name: 'Preguntas frecuentes' }).closest('.landing-ink')).toBeNull();
+  });
+});
+
+describe('SaasSite (SPEC 40): live board', () => {
+  it('shows the live board right under the hero, on ink, before the plans', () => {
+    const { container } = renderSite();
+    const board = screen.getByRole('region', { name: 'Ejemplo en vivo' });
+    expect(board.closest('.landing-ink')).not.toBeNull();
+    const order = [...container.querySelectorAll('h1, section[aria-labelledby="live-board-title"], #planes')];
+    expect(order.map((node) => node.tagName === 'H1' ? 'hero' : node.id || 'board')).toEqual(['hero', 'board', 'planes']);
+  });
+});
+
+describe('SaasSite (SPEC 40): the demo booking lands on the board', () => {
+  const boardRows = (container) => [...container.querySelectorAll('[data-board-row]')];
+
+  const confirmDemo = async (user) => {
+    await user.click(screen.getByRole('button', { name: 'Estética' }));
+    await user.click(screen.getByRole('button', { name: 'Mar 3' }));
+    await user.click(screen.getByRole('button', { name: '11:00' }));
+    await user.click(screen.getByRole('button', { name: 'Confirmar reserva' }));
+  };
+
+  it('puts the confirmed booking first on the board, highlighted', async () => {
+    const user = userEvent.setup();
+    const { container } = renderSite();
+    await confirmDemo(user);
+    const [first] = boardRows(container);
+    const text = first.textContent.replace(/\s+/g, ' ');
+    expect(first).toHaveAttribute('data-pinned', 'true');
+    expect(text).toContain('LIMPIEZA FACIAL');
+    expect(text).toContain('ESTUDIO LUMEN');
+    expect(first.textContent.replace(/\s/g, '')).toContain('11:00');
+    expect(boardRows(container)).toHaveLength(5);
+  });
+
+  it('"Probar otra vez" takes it off the board', async () => {
+    const user = userEvent.setup();
+    const { container } = renderSite();
+    await confirmDemo(user);
+    await user.click(screen.getByRole('button', { name: 'Probar otra vez' }));
+    expect(container.querySelector('[data-pinned]')).toBeNull();
+  });
+
+  it('changing the trade takes it off the board', async () => {
+    const user = userEvent.setup();
+    const { container } = renderSite();
+    await confirmDemo(user);
+    await user.click(screen.getByRole('button', { name: 'Tatuajes' }));
+    expect(container.querySelector('[data-pinned]')).toBeNull();
+  });
+});
+
+describe('SaasSite (SPEC 40): the demo card tilts', () => {
+  it('wraps the demo in the tilt card', () => {
+    renderSite();
+    expect(screen.getByTestId('tilt-card')).toContainElement(screen.getByRole('button', { name: 'Confirmar reserva' }));
+  });
+});
+
+describe('SaasSite (SPEC 40): product facts', () => {
+  it('shows the facts on paper, between the live board and the plans', () => {
+    const { container } = renderSite();
+    const facts = screen.getByRole('region', { name: 'BookingApp en cifras' });
+    expect(facts.closest('.landing-ink')).toBeNull();
+    const order = [...container.querySelectorAll('section[aria-labelledby="live-board-title"], section[aria-label="BookingApp en cifras"], #planes')];
+    expect(order.map((node) => node.id || node.getAttribute('aria-label') || 'board')).toEqual(['board', 'BookingApp en cifras', 'planes']);
+  });
+});
+
+describe('SaasSite (SPEC 40): red buttons, blue blocks (owner, 2026-12-14)', () => {
+  it('keeps the Pro plan card and the closing band on the brand blue, not on the button color', () => {
+    renderSite();
+    const pro = screen.getByRole('heading', { name: 'Pro' }).closest('div');
+    expect(pro).toHaveClass('bg-(--landing-feature)');
+    expect(pro).not.toHaveClass('bg-primary');
+    const band = screen.getByRole('heading', { name: 'Tu primera reserva puede llegar hoy' }).parentElement;
+    expect(band).toHaveClass('bg-(--landing-feature)');
+    expect(band).not.toHaveClass('bg-primary');
+  });
+});

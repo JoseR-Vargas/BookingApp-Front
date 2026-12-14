@@ -9,6 +9,9 @@ import TradePicker from '../components/landing/TradePicker.jsx';
 import LandingHeader from '../components/landing/LandingHeader.jsx';
 import LandingFaq from '../components/landing/LandingFaq.jsx';
 import LandingFooter from '../components/landing/LandingFooter.jsx';
+import FlapBoard from '../components/landing/FlapBoard.jsx';
+import TiltCard from '../components/landing/TiltCard.jsx';
+import ProductFacts from '../components/landing/ProductFacts.jsx';
 import { TRADES } from '../components/landing/landingContent.js';
 import { PLANS } from '../billing/plans.js';
 import { apiClient } from '../core/apiClient.js';
@@ -32,9 +35,9 @@ const FEATURES = [
   ['Cada negocio con sus datos', 'Tus clientes, tus usuarios y tu plan son solo tuyos.'],
 ];
 
-function Check() {
+function Check({ className = 'text-accent' }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 20 20" className="mt-1 h-4 w-4 shrink-0 text-accent" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <svg aria-hidden="true" viewBox="0 0 20 20" className={`mt-1 h-4 w-4 shrink-0 ${className}`} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M4 10.5l4 4 8-9" />
     </svg>
   );
@@ -46,6 +49,12 @@ export default function SaasSite() {
   // The trade shown in the demo (SPEC 38). The demo remounts with each trade, so it starts over.
   const [tradeId, setTradeId] = useState(TRADES[0].id);
   const trade = TRADES.find((item) => item.id === tradeId);
+  // The booking confirmed in the demo goes first on the live board (SPEC 40) until it starts over.
+  const [pinned, setPinned] = useState(null);
+  const pickTrade = (id) => {
+    setTradeId(id);
+    setPinned(null);
+  };
 
   useEffect(() => {
     apiClient.get('/api/plans')
@@ -54,28 +63,36 @@ export default function SaasSite() {
   }, []);
 
   return (
-    <div className="min-h-screen-dvh bg-bg-primary">
+    <div className="landing min-h-screen-dvh">
       <LandingHeader trialDays={TRIAL_DAYS} />
       <main>
-        <section className="mx-auto grid max-w-page-lg items-center gap-12 px-4 py-12 md:grid-cols-[1.2fr_1fr] md:py-20">
-          <div>
-            <h1 className="mb-6 font-display text-landing font-bold tracking-tight">
-              Tus clientes reservan solos. Vos atendés.
-            </h1>
-            <p className="mb-8 max-w-xl text-md leading-loose text-text-secondary">
-              Creá tu negocio, cargá tus servicios y horarios, y empezá a recibir reservas en minutos.
-              Probalo {TRIAL_DAYS} días gratis: no se cobra nada hasta el día {TRIAL_DAYS + 1} y cancelás cuando quieras.
-            </p>
-            <div className="flex flex-wrap gap-3">
-              <Button href="/empezar">Probar {TRIAL_DAYS} días gratis</Button>
-              <Button variant="secondary" href="/n/principal">Ver una demo</Button>
+        {/* SPEC 40: the hero is the ink band; the rest of the page stays on paper. */}
+        <div className="landing-ink">
+          <section className="mx-auto grid max-w-page-lg items-center gap-12 px-4 py-12 md:grid-cols-[1.2fr_1fr] md:py-20">
+            <div>
+              <h1 className="mb-6 font-display text-landing font-bold tracking-tight">
+                Tus clientes reservan solos. Vos atendés.
+              </h1>
+              <p className="mb-8 max-w-xl text-md leading-loose text-text-secondary">
+                Creá tu negocio, cargá tus servicios y horarios, y empezá a recibir reservas en minutos.
+                Probalo {TRIAL_DAYS} días gratis: no se cobra nada hasta el día {TRIAL_DAYS + 1} y cancelás cuando quieras.
+              </p>
+              <div className="flex flex-wrap gap-3">
+                <Button href="/empezar">Probar {TRIAL_DAYS} días gratis</Button>
+                <Button variant="secondary" href="/n/principal">Ver una demo</Button>
+              </div>
             </div>
-          </div>
-          <div id="demo" className="flex scroll-mt-24 flex-col items-center md:items-end">
-            <TradePicker trades={TRADES} value={tradeId} onChange={setTradeId} />
-            <BookingDemo key={trade.id} trade={trade} />
-          </div>
-        </section>
+            <div id="demo" className="flex scroll-mt-24 flex-col items-center md:items-end">
+              <TradePicker trades={TRADES} value={tradeId} onChange={pickTrade} />
+              <TiltCard>
+                <BookingDemo key={trade.id} trade={trade} onConfirm={setPinned} />
+              </TiltCard>
+            </div>
+          </section>
+          <FlapBoard pinned={pinned} />
+        </div>
+
+        <ProductFacts />
 
         <section id="planes" aria-label="Planes" className="mx-auto max-w-page-lg scroll-mt-24 px-4 py-12">
           <h2 className="mb-2 font-display text-2xl font-bold">Planes</h2>
@@ -89,7 +106,7 @@ export default function SaasSite() {
               return (
                 <div
                   key={plan.id}
-                  className={`relative flex flex-col rounded-xl border p-6 ${featured ? 'border-primary-line bg-primary text-primary-foreground shadow-accent' : 'border-border bg-bg-secondary'}`}
+                  className={`relative flex flex-col rounded-xl border p-6 ${featured ? 'border-transparent bg-(--landing-feature) text-primary-foreground shadow-accent' : 'border-border bg-bg-secondary'}`}
                 >
                   {featured && (
                     <span className="absolute -top-3 left-6 rounded-full bg-accent px-3 py-1 text-xs font-medium text-bg-primary">
@@ -100,11 +117,11 @@ export default function SaasSite() {
                   <p className={`mb-1 text-sm ${featured ? 'opacity-90' : 'text-text-secondary'}`}>{TRIAL_DAYS} días gratis, después</p>
                   <p className={`mb-5 text-2xl font-bold ${featured ? 'text-primary-foreground' : 'text-text-primary'}`}>{priceText(prices[plan.id])}</p>
                   <ul className={`mb-6 space-y-2 text-sm ${featured ? '' : 'text-text-secondary'}`}>
-                    <li className="flex gap-2"><Check />{plan.limits.professionals} {plan.limits.professionals === 1 ? 'profesional' : 'profesionales'}</li>
-                    <li className="flex gap-2"><Check />{plan.limits.locations} {plan.limits.locations === 1 ? 'local' : 'locales'}</li>
-                    <li className="flex gap-2"><Check />{plan.limits.bookingsPerMonth} reservas al mes</li>
-                    <li className="flex gap-2"><Check />Página pública: {plan.limits.publicPage ? 'sí' : 'no'}</li>
-                    <li className="flex gap-2"><Check />Recordatorios: {plan.limits.reminders ? 'sí' : 'no'}</li>
+                    <li className="flex gap-2"><Check className={featured ? 'text-primary-foreground' : 'text-accent'} />{plan.limits.professionals} {plan.limits.professionals === 1 ? 'profesional' : 'profesionales'}</li>
+                    <li className="flex gap-2"><Check className={featured ? 'text-primary-foreground' : 'text-accent'} />{plan.limits.locations} {plan.limits.locations === 1 ? 'local' : 'locales'}</li>
+                    <li className="flex gap-2"><Check className={featured ? 'text-primary-foreground' : 'text-accent'} />{plan.limits.bookingsPerMonth} reservas al mes</li>
+                    <li className="flex gap-2"><Check className={featured ? 'text-primary-foreground' : 'text-accent'} />Página pública: {plan.limits.publicPage ? 'sí' : 'no'}</li>
+                    <li className="flex gap-2"><Check className={featured ? 'text-primary-foreground' : 'text-accent'} />Recordatorios: {plan.limits.reminders ? 'sí' : 'no'}</li>
                   </ul>
                   <div className="mt-auto">
                     <Button
@@ -141,7 +158,7 @@ export default function SaasSite() {
         <LandingFaq />
 
         <section aria-label="Empezar" className="mx-auto max-w-page-lg px-4 pb-20 pt-8">
-          <div className="rounded-xl border border-primary-line bg-primary px-6 py-12 text-center text-primary-foreground">
+          <div className="rounded-xl bg-(--landing-feature) px-6 py-12 text-center text-primary-foreground">
             <h2 className="mb-3 font-display text-2xl font-bold text-primary-foreground">Tu primera reserva puede llegar hoy</h2>
             <p className="mx-auto mb-6 max-w-xl text-sm leading-loose opacity-90">
               Probalo {TRIAL_DAYS} días gratis. Crear tu negocio lleva unos minutos y cancelás cuando quieras.

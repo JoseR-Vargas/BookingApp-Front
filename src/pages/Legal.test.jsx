@@ -16,6 +16,9 @@ describe('Legal pages (SPEC 38)', () => {
     expect(screen.getByRole('note')).toHaveTextContent('Borrador pendiente de revisión legal');
     expect(screen.getByRole('banner')).toBeInTheDocument();
     expect(screen.getByRole('contentinfo')).toBeInTheDocument();
+    // SPEC 40: paper page with the ink header.
+    expect(screen.getByRole('main').closest('.landing')).not.toBeNull();
+    expect(screen.getByRole('banner')).toHaveClass('landing-ink');
   });
 });
 

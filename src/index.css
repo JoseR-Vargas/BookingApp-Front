@@ -173,6 +173,20 @@
   --animate-lux-toast-out-down: lux-toast-out-down 0.22s ease-in forwards;
   /* Duration is dynamic (toast duration), set it inline: style={{ animationDuration }} */
   --animate-lux-toast-progress: lux-toast-progress linear forwards;
+  /* SPEC 40: a character of the live board flips like a split-flap; the delay is set inline. */
+  --animate-flap: flap 0.3s cubic-bezier(0.3, 0.7, 0.4, 1) both;
+  /* SPEC 40: the dot of "Ejemplo en vivo" breathes (transform and opacity only). */
+  --animate-live-dot: live-dot 1.6s ease-in-out infinite;
+
+  @keyframes flap {
+    from { opacity: 0; transform: rotateX(-90deg); }
+    to { opacity: 1; transform: rotateX(0deg); }
+  }
+
+  @keyframes live-dot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(0.8); }
+  }
 
   @keyframes slot-pick {
     from { background-color: transparent; color: var(--color-text-primary); transform: scale(1); }
@@ -632,4 +646,67 @@
       transition-duration: 0.01ms !important;
     }
   }
+}
+
+/*
+ * Landing palette (SPEC 40). The landing and the legal pages have their own colors, isolated from
+ * the brand of the businesses (SPEC 03): `applyBrandColors` and the cached brand write `--brand-*`
+ * on :root, and the derived `--color-*` resolve there, so each scope REDECLARES every variable the
+ * landing utilities read (Preline's `--primary`, `--layer`... included). `shadow-accent` reads
+ * `--brand-accent` directly, hence its redeclaration too.
+ * Ink #0E1A3A, brand blue #295294 (large blocks: `--landing-feature`), electric blue #5B8CFF,
+ * brand red #F62039 (highlights only, never small text) deepened to #E11937 for the primary
+ * buttons so white text passes AA (owner, 2026-12-14), cool paper #EEF2FA.
+ * In the base layer, so a utility on the same element (the translucent header) still wins.
+ */
+@layer base {
+.landing {
+  --brand-accent: #295294;
+  --color-bg-primary: #eef2fa;
+  --color-bg-secondary: #ffffff;
+  --color-text-primary: #0e1a3a;
+  --color-text-secondary: #3b4868;
+  --color-text-muted: #56627f;
+  --color-accent: #2a57c4;
+  --color-accent-muted: rgba(42, 87, 196, 0.12);
+  --color-border: rgba(42, 87, 196, 0.28);
+  --color-border-subtle: rgba(14, 26, 58, 0.1);
+  --primary: #e11937;
+  --primary-hover: #c8102e;
+  --primary-focus: #c8102e;
+  --primary-line: transparent;
+  --primary-foreground: #ffffff;
+  --landing-feature: #295294;
+  --layer: #ffffff;
+  --layer-hover: #f5f7fc;
+  --layer-line: rgba(14, 26, 58, 0.14);
+  --layer-foreground: #0e1a3a;
+  background-color: var(--color-bg-primary);
+  color: var(--color-text-primary);
+}
+
+.landing-ink {
+  --brand-accent: #5b8cff;
+  --color-bg-primary: #0e1a3a;
+  --color-bg-secondary: #16264f;
+  --color-text-primary: #eef2fa;
+  --color-text-secondary: #b8c3de;
+  --color-text-muted: #8d9ac0;
+  --color-accent: #5b8cff;
+  --color-accent-muted: rgba(91, 140, 255, 0.18);
+  --color-border: rgba(91, 140, 255, 0.35);
+  --color-border-subtle: rgba(238, 242, 250, 0.12);
+  --primary: #e11937;
+  --primary-hover: #c8102e;
+  --primary-focus: #c8102e;
+  --primary-line: transparent;
+  --primary-foreground: #ffffff;
+  --landing-feature: #295294;
+  --layer: rgba(238, 242, 250, 0.08);
+  --layer-hover: rgba(238, 242, 250, 0.14);
+  --layer-line: rgba(238, 242, 250, 0.22);
+  --layer-foreground: #eef2fa;
+  background-color: var(--color-bg-primary);
+  color: var(--color-text-primary);
+}
 }

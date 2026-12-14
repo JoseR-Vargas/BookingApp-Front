@@ -1,6 +1,6 @@
 # SPEC 40 — La portada tiene paleta propia y una agenda en vivo que llama la atención
 
-> **Status:** aprobado
+> **Status:** implementado
 > **Depends on:** SPEC 38
 > **Date:** 2026-12-12
 > **Objective:** Darle a la portada y a las páginas legales una paleta propia, separada de la marca de los negocios. El hero pasa a ser oscuro, con un tablero de reservas de ejemplo que se anima solo, la demo se inclina con el cursor y la reserva confirmada entra al tablero. Se suman cifras del producto que cuentan al aparecer.
@@ -32,9 +32,10 @@ Decisiones cerradas con el dueño (2026-12-12):
   | Nombre | Hex | Uso |
   |---|---|---|
   | Tinta | `#0E1A3A` | Fondo del header y del hero |
-  | Azul marca | `#295294` | Botones primarios |
+  | Azul marca | `#295294` | Bloques grandes: tarjeta del plan Pro y franja final (`--landing-feature`) |
   | Azul eléctrico | `#5B8CFF` | Brillos, foco, hover |
-  | Rojo marca | `#F62039` | Solo "confirmado" y resaltados (nunca texto chico sobre tinta) |
+  | Rojo marca | `#F62039` | "Confirmado" y resaltados (nunca texto chico sobre tinta) |
+  | Rojo botón | `#E11937` | Botones primarios: el rojo marca apenas más profundo, para que el texto blanco pase AA (4,78:1) |
   | Papel frío | `#EEF2FA` | Fondo del resto de la portada y de las legales |
 
   - Dos scopes en `src/index.css`. El primero, **`.landing`** (papel frío), envuelve toda la portada y las páginas legales. El segundo, **`.landing-ink`** (tinta), va en el header y el hero.
@@ -116,6 +117,7 @@ export default function useInView(options?: { once?: boolean, rootMargin?: strin
 - [ ] Las páginas `/n/<slug>`, `/admin` y `/owner` se ven igual que antes de esta spec.
 - [ ] Todo texto sobre tinta y sobre papel frío cumple contraste AA (4,5:1 para el texto normal, 3:1 para el grande).
 - [ ] El rojo `#F62039` no se usa como color de texto chico sobre tinta.
+- [ ] Los botones primarios son `#E11937` con texto blanco; la tarjeta Pro y la franja final son `#295294`.
 - [ ] El tablero muestra 5 filas y el rótulo visible "Ejemplo en vivo".
 - [ ] Con movimiento permitido, entra una fila nueva cada 4 s y nunca hay más de 5.
 - [ ] El tablero se pausa fuera de pantalla y con la pestaña oculta.
@@ -133,6 +135,7 @@ export default function useInView(options?: { once?: boolean, rootMargin?: strin
 
 **Tomadas:**
 
+- **Botones primarios en rojo marca** (`#E11937`), por pedido del dueño (2026-12-14): "coloca los buttons del color ese tipo rosado, de nuestra paleta de colores". El tono exacto `#F62039` queda en 4,05:1 con texto blanco y no pasa AA; la tarjeta Pro y la franja final siguen en azul marca.
 - **Paleta derivada de la marca actual** (el azul del botón y el rojo del logo), llevada a un registro más profundo, para no romper la identidad de BookingApp.
 - **Scope que redeclara `--color-*`.** Los tokens derivados se resuelven en `:root`; cambiar solo `--brand-*` en un descendiente no tendría efecto.
 - **Hero oscuro y resto claro.** El contraste fuerte va arriba, donde se juega la atención; planes, FAQ y legales se leen mejor en claro.
