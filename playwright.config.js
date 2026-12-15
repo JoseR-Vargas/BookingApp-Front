@@ -25,7 +25,8 @@ export default defineConfig({
       command: 'node e2e/support/start-backend.mjs',
       url: `${BACKEND_ORIGIN}/api/catalog`,
       reuseExistingServer: false,
-      timeout: 120_000,
+      // Compiling the backend, creating the e2e owner with its CLI (a second Nest boot) and starting it.
+      timeout: 300_000,
       stdout: 'ignore',
       stderr: 'pipe',
     },

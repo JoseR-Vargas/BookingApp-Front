@@ -19,15 +19,15 @@ The spec file is the source of truth: `specs/41-security-hardening-payments-and-
 
 | ID | Specs | Route | Status | Evidence |
 |---|---|---|---|---|
-| T1 | S1 | delegated (back worker) | pending | |
-| T2 | S2 | — | blocked: needs a Vercel preview deploy (remote operation not authorized) | |
-| T3 | S3 | delegated (back worker) | pending | |
-| T4 | S4 (per-email part) | delegated (back worker) | pending | |
+| T1 | S1 | delegated (back worker) | done | back 1f60b7b; verifier pass |
+| T2 | S2 | — | blocked: owner authorized the Vercel CLI (2026-12-14) but it is not installed nor logged in; needs `npx vercel login` by the owner | |
+| T3 | S3 | delegated (back worker) | done | back 1f60b7b; int 297/297; verifier pass with follow-ups |
+| T4 | S4 (per-email part) | delegated + inline fix | done | back 1f60b7b + ae9d4e1 (verifier blocker: concurrent bypass; reserve+refund; probe RED 16>5 → GREEN 8/8) |
 | T4b | S4 (per-IP part) | — | blocked on T2 | |
-| T5 | S5 | delegated (back worker) | pending | |
-| T6 | S6 | delegated (front worker, parallel with back: disjoint repo) | pending | |
-| T7 | S7 | delegated (after T5 and T6) | pending | |
-| T8 | S8 | inline | pending | |
+| T5 | S5 | delegated (back worker) | done | back 1f60b7b; unit 2559/2559; verifier pass |
+| T6 | S6 | delegated (front worker) | done | front bfd2b2d (committed by the owner on the spec-40 branch, merged in #51); vitest 1386 passed |
+| T7 | S7 | delegated (e2e worker) + inline | partial | code migrated; last full run vs 1f60b7b: 85 passed, 3 failed (1 layout caused by the extra owner row, 2 'Empezar' link fixed inline), 6 not run; full run vs ae9d4e1 could not start (host load ~150-300, webServer timeout) |
+| T8 | S8 | inline | done (front) | README, comments, dead session.schema removed; touched tests 296 passed |
 
 Route evidence: writer trigger (a) parallelism — back (T1, T3-T5) and front (T6) are independent units in disjoint repositories, each long; plus the long-session context backstop of the parent.
 
@@ -36,3 +36,6 @@ Route evidence: writer trigger (a) parallelism — back (T1, T3-T5) and front (T
 - L1 (2026-12-14, owner, verbatim): "PAYMENT_GATEWAY esta en prod / 2 olvidate de eto, andie se vca a enterar / /spec-impl 41-security-hardening-payments-and-login. / dale termina toda la implementacion no me preguntes nada, comitea los cambios cuando este bien todo, me voy a ir a dormir y dejame explicaod que hiciste y mañlana lo leo a primera hora. no te frenes"
 - L2: Vercel docs (https://vercel.com/docs/headers/request-headers): "we currently overwrite the X-Forwarded-For header and do not forward external IPs". Behind the front's rewrite proxy the backend may see Vercel's address. Verifying needs a preview deploy, not authorized → T2/T4b blocked per the spec's own stop rule; everything else proceeds.
 - L3: Owner reports `PAYMENT_GATEWAY` is set in production (value assumed `mercadopago`; the last acceptance criterion still needs the owner to remove `ADMIN_API_KEY` from Vercel).
+- L4 (2026-12-14): independent verifier on back 1f60b7b: S1 pass, S3 pass (follow-ups: resend-verification 500 instead of 503 on Mongo down; flaky tests under load), S4 FAIL (check-then-act race), S5 pass. Fixed in ae9d4e1 (RefundableRateLimiter: reserve with tryConsume, refund on non-failure); recheck = concurrency probe RED on the old controller (16 > 5) and GREEN with the fix.
+- L5 (2026-12-14, owner): "te autorizo la cli de vercel" — the CLI is not installed or logged in on this machine; login is OAuth in a browser.
+- L6 (2026-12-15): open items: T2/T4b (client IP), full e2e rerun on an idle machine, admin-accounts:72 layout (Preline Select does not flip upward at 720px with 4 users; product follow-up), owner removes ADMIN_API_KEY from Vercel.

@@ -6,7 +6,7 @@ import { BookingModal } from '../../pages/booking/BookingModal.js';
 import { AdminConfigPage } from '../../pages/admin/AdminConfigPage.js';
 import { createApi } from '../../support/api.js';
 import { nextWeekday } from '../../support/dates.js';
-import { ADMIN_KEY, BACKEND_ORIGIN, FAKE_EMAIL_DOMAIN } from '../../support/env.js';
+import { BACKEND_ORIGIN, DEFAULT_BUSINESS_SLUG, E2E_OWNERS, FAKE_EMAIL_DOMAIN } from '../../support/env.js';
 
 const RUN = Date.now().toString(36);
 const PRO = { name: `E2E Pro ${RUN}`, specialty: 'E2E Specialty', experience: '3 años' };
@@ -19,6 +19,7 @@ const FRIDAY = nextWeekday(5);
 const SATURDAY = nextWeekday(6);
 const BOOKING_TIME = '17:00';
 
+const OWNER = E2E_OWNERS[DEFAULT_BUSINESS_SLUG];
 const state = {}; // ids created by the flow
 let api;
 
@@ -36,9 +37,10 @@ test.describe('admin configuration, end to end', () => {
     await api.dispose();
   });
 
-  test('login rejects a wrong key and the retired default credentials', async ({ page }) => {
+  // One failed attempt per email: the backend locks an email after five failures (spec 41).
+  test('login rejects a wrong password and the retired default credentials', async ({ page }) => {
     await page.goto('/login');
-    for (const [user, password] of [['admin', 'not-the-key'], ['admin', 'admin123']]) {
+    for (const [user, password] of [[OWNER.email, 'not-the-password'], [`admin@${FAKE_EMAIL_DOMAIN}`, 'admin123']]) {
       await page.locator('#username').fill(user);
       await page.locator('#password').fill(password);
       await page.getByRole('button', { name: 'Iniciar Sesión' }).click();
@@ -47,10 +49,10 @@ test.describe('admin configuration, end to end', () => {
     }
   });
 
-  test('login with the admin key reaches the panel', async ({ page }) => {
+  test('login with an owner account reaches the panel', async ({ page }) => {
     await page.goto('/login');
-    await page.locator('#username').fill('admin');
-    await page.locator('#password').fill(ADMIN_KEY);
+    await page.locator('#username').fill(OWNER.email);
+    await page.locator('#password').fill(OWNER.password);
     await page.getByRole('button', { name: 'Iniciar Sesión' }).click();
     await expect(page).toHaveURL(/\/admin$/);
     await expect(page.getByRole('link', { name: 'Configuración' })).toBeVisible();
@@ -168,16 +170,18 @@ test.describe('admin configuration, end to end', () => {
     await expect(admin.page.getByRole('row').filter({ hasText: CLIENT.name })).toBeVisible();
   });
 
-  test('admin API answers 401 without a key or with a wrong key', async ({ request }) => {
+  // The shared admin key is gone (spec 41): only an account session opens the admin API; any Bearer is refused.
+  test('admin API answers 401 without a session or with a Bearer key', async ({ request }) => {
     const url = `${BACKEND_ORIGIN}/api/admin/catalog`;
     expect((await request.get(url)).status()).toBe(401);
     expect((await request.get(url, { headers: { Authorization: 'Bearer wrong-key' } })).status()).toBe(401);
-    expect((await request.get(url, { headers: { Authorization: `Bearer ${ADMIN_KEY}` } })).status()).toBe(200);
+    expect((await request.get(url, { headers: { Authorization: 'Bearer e2e-test-admin-key' } })).status()).toBe(401);
+    expect((await request.get(url, { headers: api.auth })).status()).toBe(200);
   });
 
   test('admin API rejects out-of-range service values with 400', async ({ request }) => {
     const create = (data) => request.post(`${BACKEND_ORIGIN}/api/admin/services`, {
-      headers: { Authorization: `Bearer ${ADMIN_KEY}` },
+      headers: api.auth,
       data: { name: `E2E Invalid ${RUN}`, description: 'x', price: 10, duration: 30, professionals: ['alex-garcia'], ...data },
     });
     expect((await create({ duration: 4 })).status()).toBe(400);

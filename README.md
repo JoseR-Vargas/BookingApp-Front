@@ -76,9 +76,9 @@ src/
 
 Legacy URLs `/index.html`, `/login.html` and `/admin.html` redirect to `/`, `/login` and `/admin`.
 
-## Admin authentication (known tech debt)
+## Admin authentication
 
-Login validates the credentials against the backend (`GET /api/admin/session`): the password is the backend `ADMIN_API_KEY`, sent as `Authorization: Bearer <key>`. The username is sent as `X-Admin-Username` on login and on every admin request; the backend only checks it when it has `ADMIN_USERNAME` configured (then it is required together with the key, otherwise any username is accepted). Session flags `isAdmin` / `adminUser` / `adminKey` live in `sessionStorage`; the 5-attempt lockout is kept on the client. Deploy the backend first when enabling this: an older backend rejects the new header in its CORS preflight.
+Admins log in with their account email and password (`POST /api/admin/session`, SPEC 20). The backend answers with an `HttpOnly` session cookie that every admin request and the live socket carry; the front never sends an `Authorization` header and never stores a key or a password. Only display flags (`isAdmin`, `adminUser`, `adminRole`) live in `sessionStorage`, per business. The attempt limit is enforced by the backend (SPEC 41: 5 failed attempts per email every 15 minutes, answered with 429 and `Retry-After`); the login page shows its message. The shared admin key (`ADMIN_API_KEY`) no longer exists.
 
 ## Deploy (Vercel)
 

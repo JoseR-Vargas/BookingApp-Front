@@ -3,7 +3,19 @@
 
 // Throwaway MongoDB (Docker container `booking-e2e-mongo`). Never the real MONGO_URI.
 export const MONGO_URI = 'mongodb://localhost:27018/booking_e2e';
-export const ADMIN_KEY = 'e2e-test-admin-key';
+
+// Fake client data: RFC 2606 `.invalid` addresses can never be delivered.
+export const FAKE_EMAIL_DOMAIN = 'example.invalid';
+
+// The admin routes only take an account session (spec 41): the suite logs in as these owners. The
+// default business (`principal`) gets its owner when the backend starts (start-backend.mjs); a business a
+// spec creates gets its owner from that spec. Accounts are created with the backend's own CLI.
+export const DEFAULT_BUSINESS_SLUG = 'principal';
+const E2E_OWNER_PASSWORD = 'e2e-owner-password-123';
+export const E2E_OWNERS = {
+  principal: { email: `e2e-owner@${FAKE_EMAIL_DOMAIN}`, name: 'E2E Owner', password: E2E_OWNER_PASSWORD },
+  'norte-e2e': { email: `e2e-owner-norte@${FAKE_EMAIL_DOMAIN}`, name: 'E2E Owner Norte', password: E2E_OWNER_PASSWORD },
+};
 
 // Ports differ from the dev defaults (3000 / 5173) so the suite never attaches to a developer's servers.
 export const BACKEND_PORT = 3100;
@@ -19,7 +31,6 @@ export const APP_BACKEND_URL = 'http://localhost:3000';
 // directory without a `.env`, and with outbound connections to non-loopback hosts blocked.
 export const BACKEND_ENV = {
   MONGO_URI,
-  ADMIN_API_KEY: ADMIN_KEY,
   PORT: String(BACKEND_PORT),
   NODE_ENV: 'development',
   // The sign-up e2e creates several businesses from one IP: the per-hour limit must not get in its way.
@@ -58,6 +69,3 @@ export const BACKEND_ENV = {
   WHATSAPP_ADMIN_TEMPLATE_NAME: '',
   WHATSAPP_ADMIN_TEMPLATE_LANG: '',
 };
-
-// Fake client data: RFC 2606 `.invalid` addresses can never be delivered.
-export const FAKE_EMAIL_DOMAIN = 'example.invalid';

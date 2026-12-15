@@ -5,10 +5,10 @@ import { test, expect } from '../../fixtures/test.js';
 import { AdminConfigPage } from '../../pages/admin/AdminConfigPage.js';
 import { createApi } from '../../support/api.js';
 import { nextWeekday, PAST_MONDAY } from '../../support/dates.js';
-import { ADMIN_KEY, BACKEND_ORIGIN, FAKE_EMAIL_DOMAIN } from '../../support/env.js';
+import { BACKEND_ORIGIN, FAKE_EMAIL_DOMAIN } from '../../support/env.js';
 
 const RUN = Date.now().toString(36);
-const HEADERS = { Authorization: `Bearer ${ADMIN_KEY}` };
+let HEADERS; // the admin session of the e2e owner, opened in beforeAll
 const client = (tag) => ({ name: `E2E Client ${tag} ${RUN}`, email: `e2e+${tag}${RUN}@${FAKE_EMAIL_DOMAIN}`, phone: '+59800000000' });
 const FUTURE = nextWeekday(3);
 
@@ -41,6 +41,7 @@ test.describe('delete a professional, end to end', () => {
 
   test.beforeAll(async () => {
     api = await createApi();
+    HEADERS = api.auth;
     await api.assertThrowawayDatabase();
     await api.cleanup();
   });

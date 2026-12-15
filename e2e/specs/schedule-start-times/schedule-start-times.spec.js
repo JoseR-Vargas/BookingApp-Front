@@ -6,10 +6,10 @@ import { AdminConfigPage } from '../../pages/admin/AdminConfigPage.js';
 import { createApi } from '../../support/api.js';
 import { nextWeekday } from '../../support/dates.js';
 import { SEED_WEEKLY } from '../../data/seedSchedule.js';
-import { ADMIN_KEY, BACKEND_ORIGIN, FAKE_EMAIL_DOMAIN } from '../../support/env.js';
+import { BACKEND_ORIGIN, FAKE_EMAIL_DOMAIN } from '../../support/env.js';
 
 const RUN = Date.now().toString(36);
-const HEADERS = { Authorization: `Bearer ${ADMIN_KEY}` };
+let HEADERS; // the admin session of the e2e owner, opened in beforeAll
 const MONDAY = nextWeekday(1);
 const WEDNESDAY = nextWeekday(3);
 const LIST_MESSAGE = 'Las horas de inicio de cada día deben ser una lista sin repetidos de horas HH:mm.';
@@ -38,6 +38,7 @@ test.describe('start times per day, end to end', () => {
 
   test.beforeAll(async () => {
     api = await createApi();
+    HEADERS = api.auth;
     await api.assertThrowawayDatabase();
     await api.cleanup(); // seed hours, no lists, 30-minute interval
   });

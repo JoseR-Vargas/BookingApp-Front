@@ -7,10 +7,10 @@ import { AdminConfigPage } from '../../pages/admin/AdminConfigPage.js';
 import { createApi } from '../../support/api.js';
 import { nextWeekday } from '../../support/dates.js';
 import { SEED_WEEKLY } from '../../data/seedSchedule.js';
-import { ADMIN_KEY, BACKEND_ORIGIN, FAKE_EMAIL_DOMAIN } from '../../support/env.js';
+import { BACKEND_ORIGIN, FAKE_EMAIL_DOMAIN } from '../../support/env.js';
 
 const RUN = Date.now().toString(36);
-const HEADERS = { Authorization: `Bearer ${ADMIN_KEY}` };
+let HEADERS; // the admin session of the e2e owner, opened in beforeAll
 const NAME = `E2E Local ${RUN}`;
 const ADDRESS = `Calle Falsa ${RUN}`;
 const DAY = nextWeekday(3, 1); // a Wednesday, open 09:00-20:00 at the principal location
@@ -37,6 +37,7 @@ test.describe('multi-location, end to end', () => {
 
   test.beforeAll(async () => {
     api = await createApi();
+    HEADERS = api.auth;
     await api.assertThrowawayDatabase();
     await api.cleanup();
   });

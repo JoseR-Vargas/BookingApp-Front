@@ -4,9 +4,9 @@ import { test, expect } from '../../fixtures/test.js';
 import { createApi } from '../../support/api.js';
 import { mongosh } from '../../support/mongo.js';
 import { nextWeekday } from '../../support/dates.js';
-import { ADMIN_KEY, BACKEND_ORIGIN, FAKE_EMAIL_DOMAIN } from '../../support/env.js';
+import { BACKEND_ORIGIN, FAKE_EMAIL_DOMAIN } from '../../support/env.js';
 
-const KEY = { Authorization: `Bearer ${ADMIN_KEY}` };
+let SESSION; // the admin session of the e2e owner, opened in beforeAll
 const fakeClient = (name) => ({ name, email: `${name}@${FAKE_EMAIL_DOMAIN}`, phone: '3001234567' });
 
 let api;
@@ -16,6 +16,7 @@ test.describe.configure({ mode: 'serial' });
 test.describe('reminders, end to end', () => {
   test.beforeAll(async () => {
     api = await createApi();
+    SESSION = api.auth;
     await api.assertThrowawayDatabase();
   });
 
@@ -30,7 +31,7 @@ test.describe('reminders, end to end', () => {
 
   test('the owner configures the reminders and reads them back', async ({ request }) => {
     const saved = await request.put(`${BACKEND_ORIGIN}/api/admin/reminders`, {
-      headers: KEY,
+      headers: SESSION,
       data: { enabled: true, channels: ['email'], hoursBefore: [240, 24], template: 'Hola {cliente}, tu cita es el {fecha} a las {hora} en {negocio}. {cancelar}' },
     });
     expect(saved.status()).toBe(200);
@@ -40,7 +41,7 @@ test.describe('reminders, end to end', () => {
     expect(body.config.hoursBefore).toEqual([240, 24]);
     expect(body.allowsReminders).toBe(true);
 
-    const read = await request.get(`${BACKEND_ORIGIN}/api/admin/reminders`, { headers: KEY });
+    const read = await request.get(`${BACKEND_ORIGIN}/api/admin/reminders`, { headers: SESSION });
     const state = JSON.parse(await read.text());
     expect(state.config.template).toContain('{cliente}');
     expect(state.counters).toHaveProperty('sent');
@@ -65,12 +66,12 @@ test.describe('reminders, end to end', () => {
 
     // The scheduler runs every three seconds in the e2e.
     await expect.poll(async () => {
-      const bookings = JSON.parse(await (await request.get(`${BACKEND_ORIGIN}/api/bookings`, { headers: KEY })).text());
+      const bookings = JSON.parse(await (await request.get(`${BACKEND_ORIGIN}/api/bookings`, { headers: SESSION })).text());
       const booking = bookings.find((one) => one._id === bookingId);
       return (booking?.reminders ?? []).length;
     }, { timeout: 30_000, intervals: [1_000] }).toBeGreaterThan(0);
 
-    const after = JSON.parse(await (await request.get(`${BACKEND_ORIGIN}/api/bookings/${bookingId}`, { headers: KEY })).text());
+    const after = JSON.parse(await (await request.get(`${BACKEND_ORIGIN}/api/bookings/${bookingId}`, { headers: SESSION })).text());
     const pairs = after.reminders.map((one) => `${one.kind}:${one.channel}`);
     // One reminder per window and channel, and never two of the same.
     expect(new Set(pairs).size).toBe(pairs.length);
@@ -82,7 +83,7 @@ test.describe('reminders, end to end', () => {
     // A second round does not send it again.
     const count = after.reminders.length;
     await new Promise((resolve) => setTimeout(resolve, 8_000));
-    const later = JSON.parse(await (await request.get(`${BACKEND_ORIGIN}/api/bookings/${bookingId}`, { headers: KEY })).text());
+    const later = JSON.parse(await (await request.get(`${BACKEND_ORIGIN}/api/bookings/${bookingId}`, { headers: SESSION })).text());
     expect(later.reminders.length).toBe(count);
   });
 
@@ -110,11 +111,11 @@ test.describe('reminders, end to end', () => {
     createdIds.push(bookingId);
 
     // Canceled before its window opens.
-    expect((await request.patch(`${BACKEND_ORIGIN}/api/bookings/${bookingId}`, { headers: KEY, data: { status: 'cancelled' } })).status()).toBe(200);
+    expect((await request.patch(`${BACKEND_ORIGIN}/api/bookings/${bookingId}`, { headers: SESSION, data: { status: 'cancelled' } })).status()).toBe(200);
 
     // The window of that date opens now (720 hours before a booking a month away).
     const saved = await request.put(`${BACKEND_ORIGIN}/api/admin/reminders`, {
-      headers: KEY,
+      headers: SESSION,
       data: { enabled: true, channels: ['email'], hoursBefore: [720], template: 'Hola {cliente}' },
     });
     expect(saved.status()).toBe(200);
@@ -134,11 +135,11 @@ test.describe('reminders, end to end', () => {
     createdIds.push(aliveId);
 
     await expect.poll(async () => {
-      const booking = JSON.parse(await (await request.get(`${BACKEND_ORIGIN}/api/bookings/${aliveId}`, { headers: KEY })).text());
+      const booking = JSON.parse(await (await request.get(`${BACKEND_ORIGIN}/api/bookings/${aliveId}`, { headers: SESSION })).text());
       return (booking.reminders ?? []).length;
     }, { timeout: 30_000, intervals: [1_000] }).toBeGreaterThan(0);
 
-    const canceled = JSON.parse(await (await request.get(`${BACKEND_ORIGIN}/api/bookings/${bookingId}`, { headers: KEY })).text());
+    const canceled = JSON.parse(await (await request.get(`${BACKEND_ORIGIN}/api/bookings/${bookingId}`, { headers: SESSION })).text());
     expect(canceled.reminders ?? []).toEqual([]);
   });
 
@@ -159,7 +160,7 @@ test.describe('reminders, end to end', () => {
 
     // Without an email there is no channel: nothing is sent and nothing is recorded.
     await new Promise((resolve) => setTimeout(resolve, 8_000));
-    const booking = JSON.parse(await (await request.get(`${BACKEND_ORIGIN}/api/bookings/${bookingId}`, { headers: KEY })).text());
+    const booking = JSON.parse(await (await request.get(`${BACKEND_ORIGIN}/api/bookings/${bookingId}`, { headers: SESSION })).text());
     expect(booking.reminders ?? []).toEqual([]);
   });
 });

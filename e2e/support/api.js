@@ -1,8 +1,32 @@
 import { request } from '@playwright/test';
-import { ADMIN_KEY, BACKEND_ORIGIN, FAKE_EMAIL_DOMAIN } from './env.js';
+import { BACKEND_ORIGIN, DEFAULT_BUSINESS_SLUG, E2E_OWNERS, FAKE_EMAIL_DOMAIN } from './env.js';
 import { SEED_WEEKLY } from '../data/seedSchedule.js';
 
-const AUTH = { Authorization: `Bearer ${ADMIN_KEY}` };
+const SESSION_COOKIE = 'admin_session';
+
+/**
+ * Opens an admin account session (`POST /api/admin/session`, spec 41) and answers the headers that carry it:
+ * the session cookie and, for a business other than the default one, its `X-Tenant`. By default it logs in as
+ * the e2e owner of the default business. The login runs in its own request context, so the session only
+ * travels where a test passes these headers: a request without them stays anonymous.
+ */
+export async function adminHeaders({ slug, email, password } = {}) {
+  const owner = E2E_OWNERS[slug ?? DEFAULT_BUSINESS_SLUG];
+  const tenant = slug && slug !== DEFAULT_BUSINESS_SLUG ? { 'X-Tenant': slug } : {};
+  const ctx = await request.newContext({ baseURL: BACKEND_ORIGIN });
+  try {
+    const login = await ctx.post('/api/admin/session', {
+      headers: tenant,
+      data: { email: email ?? owner.email, password: password ?? owner.password },
+    });
+    if (!login.ok()) throw new Error(`Admin login of ${email ?? owner.email} failed -> ${login.status()}`);
+    const session = (await ctx.storageState()).cookies.find((cookie) => cookie.name === SESSION_COOKIE);
+    if (!session) throw new Error('Admin login answered no session cookie');
+    return { Cookie: `${SESSION_COOKIE}=${session.value}`, ...tenant };
+  } finally {
+    await ctx.dispose();
+  }
+}
 
 async function json(response) {
   if (!response.ok()) throw new Error(`${response.request().method()} ${response.url()} -> ${response.status()}`);
@@ -12,6 +36,8 @@ async function json(response) {
 /** Direct HTTP access to the E2E backend, for verification and cleanup. Call `dispose()` when done. */
 export async function createApi() {
   const ctx = await request.newContext({ baseURL: BACKEND_ORIGIN });
+  // The session of the e2e owner of the default business; `ctx` itself keeps no cookie.
+  const AUTH = await adminHeaders();
   const api = {
     ctx,
     auth: AUTH,
@@ -29,7 +55,7 @@ export async function createApi() {
     // serverless deployment).
     recentBookingIds: async () => json(await ctx.get('/api/bookings/ids', { headers: AUTH })),
     booking: async (id) => json(await ctx.get(`/api/bookings/${id}`, { headers: AUTH })),
-    // Public routes, no key. The cancel helpers return the raw response so a test can assert the status.
+    // Public routes, no session. The cancel helpers return the raw response so a test can assert the status.
     getCancellation: (token) => ctx.get(`/api/bookings/cancel/${token}`),
     cancelByToken: (token) => ctx.post(`/api/bookings/cancel/${token}`),
     branding: async () => json(await ctx.get(`/api/branding`)),

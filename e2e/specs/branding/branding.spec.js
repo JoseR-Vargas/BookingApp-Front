@@ -3,14 +3,14 @@
 import { test, expect } from '../../fixtures/test.js';
 import { AdminConfigPage } from '../../pages/admin/AdminConfigPage.js';
 import { createApi } from '../../support/api.js';
-import { ADMIN_KEY, BACKEND_ORIGIN } from '../../support/env.js';
+import { BACKEND_ORIGIN } from '../../support/env.js';
 
 const DEFAULT_COLORS = { accent: '#f62039', background: '#f9f2f2', text: '#111111', button: '#295294' };
 const BRAND = {
   businessName: '[TEST] Barbería Don Pepe',
   colors: { accent: '#3366cc', background: '#ffffff', text: '#1a1a1a', button: '#224488' },
 };
-const HEADERS = { Authorization: `Bearer ${ADMIN_KEY}` };
+let HEADERS; // the admin session of the e2e owner, opened in beforeAll
 // A real PNG (magic bytes checked by the backend); no logo from any user's files.
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLzcwAAAABJRU5ErkJggg==', 'base64');
 
@@ -23,6 +23,7 @@ test.describe.configure({ mode: 'serial' });
 test.describe('branding by admin, end to end', () => {
   test.beforeAll(async () => {
     api = await createApi();
+    HEADERS = api.auth;
     await api.assertThrowawayDatabase();
     await api.resetBranding();
   });

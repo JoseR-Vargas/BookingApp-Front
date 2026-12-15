@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import { ADMIN_KEY } from '../../support/env.js';
+import { DEFAULT_BUSINESS_SLUG, E2E_OWNERS } from '../../support/env.js';
 
 /** The admin panel: "Configuración" (professionals / services / schedule) and the bookings list. */
 export class AdminConfigPage {
@@ -7,15 +7,22 @@ export class AdminConfigPage {
     this.page = page;
   }
 
-  /** Opens /admin in a new tab with an authenticated session (the login UI is covered by its own test). */
+  /**
+   * Logs in through the login form as the e2e owner of the default business (an account session, spec 41)
+   * and waits for the panel.
+   */
+  static async login(page, { email, password } = E2E_OWNERS[DEFAULT_BUSINESS_SLUG]) {
+    await page.goto('/login');
+    await page.locator('#username').fill(email);
+    await page.locator('#password').fill(password);
+    await page.getByRole('button', { name: 'Iniciar Sesión' }).click();
+    await expect(page).toHaveURL(/\/admin$/);
+  }
+
+  /** Opens /admin in a new tab, logged in as the e2e owner of the default business. */
   static async open(context) {
     const page = await context.newPage();
-    await page.addInitScript((key) => {
-      sessionStorage.setItem('isAdmin', 'true');
-      sessionStorage.setItem('adminUser', 'e2e');
-      sessionStorage.setItem('adminKey', key);
-    }, ADMIN_KEY);
-    await page.goto('/admin');
+    await AdminConfigPage.login(page);
     return new AdminConfigPage(page);
   }
 

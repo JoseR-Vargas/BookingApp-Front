@@ -21,7 +21,7 @@ describe('cancellationService', () => {
     expect(apiClient.get).toHaveBeenCalledWith(`/api/bookings/cancel/${TOKEN}`);
   });
 
-  it('cancelByToken posts to the same URL without a body and without any admin key', async () => {
+  it('cancelByToken posts to the same URL without a body and without any admin credential', async () => {
     apiClient.post.mockResolvedValue({ state: 'cancelled' });
 
     await expect(cancelByToken(TOKEN)).resolves.toEqual({ state: 'cancelled' });
