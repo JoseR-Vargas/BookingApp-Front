@@ -7,21 +7,27 @@
 // `maxLength` and a customer can never get there by typing.
 
 import { z } from 'zod';
+import { sanitizeInput } from '../../utils/sanitize.js';
 
 export const CLIENT_FORM_MESSAGE = 'Por favor completa todos los campos requeridos';
 
 export const CLIENT_LIMITS = Object.freeze({ name: 80, email: 254, phone: 30, notes: 500 });
 
+// The booking payload is HTML-escaped before it is sent (bookingService.buildBookingPayload), so
+// `&`, `<`, `>`, `"` and `'` arrive longer than typed. The backend caps what arrives: each cap is
+// checked on the escaped text, or a note that fits as typed could still get a 400.
+const fitsEscaped = (limit) => (value) => sanitizeInput(value).length <= limit;
+
 export const clientSchema = z.object({
   name: z.string().min(1, CLIENT_FORM_MESSAGE)
-    .max(CLIENT_LIMITS.name, `El nombre puede tener hasta ${CLIENT_LIMITS.name} caracteres.`),
+    .refine(fitsEscaped(CLIENT_LIMITS.name), `El nombre puede tener hasta ${CLIENT_LIMITS.name} caracteres.`),
   id: z.string(),
   // Browsers strip surrounding whitespace from an email input before validating it.
   email: z.string().trim().min(1, CLIENT_FORM_MESSAGE)
-    .max(CLIENT_LIMITS.email, `El email puede tener hasta ${CLIENT_LIMITS.email} caracteres.`)
+    .refine(fitsEscaped(CLIENT_LIMITS.email), `El email puede tener hasta ${CLIENT_LIMITS.email} caracteres.`)
     .regex(z.regexes.html5Email, CLIENT_FORM_MESSAGE),
   phone: z.string().min(1, CLIENT_FORM_MESSAGE)
-    .max(CLIENT_LIMITS.phone, `El teléfono puede tener hasta ${CLIENT_LIMITS.phone} caracteres.`),
+    .refine(fitsEscaped(CLIENT_LIMITS.phone), `El teléfono puede tener hasta ${CLIENT_LIMITS.phone} caracteres.`),
   notes: z.string()
-    .max(CLIENT_LIMITS.notes, `Las notas pueden tener hasta ${CLIENT_LIMITS.notes} caracteres.`),
+    .refine(fitsEscaped(CLIENT_LIMITS.notes), `Las notas pueden tener hasta ${CLIENT_LIMITS.notes} caracteres.`),
 });

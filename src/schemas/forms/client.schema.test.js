@@ -62,3 +62,22 @@ describe('clientSchema caps (spec 42)', () => {
     expect(validate(clientSchema, { ...VALID, [field]: value })).toBe(message);
   });
 });
+
+// The booking payload is HTML-escaped before it is sent (bookingService.buildBookingPayload), and the
+// backend caps what arrives: the caps must hold on the escaped text, or a customer gets a 400.
+describe('clientSchema caps measure the escaped text the backend receives (spec 42)', () => {
+  it('rejects notes that fit typed but go over 500 once escaped', () => {
+    const notes = `${'n'.repeat(496)}&`; // 497 typed, 501 escaped (& -> &amp;)
+    expect(validate(clientSchema, { ...VALID, notes })).toBe('Las notas pueden tener hasta 500 caracteres.');
+  });
+
+  it('accepts notes of exactly 500 once escaped', () => {
+    const notes = `${'n'.repeat(495)}&`; // 496 typed, 500 escaped
+    expect(validate(clientSchema, { ...VALID, notes })).toBeNull();
+  });
+
+  it('rejects a name with quotes that goes over 80 once escaped', () => {
+    const name = `${'a'.repeat(75)}"`; // 76 typed, 81 escaped (" -> &quot;)
+    expect(validate(clientSchema, { ...VALID, name })).toBe('El nombre puede tener hasta 80 caracteres.');
+  });
+});
