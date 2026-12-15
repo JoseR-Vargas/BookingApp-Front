@@ -4,9 +4,17 @@ import { test, expect } from '../../fixtures/test.js';
 import { createApi } from '../../support/api.js';
 import { nextWeekday } from '../../support/dates.js';
 import { mongosh } from '../../support/mongo.js';
-import { ADMIN_KEY, BACKEND_ORIGIN, FAKE_EMAIL_DOMAIN } from '../../support/env.js';
+import { BACKEND_ORIGIN, E2E_OWNERS, FAKE_EMAIL_DOMAIN } from '../../support/env.js';
 
-const KEY = { Authorization: `Bearer ${ADMIN_KEY}` };
+// The accounts of this spec (and of earlier aborted runs), with their sessions. The e2e owners the suite logs
+// in with are kept: the rest of the suite (and this spec's own API calls) use their sessions.
+const PURGE_ACCOUNTS = `
+  const kept = ${JSON.stringify(Object.values(E2E_OWNERS).map((owner) => owner.email))};
+  const ids = db.admin_users.find({ email: { $regex: /@example\\.invalid$/, $nin: kept } }).toArray().map((u) => u._id);
+  db.admin_sessions.deleteMany({ userId: { $in: ids } });
+  db.admin_users.deleteMany({ _id: { $in: ids } });
+`;
+let SESSION; // the admin session of the e2e owner, opened in beforeAll
 const PASSWORD = 'e2e-password-123';
 const account = (name, role) => ({ name, role, email: `${name.toLowerCase()}@${FAKE_EMAIL_DOMAIN}`, password: PASSWORD });
 const STAFF = account('Staff', 'staff');
@@ -27,10 +35,11 @@ test.describe.configure({ mode: 'serial' });
 test.describe('admin accounts and roles, end to end', () => {
   test.beforeAll(async () => {
     api = await createApi();
+    SESSION = api.auth;
     await api.assertThrowawayDatabase();
-    mongosh("db.admin_users.deleteMany({ email: /@example.invalid$/ }); db.admin_sessions.deleteMany({})");
+    mongosh(PURGE_ACCOUNTS);
     for (const user of [OWNER, STAFF, VIEWER]) {
-      const created = await api.ctx.post('/api/admin/users', { headers: KEY, data: user });
+      const created = await api.ctx.post('/api/admin/users', { headers: SESSION, data: user });
       expect(created.status()).toBe(201);
     }
     const booking = await api.createBooking({
@@ -42,7 +51,7 @@ test.describe('admin accounts and roles, end to end', () => {
   });
 
   test.afterAll(async () => {
-    mongosh("db.admin_users.deleteMany({ email: /@example.invalid$/ }); db.admin_sessions.deleteMany({})");
+    mongosh(PURGE_ACCOUNTS);
     await api.cleanup();
     await api.dispose();
   });
@@ -82,7 +91,7 @@ test.describe('admin accounts and roles, end to end', () => {
 
     await list.click();
     await expect.poll(async () => {
-      const users = await (await api.ctx.get('/api/admin/users', { headers: KEY })).json();
+      const users = await (await api.ctx.get('/api/admin/users', { headers: SESSION })).json();
       return users.find((user) => user.email === VIEWER.email)?.role;
     }).toBe('staff');
 
@@ -90,7 +99,7 @@ test.describe('admin accounts and roles, end to end', () => {
     await row.getByRole('button', { name: `Rol de ${VIEWER.email}` }).click();
     await page.getByRole('option', { name: 'Solo lectura' }).click();
     await expect.poll(async () => {
-      const users = await (await api.ctx.get('/api/admin/users', { headers: KEY })).json();
+      const users = await (await api.ctx.get('/api/admin/users', { headers: SESSION })).json();
       return users.find((user) => user.email === VIEWER.email)?.role;
     }).toBe('viewer');
   });
@@ -118,9 +127,9 @@ test.describe('admin accounts and roles, end to end', () => {
     await login(page, { email: STAFF.email, password: 'wrong-password-1' });
     await expect(page.getByText(/Usuario o contraseña incorrectos/)).toBeVisible();
 
-    const users = await (await api.ctx.get('/api/admin/users', { headers: KEY })).json();
+    const users = await (await api.ctx.get('/api/admin/users', { headers: SESSION })).json();
     const staff = users.find((user) => user.email === STAFF.email);
-    expect((await api.ctx.post(`/api/admin/users/${staff.id}/deactivate`, { headers: KEY })).status()).toBe(201);
+    expect((await api.ctx.post(`/api/admin/users/${staff.id}/deactivate`, { headers: SESSION })).status()).toBe(201);
 
     await login(page, STAFF);
     await expect(page.getByText(/Usuario o contraseña incorrectos/)).toBeVisible();

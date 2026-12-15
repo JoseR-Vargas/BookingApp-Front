@@ -5,10 +5,10 @@ import { test, expect } from '../../fixtures/test.js';
 import { AdminConfigPage } from '../../pages/admin/AdminConfigPage.js';
 import { createApi } from '../../support/api.js';
 import { nextWeekday } from '../../support/dates.js';
-import { ADMIN_KEY, BACKEND_ORIGIN, FAKE_EMAIL_DOMAIN } from '../../support/env.js';
+import { BACKEND_ORIGIN, FAKE_EMAIL_DOMAIN } from '../../support/env.js';
 
 const RUN = Date.now().toString(36);
-const HEADERS = { Authorization: `Bearer ${ADMIN_KEY}` };
+let HEADERS; // the admin session of the e2e owner, opened in beforeAll
 const DAY = nextWeekday(3, 1); // a Wednesday, open 09:00-20:00 in the seed
 const OFF = { enabled: false, days: 7, serviceIds: null };
 
@@ -21,6 +21,7 @@ test.describe('public availability page, end to end', () => {
 
   test.beforeAll(async ({ playwright }) => {
     api = await createApi();
+    HEADERS = api.auth;
     await api.assertThrowawayDatabase();
     await api.cleanup();
     const ctx = await playwright.request.newContext();

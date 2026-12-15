@@ -12,7 +12,7 @@ import { CancelPage } from '../../pages/booking/CancelPage.js';
 import { AdminBookingsPage } from '../../pages/admin/AdminBookingsPage.js';
 import { createApi } from '../../support/api.js';
 import { longDateEs, nextWeekday, PAST_MONDAY } from '../../support/dates.js';
-import { ADMIN_KEY, FAKE_EMAIL_DOMAIN } from '../../support/env.js';
+import { FAKE_EMAIL_DOMAIN } from '../../support/env.js';
 import { mongosh, throwawayDatabaseNames } from '../../support/mongo.js';
 
 const RUN = Date.now().toString(36);
@@ -39,7 +39,6 @@ const PAST_TIME = '10:00';
 const WELL_FORMED_UNKNOWN_TOKEN = 'A'.repeat(43);
 const slotsOf = async (api, date) => (await api.availability(date, SERVICE.id))
   .professionals.find((p) => p.id === PROFESSIONAL.id).slots;
-const adminHeaders = { Authorization: `Bearer ${ADMIN_KEY}` };
 
 const state = {}; // what the flow creates: token, ids
 let api;
@@ -196,7 +195,7 @@ test.describe('booking cancellation, end to end', () => {
     expect(JSON.stringify(stored)).not.toContain(created.cancelToken);
   });
 
-  test('the booking routes need the admin key; the public routes do not', async () => {
+  test('the booking routes need an admin session; the public routes do not', async () => {
     const id = state.apiId;
     const calls = {
       'GET /api/bookings': (headers) => api.ctx.get('/api/bookings', { headers }),
@@ -206,22 +205,22 @@ test.describe('booking cancellation, end to end', () => {
       'DELETE /api/bookings/:id': (headers) => api.ctx.delete(`/api/bookings/${id}`, { headers }),
     };
     for (const [name, call] of Object.entries(calls)) {
-      expect(await call({}).then((r) => r.status()), `${name} without a key`).toBe(401);
-      expect(await call({ Authorization: 'Bearer wrong-key' }).then((r) => r.status()), `${name} with a wrong key`).toBe(401);
+      expect(await call({}).then((r) => r.status()), `${name} without a session`).toBe(401);
+      expect(await call({ Authorization: 'Bearer wrong-key' }).then((r) => r.status()), `${name} with a Bearer key`).toBe(401);
     }
     // The rejected PATCH and DELETE changed nothing.
     expect(await api.booking(id)).toMatchObject({ status: 'confirmed' });
     expect((await api.booking(id)).notes).not.toBe('E2E note');
 
-    // With the key they work (DELETE last: it removes the booking).
+    // With a session they work (DELETE last: it removes the booking).
     for (const name of ['GET /api/bookings', 'GET /api/bookings/statistics', 'GET /api/bookings/:id', 'PATCH /api/bookings/:id']) {
-      expect((await calls[name](adminHeaders)).status(), `${name} with the key`).toBe(200);
+      expect((await calls[name](api.auth)).status(), `${name} with a session`).toBe(200);
     }
     expect((await api.booking(id)).notes).toBe('E2E note');
-    expect((await calls['DELETE /api/bookings/:id'](adminHeaders)).status()).toBe(200);
+    expect((await calls['DELETE /api/bookings/:id'](api.auth)).status()).toBe(200);
     expect((await api.bookings()).some((b) => b._id === id)).toBe(false);
 
-    // Public: no key at all.
+    // Public: no session at all.
     const availability = await api.ctx.post('/api/bookings/availability', {
       data: { date: DAY, time: CANCEL_TIME, professionalId: PROFESSIONAL.id, serviceIds: [SERVICE.id] }, // freed by the cancellation above
     });

@@ -1,6 +1,7 @@
 // SPEC 25: the owner of the system sees every business with its signals, can suspend it and bring it back,
 // and the public SaaS site shows the plans and the sign-up.
 import { test, expect } from '../../fixtures/test.js';
+import { adminHeaders } from '../../support/api.js';
 import { mongosh } from '../../support/mongo.js';
 import { BACKEND_ORIGIN, FAKE_EMAIL_DOMAIN } from '../../support/env.js';
 
@@ -22,9 +23,9 @@ test.describe('the panel of the owner of the system, end to end', () => {
   test.beforeAll(purge);
   test.afterAll(purge);
 
-  test('the platform key is needed, and the admin key of a business is not enough', async ({ request }) => {
+  test('the platform key is needed, and the admin session of a business is not enough', async ({ request }) => {
     expect((await request.get(`${BACKEND_ORIGIN}/api/platform/tenants`)).status()).toBe(401);
-    expect((await request.get(`${BACKEND_ORIGIN}/api/platform/tenants`, { headers: { Authorization: 'Bearer e2e-test-admin-key' } })).status()).toBe(401);
+    expect((await request.get(`${BACKEND_ORIGIN}/api/platform/tenants`, { headers: await adminHeaders() })).status()).toBe(401);
     expect((await request.get(`${BACKEND_ORIGIN}/api/platform/tenants`, { headers: KEY })).status()).toBe(200);
   });
 
@@ -105,7 +106,7 @@ test.describe('the panel of the owner of the system, end to end', () => {
     await expect(page.getByRole('heading', { name: 'Pro', exact: true })).toBeVisible();
     await expect(page.getByText('$ 410 UYU/mes')).toBeVisible();
     await expect(page.getByText('$ 610 UYU/mes')).toBeVisible();
-    await page.getByRole('link', { name: 'Empezar' }).first().click();
+    await page.getByRole('link', { name: 'Probar 21 días gratis', exact: true }).first().click();
     await expect(page).toHaveURL(/\/empezar$/);
     await expect(page.getByRole('button', { name: 'Crear mi negocio' })).toBeVisible();
   });

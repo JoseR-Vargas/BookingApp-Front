@@ -7,10 +7,10 @@ import { BookingModal } from '../../pages/booking/BookingModal.js';
 import { AdminConfigPage } from '../../pages/admin/AdminConfigPage.js';
 import { createApi } from '../../support/api.js';
 import { nextWeekday } from '../../support/dates.js';
-import { ADMIN_KEY, BACKEND_ORIGIN, FAKE_EMAIL_DOMAIN } from '../../support/env.js';
+import { BACKEND_ORIGIN, FAKE_EMAIL_DOMAIN } from '../../support/env.js';
 
 const RUN = Date.now().toString(36);
-const HEADERS = { Authorization: `Bearer ${ADMIN_KEY}` };
+let HEADERS; // the admin session of the e2e owner, opened in beforeAll
 const NEW_PRO = { name: `E2E Photo Pro ${RUN}`, specialty: 'E2E Specialty', experience: '2 años' };
 const MESSAGE = 'La foto debe ser PNG, JPG o WebP de hasta 200 KB.';
 const CLIENT = { name: `E2E Client ${RUN}`, email: `e2e+${RUN}@${FAKE_EMAIL_DOMAIN}`, phone: '+59800000000' };
@@ -72,6 +72,7 @@ test.describe.configure({ mode: 'serial' });
 test.describe('professional photos, end to end', () => {
   test.beforeAll(async () => {
     api = await createApi();
+    HEADERS = api.auth;
     await api.assertThrowawayDatabase();
     await api.cleanup();
     // Earlier aborted runs may have left a photo on the seeded professionals.

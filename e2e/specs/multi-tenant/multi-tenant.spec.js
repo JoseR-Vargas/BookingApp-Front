@@ -1,13 +1,15 @@
 // SPEC 19: two businesses behind one front. A business lives under /n/<slug>, every request names it in
 // X-Tenant, its admin session is its own, and its data never shows in the default business.
 import { test, expect } from '../../fixtures/test.js';
-import { createApi } from '../../support/api.js';
+import { adminHeaders, createApi } from '../../support/api.js';
+import { createBusinessOwner } from '../../support/adminAccount.js';
 import { mongosh } from '../../support/mongo.js';
-import { ADMIN_KEY, APP_BACKEND_URL, BACKEND_ORIGIN, FAKE_EMAIL_DOMAIN } from '../../support/env.js';
+import { APP_BACKEND_URL, BACKEND_ORIGIN, E2E_OWNERS, FAKE_EMAIL_DOMAIN } from '../../support/env.js';
 
 const SLUG = 'norte-e2e';
 const NAME = '[TEST] Barbería Norte';
-const HEADERS = { Authorization: `Bearer ${ADMIN_KEY}`, 'X-Tenant': SLUG };
+const OWNER = E2E_OWNERS[SLUG];
+let HEADERS; // the account session of the owner of the business, with its X-Tenant (opened in beforeAll)
 
 let api;
 let defaultBranding;
@@ -19,11 +21,14 @@ test.describe('two businesses, end to end', () => {
     await api.assertThrowawayDatabase();
     defaultBranding = await api.branding();
     mongosh(`db.tenants.deleteMany({ slug: '${SLUG}' }); db.tenants.insertOne({ slug: '${SLUG}', name: 'Norte', status: 'active', isDefault: false, createdAt: new Date() })`);
+    // The admin routes only take an account session (spec 41): the business gets its owner.
+    createBusinessOwner({ slug: SLUG, ...OWNER });
+    HEADERS = await adminHeaders({ slug: SLUG });
   });
 
   test.afterAll(async () => {
     const id = mongosh(`print(db.tenants.findOne({ slug: '${SLUG}' })._id.toHexString())`);
-    for (const collection of ['branding', 'business_settings', 'locations', 'professionals', 'services', 'bookings']) {
+    for (const collection of ['branding', 'business_settings', 'locations', 'professionals', 'services', 'bookings', 'admin_users', 'admin_sessions']) {
       mongosh(`db.${collection}.deleteMany({ tenantId: ObjectId('${id}') })`);
     }
     mongosh(`db.tenants.deleteMany({ slug: '${SLUG}' })`);
@@ -73,14 +78,16 @@ test.describe('two businesses, end to end', () => {
 
   test('the admin of a business logs in under its own route and keeps its session apart', async ({ page }) => {
     await page.goto(`/n/${SLUG}/login`);
-    await page.getByLabel(/usuario/i).fill('admin');
-    await page.getByLabel(/contraseña/i).fill(ADMIN_KEY);
+    await page.locator('#username').fill(OWNER.email);
+    await page.getByLabel(/contraseña/i).fill(OWNER.password);
     await page.getByRole('button', { name: /Iniciar Sesión/ }).click();
     await page.waitForURL(`**/n/${SLUG}/admin`);
 
     const keys = await page.evaluate(() => Object.keys(sessionStorage));
-    expect(keys).toContain(`adminKey:${SLUG}`);
-    expect(keys).not.toContain('adminKey');
+    expect(keys).toContain(`isAdmin:${SLUG}`);
+    expect(keys).not.toContain('isAdmin');
+    // The session is an HttpOnly cookie: no credential reaches the browser storage (spec 41).
+    expect(keys.filter((key) => key.startsWith('adminKey'))).toEqual([]);
 
     // The default business has no session in this browser tab: its panel sends the visitor to its login.
     await page.goto('/admin');

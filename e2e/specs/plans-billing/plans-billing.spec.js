@@ -2,13 +2,16 @@
 // through a signed webhook, the limits of the plan apply, and canceling keeps the site alive until the period ends.
 import { createHmac } from 'node:crypto';
 import { test, expect } from '../../fixtures/test.js';
+import { adminHeaders } from '../../support/api.js';
 import { mongosh } from '../../support/mongo.js';
-import { ADMIN_KEY, BACKEND_ORIGIN, FAKE_EMAIL_DOMAIN } from '../../support/env.js';
+import { BACKEND_ORIGIN, FAKE_EMAIL_DOMAIN } from '../../support/env.js';
 
-const KEY = { Authorization: `Bearer ${ADMIN_KEY}` };
 const SECRET = 'e2e-payment-secret';
 const SLUG = 'plan-e2e';
 const PASSWORD = 'e2e-password-123';
+const EMAIL = `plan@${FAKE_EMAIL_DOMAIN}`;
+// The account session of the owner of the new business: it carries its `X-Tenant` too.
+let OWNER;
 
 const sign = (body) => createHmac('sha256', SECRET).update(body).digest('hex');
 
@@ -23,11 +26,12 @@ async function pay(request, event) {
 async function createBusiness(request) {
   const created = await request.post(`${BACKEND_ORIGIN}/api/signup`, {
     data: {
-      businessName: '[TEST] Plan E2E', adminName: 'Ana', email: `plan@${FAKE_EMAIL_DOMAIN}`,
+      businessName: '[TEST] Plan E2E', adminName: 'Ana', email: EMAIL,
       password: PASSWORD, slug: SLUG,
     },
   });
   expect(created.status()).toBe(201);
+  OWNER = await adminHeaders({ slug: SLUG, email: EMAIL, password: PASSWORD });
   return created.json();
 }
 
@@ -71,16 +75,14 @@ test.describe('plans and billing, end to end', () => {
 
   test('the owner sees the plans, contracts one and the signed webhook activates it', async ({ request }) => {
     await createBusiness(request);
-    // The account session of the new business (the signup set the cookie in this browser context).
-    const as = { 'X-Tenant': SLUG };
 
-    const before = JSON.parse(await (await request.get(`${BACKEND_ORIGIN}/api/admin/subscription`, { headers: { ...KEY, ...as } })).text());
+    const before = JSON.parse(await (await request.get(`${BACKEND_ORIGIN}/api/admin/subscription`, { headers: OWNER })).text());
     expect(before.plans.map((plan) => plan.id)).toEqual(['gratis', 'pro', 'negocio']);
     // A new business tries the plan Pro during its trial (spec 33).
     expect(before.subscription).toMatchObject({ planId: 'pro', status: 'trialing' });
 
     const checkout = await request.post(`${BACKEND_ORIGIN}/api/admin/subscription/checkout`, {
-      headers: { ...KEY, ...as }, data: { planId: 'pro' },
+      headers: OWNER, data: { planId: 'pro' },
     });
     expect(checkout.status()).toBe(200);
     const checkoutBody = JSON.parse(await checkout.text());
@@ -92,7 +94,7 @@ test.describe('plans and billing, end to end', () => {
     });
     expect(paid.status()).toBe(200);
 
-    const after = JSON.parse(await (await request.get(`${BACKEND_ORIGIN}/api/admin/subscription`, { headers: { ...KEY, ...as } })).text());
+    const after = JSON.parse(await (await request.get(`${BACKEND_ORIGIN}/api/admin/subscription`, { headers: OWNER })).text());
     expect(after.subscription.planId).toBe('pro');
     expect(after.subscription.status).toBe('active');
     expect(after.subscription.limits.professionals).toBe(12);
@@ -102,7 +104,7 @@ test.describe('plans and billing, end to end', () => {
       id: 'evt-e2e-1', type: 'payment.succeeded', tenantSlug: SLUG, planId: 'negocio',
       externalPaymentId: 'fake_pay_plan-e2e_pro', currentPeriodEnd: '2030-06-01T00:00:00.000Z',
     });
-    const again = JSON.parse(await (await request.get(`${BACKEND_ORIGIN}/api/admin/subscription`, { headers: { ...KEY, ...as } })).text());
+    const again = JSON.parse(await (await request.get(`${BACKEND_ORIGIN}/api/admin/subscription`, { headers: OWNER })).text());
     expect(again.subscription.planId).toBe('pro');
   });
 
@@ -111,25 +113,25 @@ test.describe('plans and billing, end to end', () => {
     // The plan "pro" allows 12 professionals.
     for (const name of Array.from({ length: 12 }, (_, i) => `Pro ${i + 1}`)) {
       const created = await request.post(`${BACKEND_ORIGIN}/api/admin/professionals`, {
-        headers: { ...KEY, ...as }, data: { name, specialty: 'Barber', experience: '3 años' },
+        headers: OWNER, data: { name, specialty: 'Barber', experience: '3 años' },
       });
       expect(created.status()).toBe(201);
     }
     const overLimit = await request.post(`${BACKEND_ORIGIN}/api/admin/professionals`, {
-      headers: { ...KEY, ...as }, data: { name: 'Pro 13', specialty: 'Barber', experience: '3 años' },
+      headers: OWNER, data: { name: 'Pro 13', specialty: 'Barber', experience: '3 años' },
     });
     expect(overLimit.status()).toBe(403);
     expect((await overLimit.text()).length).toBeGreaterThan(0);
 
     // Reading keeps working.
     expect((await request.get(`${BACKEND_ORIGIN}/api/catalog`, { headers: as })).status()).toBe(200);
-    expect((await request.get(`${BACKEND_ORIGIN}/api/admin/catalog`, { headers: { ...KEY, ...as } })).status()).toBe(200);
+    expect((await request.get(`${BACKEND_ORIGIN}/api/admin/catalog`, { headers: OWNER })).status()).toBe(200);
   });
 
   test('canceling keeps the site alive until the period ends', async ({ request }) => {
     const as = { 'X-Tenant': SLUG };
     const canceled = await request.post(`${BACKEND_ORIGIN}/api/admin/subscription/cancel`, {
-      headers: { ...KEY, ...as },
+      headers: OWNER,
     });
     const canceledBody = JSON.parse(await canceled.text());
     expect(canceled.status()).toBe(200);
@@ -140,7 +142,7 @@ test.describe('plans and billing, end to end', () => {
     expect((await request.get(`${BACKEND_ORIGIN}/api/catalog`, { headers: as })).status()).toBe(200);
 
     const resumed = await request.post(`${BACKEND_ORIGIN}/api/admin/subscription/resume`, {
-      headers: { ...KEY, ...as },
+      headers: OWNER,
     });
     expect(JSON.parse(await resumed.text()).subscription.cancelAtPeriodEnd).toBe(false);
   });
@@ -151,7 +153,7 @@ test.describe('plans and billing, end to end', () => {
       id: 'evt-e2e-2', type: 'payment.failed', tenantSlug: SLUG, planId: 'pro',
       externalPaymentId: 'fake_pay_plan-e2e_pro', currentPeriodEnd: '2030-06-01T00:00:00.000Z',
     });
-    const state = JSON.parse(await (await request.get(`${BACKEND_ORIGIN}/api/admin/subscription`, { headers: { ...KEY, ...as } })).text());
+    const state = JSON.parse(await (await request.get(`${BACKEND_ORIGIN}/api/admin/subscription`, { headers: OWNER })).text());
     expect(state.subscription.status).toBe('past_due');
     expect((await request.get(`${BACKEND_ORIGIN}/api/catalog`, { headers: as })).status()).toBe(200);
   });

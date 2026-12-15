@@ -1,6 +1,6 @@
 // ===== CANCELACIÓN POR ENLACE =====
 // The two public endpoints behind /cancelar/:token. The secret token in the URL is the only
-// credential: these calls never carry the admin key. The one-minute cutoff is judged by the
+// credential: these calls never carry an admin session. The one-minute cutoff is judged by the
 // backend (business timezone, server clock); nothing here decides whether a booking is cancellable.
 
 import { apiClient } from '../core/apiClient.js';

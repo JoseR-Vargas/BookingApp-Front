@@ -32,7 +32,7 @@ test.describe('the dashboard of the owner, end to end', () => {
   test('the root of the site is the site of the product, and the default business answers under /n/principal', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { name: 'Planes' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Empezar' }).first()).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Probar 21 días gratis', exact: true }).first()).toBeVisible();
     // /saas is gone: it sends to the root.
     await page.goto('/saas');
     await expect(page).toHaveURL(/\/$/);
@@ -87,7 +87,7 @@ test.describe('the dashboard of the owner, end to end', () => {
 
   test('the panel of a business has no section of businesses', async ({ page }) => {
     await page.goto(`/n/${SLUG}/login`);
-    await page.getByLabel(/usuario/i).fill(`ana@${FAKE_EMAIL_DOMAIN}`);
+    await page.locator('#username').fill(`ana@${FAKE_EMAIL_DOMAIN}`);
     await page.getByLabel(/contraseña/i).fill('e2e-password-123');
     await page.getByRole('button', { name: /Iniciar Sesión/ }).click();
     await page.waitForURL(`**/n/${SLUG}/admin`);

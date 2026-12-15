@@ -4,9 +4,9 @@
 import { test, expect } from '../../fixtures/test.js';
 import { createApi } from '../../support/api.js';
 import { nextWeekday } from '../../support/dates.js';
-import { ADMIN_KEY, BACKEND_ORIGIN, FAKE_EMAIL_DOMAIN } from '../../support/env.js';
+import { BACKEND_ORIGIN, FAKE_EMAIL_DOMAIN } from '../../support/env.js';
 
-const HEADERS = { Authorization: `Bearer ${ADMIN_KEY}` };
+let HEADERS; // the admin session of the e2e owner, opened in beforeAll
 
 let api;
 
@@ -14,6 +14,7 @@ test.describe.configure({ mode: 'serial' });
 test.describe('the live updates of the panel, end to end', () => {
   test.beforeAll(async () => {
     api = await createApi();
+    HEADERS = api.auth;
     await api.assertThrowawayDatabase();
   });
 
@@ -38,7 +39,7 @@ test.describe('the live updates of the panel, end to end', () => {
     expect(JSON.stringify(answer)).not.toContain('3001112223');
   });
 
-  test('the endpoint needs the admin key', async ({ request }) => {
+  test('the endpoint needs an admin session', async ({ request }) => {
     expect((await request.get(`${BACKEND_ORIGIN}/api/bookings/ids`)).status()).toBe(401);
   });
 });

@@ -1,5 +1,4 @@
 import { expect } from '@playwright/test';
-import { ADMIN_KEY } from '../../support/env.js';
 import { AdminConfigPage } from './AdminConfigPage.js';
 
 /** The admin "Reservas" list: filter a booking by client name, cancel it, watch live updates. */
@@ -10,13 +9,9 @@ export class AdminBookingsPage {
     this.bell = page.getByRole('button', { name: 'Nuevas reservas' });
   }
 
-  /** Logs in through the login form (user is free text, the password is the admin key) and opens "Reservas". */
+  /** Logs in through the login form as the e2e owner of the default business and opens "Reservas". */
   static async loginAndOpen(page) {
-    await page.goto('/login');
-    await page.locator('#username').fill('admin');
-    await page.locator('#password').fill(ADMIN_KEY);
-    await page.getByRole('button', { name: 'Iniciar Sesión' }).click();
-    await expect(page).toHaveURL(/\/admin$/);
+    await AdminConfigPage.login(page);
     const bookings = new AdminBookingsPage(page);
     await bookings.openBookings();
     return bookings;
