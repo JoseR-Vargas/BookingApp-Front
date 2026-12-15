@@ -10,6 +10,7 @@ vi.mock('../ui/toast.js', () => ({
 import { authService } from '../services/authService.js';
 import { toast } from '../ui/toast.js';
 import Login from './Login.jsx';
+import { TenantProvider } from '../tenancy/tenant-context.jsx';
 import { installMockHttp, restoreHttp } from '../test/mockHttp.js';
 
 // The fake backend opens a session only for this email + password.
@@ -99,6 +100,26 @@ describe('Login page markup', () => {
 
     expect(screen.getByRole('heading', { name: 'BookingApp' })).toBeInTheDocument();
     expect(screen.queryByText('admin page')).not.toBeInTheDocument();
+  });
+});
+
+describe('Login forgot-password link (spec 42)', () => {
+  it('links the default business to /recuperar', () => {
+    setup();
+
+    expect(screen.getByRole('link', { name: '¿Olvidaste tu contraseña?' })).toHaveAttribute('href', '/recuperar');
+  });
+
+  it('links a business to its own recover page', () => {
+    render(
+      <MemoryRouter initialEntries={['/n/sur/login']}>
+        <TenantProvider slug="sur"><Login /></TenantProvider>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('link', { name: '¿Olvidaste tu contraseña?' })).toHaveAttribute('href', '/n/sur/recuperar');
+    // The way back keeps pointing at the home of that business.
+    expect(screen.getByRole('link', { name: /Volver al inicio/ })).toHaveAttribute('href', '/n/sur');
   });
 });
 

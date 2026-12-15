@@ -15,8 +15,9 @@ const UNAVAILABLE = {
 };
 
 // A business that does not answer (suspended, trial over, plan not paid) hides its public pages, but
-// not its login or its panel: without them its owner could not get in to pay (spec 32).
-const OWNER_PAGES = /^\/n\/[^/]+\/(admin|login|asistente)(\/|$)/;
+// not its login or its panel: without them its owner could not get in to pay (spec 32). Recovering
+// the password belongs to the login too (spec 42).
+const OWNER_PAGES = /^\/n\/[^/]+\/(admin|login|asistente|recuperar|restablecer)(\/|$)/;
 
 export default function TenantLayout() {
   const { slug: raw } = useParams();

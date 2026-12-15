@@ -39,3 +39,26 @@ describe('clientSchema (booking client step)', () => {
     },
   );
 });
+
+// SPEC 42: the backend answers 400 past these caps, so the form never lets a customer get there.
+describe('clientSchema caps (spec 42)', () => {
+  const email = (length) => `${'a'.repeat(length - '@example.com'.length)}@example.com`;
+
+  it.each([
+    ['name', 'a'.repeat(80)],
+    ['email', email(254)],
+    ['phone', '1'.repeat(30)],
+    ['notes', 'n'.repeat(500)],
+  ])('accepts a %s right at its cap', (field, value) => {
+    expect(validate(clientSchema, { ...VALID, [field]: value })).toBeNull();
+  });
+
+  it.each([
+    ['name', 'a'.repeat(81), 'El nombre puede tener hasta 80 caracteres.'],
+    ['email', email(255), 'El email puede tener hasta 254 caracteres.'],
+    ['phone', '1'.repeat(31), 'El teléfono puede tener hasta 30 caracteres.'],
+    ['notes', 'n'.repeat(501), 'Las notas pueden tener hasta 500 caracteres.'],
+  ])('rejects a %s one character over its cap', (field, value, message) => {
+    expect(validate(clientSchema, { ...VALID, [field]: value })).toBe(message);
+  });
+});

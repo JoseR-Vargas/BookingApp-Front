@@ -24,6 +24,7 @@ import * as adminService from '../services/adminService.js';
 import * as cancellationService from '../services/cancellationService.js';
 import { authService } from '../services/authService.js';
 import * as catalogService from '../services/catalogService.js';
+import { requestPasswordReset, resetPassword } from '../services/passwordResetService.js';
 import { connectBookingSocket } from '../services/realtimeService.js';
 import { installMockHttp, restoreHttp } from '../test/mockHttp.js';
 
@@ -171,6 +172,8 @@ const BACKEND_ROUTES = [
   ['GET', '/api/catalog'],
   ['POST', '/api/admin/session'],
   ['DELETE', '/api/admin/session'],
+  ['POST', '/api/admin/password/forgot'],
+  ['POST', '/api/admin/password/reset'],
   ['GET', '/api/admin/catalog'],
   ['POST', '/api/admin/professionals'],
   ['PATCH', '/api/admin/professionals/:id'],
@@ -327,6 +330,39 @@ describe('catalog and admin config endpoints exist in the backend contract', () 
       expect(adminHeaders, `${method} ${url}`).toEqual([]);
     }
     expect(calls).toHaveLength(10);
+  });
+});
+
+describe('password recovery endpoints exist in the backend contract (spec 42)', () => {
+  let calls;
+
+  beforeEach(() => {
+    calls = [];
+    installMockHttp(async (url, options) => {
+      calls.push({
+        method: options.method,
+        url: String(url).replace(APP_CONFIG.BACKEND_URL, ''),
+        body: JSON.parse(options.body),
+        auth: options.headers.Authorization,
+      });
+      return { ok: true, status: 202, json: async () => ({ message: 'ok' }) };
+    });
+  });
+
+  afterEach(() => restoreHttp());
+
+  it('forgot sends { email } and reset sends { token, password }, without credentials', async () => {
+    await requestPasswordReset('ana@sur.com');
+    await resetPassword('tok_en-123', 'una-clave-larga');
+
+    expect(calls.map(({ method, url, body }) => ({ method, url, body }))).toEqual([
+      { method: 'POST', url: '/api/admin/password/forgot', body: { email: 'ana@sur.com' } },
+      { method: 'POST', url: '/api/admin/password/reset', body: { token: 'tok_en-123', password: 'una-clave-larga' } },
+    ]);
+    for (const { method, url, auth } of calls) {
+      expect(matchesRoute(method, url), `${method} ${url}`).toBe(true);
+      expect(auth).toBeUndefined();
+    }
   });
 });
 

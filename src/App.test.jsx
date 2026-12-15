@@ -9,6 +9,8 @@ vi.mock('./pages/owner/OwnerLogin.jsx', () => ({ default: () => <p>owner login</
 vi.mock('./pages/Login.jsx', () => ({ default: () => <p>login page</p> }));
 vi.mock('./pages/Admin.jsx', () => ({ default: () => <p>admin page</p> }));
 vi.mock('./pages/CancelBooking.jsx', () => ({ default: () => <p>cancel page</p> }));
+vi.mock('./pages/ForgotPassword.jsx', () => ({ default: () => <p>forgot page</p> }));
+vi.mock('./pages/ResetPassword.jsx', () => ({ default: () => <p>reset page</p> }));
 
 import App from './App.jsx';
 
@@ -41,6 +43,14 @@ describe('App routing', () => {
   it('keeps /login and / public', () => {
     renderAt('/login');
     expect(screen.getByText('login page')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['/recuperar', 'forgot page'],
+    ['/restablecer?token=abc', 'reset page'],
+  ])('serves %s of the default business without any session (spec 42)', (path, expected) => {
+    renderAt(path);
+    expect(screen.getByText(expected)).toBeInTheDocument();
   });
 
   it('serves the cancel page at /cancelar/:token without any session', () => {
@@ -106,6 +116,17 @@ describe('App routing per business (spec 19)', () => {
     renderBusiness('/n/sur');
 
     expect(await screen.findByText('home page')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['/n/sur/recuperar', 'forgot page'],
+    ['/n/sur/restablecer?token=abc', 'reset page'],
+  ])('serves %s under the business (spec 42)', async (path, expected) => {
+    const { installMockHttp } = await import('./test/mockHttp.js');
+    installMockHttp(async () => ({ ok: true, status: 200, json: async () => ({}) }));
+    renderBusiness(path);
+
+    expect(await screen.findByText(expected)).toBeInTheDocument();
   });
 
   it('keeps the admin session of each business apart', async () => {
