@@ -18,8 +18,8 @@ The spec file is the source of truth (Scope, Data model, Implementation plan, Ac
 
 | ID | Specs | Route | Status | Evidence |
 |---|---|---|---|---|
-| T1 | S1–S4 | delegated (back worker) | pending | |
-| T2 | S5 | delegated (front worker, parallel: disjoint repo) | pending | |
+| T1 | S1–S4 | delegated (back worker) | done | back 1b1ff51; unit 2666, int 306, build ok |
+| T2 | S5 | delegated (front worker) + inline fix | done | front 6aedb8b (owner commit) + 0a1933e (escaped-length caps, iCloud copies removed); 1576 passed, 8 load timeouts green alone |
 | T3 | S6 | inline or delegated after T1+T2 | pending | |
 | T4 | S7 | inline | pending | |
 
@@ -28,3 +28,5 @@ Route evidence: writer trigger (a) parallelism — back and front are independen
 ## Log
 
 - L1 (2026-12-15, owner, verbatim): "Sí, de corrido y con commits (Recommended)" — answer to "La spec 42 está Aprobada. ¿Arranco /spec-impl 42 ahora?"
+- L2 (2026-12-15): both workers hit the account rate limit; repos moved out of iCloud to ~/Projects/Apps-en-desarrollo (owner decision) and workers resumed there.
+- L3 (2026-12-15): implementation decisions recorded in the spec: ids `[A-Za-z0-9_-]{1,100}` (catalog ids are slugs), default-business link `/restablecer`, `trusted()` around code-written operators under `sanitizeFilter`, front caps measured on the escaped text.

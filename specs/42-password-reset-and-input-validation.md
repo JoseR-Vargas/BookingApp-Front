@@ -37,6 +37,7 @@ Decisiones cerradas con el dueño (2026-12-15):
 - **Pedir el enlace: `POST /api/admin/password/forgot`** (`X-Tenant` del negocio, body `{ email }`).
   - Responde **siempre 202** con `{ message: 'Si el email tiene una cuenta, te enviamos un enlace para cambiar la contraseña.' }`, exista o no la cuenta y esté activa o no.
   - El mail se envía sin esperarlo dentro de la respuesta, para que el tiempo de respuesta no revele si la cuenta existe.
+  - Para el negocio por defecto el enlace es `<url>/restablecer?token=…` (lo arma el helper existente de URL pública); para los demás, `/n/<slug>/restablecer?token=…`. El front tiene las dos rutas.
   - Si la cuenta existe y está activa, se crea un token de 32 bytes aleatorios. Se guarda **solo su hash SHA-256**, vence a los **30 minutos** y es de un solo uso. Pedir un enlace nuevo invalida los anteriores de esa cuenta.
   - Límite: **3 pedidos por email normalizado (trim + minúsculas) por hora**, con el contador de MongoDB de la SPEC 41 (scope `password-forgot`). Al pasarse responde 429 con `Retry-After` y el mensaje `Demasiados intentos. Probá de nuevo en unos minutos.`
 - **Mail del enlace:** asunto `Cambiá tu contraseña de BookingApp`, con el nombre del negocio, el enlace `<url pública del negocio>/n/<slug>/restablecer?token=<token>`, el aviso "El enlace vence en 30 minutos y sirve una sola vez" y "Si no lo pediste, ignorá este mail". Lo envía el servicio de mail existente y el HTML va escapado.
@@ -60,10 +61,10 @@ Decisiones cerradas con el dueño (2026-12-15):
     - **disponibilidad:** `GET /api/availability` y `GET /api/public-availability` (query);
     - **login y signup:** `POST /api/admin/session`, `POST /api/owner/session`, `POST /api/signup`, el reenvío de verificación y `GET /api/signup/verify` (query);
     - **recuperación:** los dos endpoints nuevos de contraseña.
-  - Topes de la reserva pública: nombre 1–80, email válido hasta 254, teléfono hasta 30, **notas hasta 500**, fecha `YYYY-MM-DD`, hora `HH:MM`, ids con formato de ObjectId. Los demás campos de texto tienen un tope explícito en su esquema.
-- **Defensa extra en Mongoose:** `mongoose.set('sanitizeFilter', true)` al arrancar, para que un filtro con operadores que venga de un dato del usuario se trate como texto.
+  - Topes de la reserva pública: nombre 1–80, email válido hasta 254, teléfono hasta 30, **notas hasta 500**, fecha `YYYY-MM-DD`, hora `HH:MM`, ids con el formato `[A-Za-z0-9_-]{1,100}` (los ids del catálogo son slugs como `corte-clasico`, no ObjectId; decisión de implementación del 2026-12-15). Los demás campos de texto tienen un tope explícito en su esquema.
+- **Defensa extra en Mongoose:** `mongoose.set('sanitizeFilter', true)` al arrancar, para que un filtro con operadores que venga de un dato del usuario se trate como texto. En Mongoose 7 eso reescribe también los operadores que escribe el propio código, así que esos van envueltos en `trusted()` y los tests de integración corren con `sanitizeFilter` activo.
 - **El 500 de reservas** (`bookings.controller.ts:59-62`) responde `Error interno. Probá de nuevo en unos minutos.` y registra el detalle en el log, igual que el filtro global.
-- **El formulario de reserva del front** aplica los mismos topes (`maxLength` y su esquema zod), así un cliente no llega al 400 por escribir de más.
+- **El formulario de reserva del front** aplica los mismos topes (`maxLength` y su esquema zod), así un cliente no llega al 400 por escribir de más. Como el front escapa el HTML antes de enviar (`&` → `&amp;`), el esquema mide el largo del texto **ya escapado**.
 
 **Fuera de alcance:**
 
@@ -114,7 +115,7 @@ BOOKING_LIMITS = { name: 80, email: 254, phone: 30, notes: 500 }
 ## Acceptance criteria
 
 - [ ] `POST /api/admin/password/forgot` responde 202 con el mismo body para un email con cuenta, sin cuenta y con cuenta inactiva.
-- [ ] Con una cuenta activa se envía un mail con el enlace `/n/<slug>/restablecer?token=…`; sin cuenta no se envía nada.
+- [ ] Con una cuenta activa se envía un mail con el enlace `/n/<slug>/restablecer?token=…` (o `/restablecer?token=…` en el negocio por defecto); sin cuenta no se envía nada.
 - [ ] En `admin_password_resets` se guarda el hash SHA-256 del token, nunca el token.
 - [ ] Un token sirve una sola vez; un pedido nuevo invalida el anterior; a los 30 minutos ya no sirve.
 - [ ] Un token de otro negocio responde 400 con `El enlace no es válido o ya venció. Pedí uno nuevo.`
