@@ -20,8 +20,8 @@ The spec file is the source of truth (Scope, Data model, Implementation plan, Ac
 |---|---|---|---|---|
 | T1 | S1–S4 | delegated (back worker) | done | back 1b1ff51; unit 2666, int 306, build ok |
 | T2 | S5 | delegated (front worker) + inline fix | done | front 6aedb8b (owner commit) + 0a1933e (escaped-length caps, iCloud copies removed); 1576 passed, 8 load timeouts green alone |
-| T3 | S6 | inline or delegated after T1+T2 | pending | |
-| T4 | S7 | inline | pending | |
+| T3 | S6 | inline | done | front 0155de3; password-reset e2e 4/4 |
+| T4 | S7 | inline | done | full e2e 94 passed, 1 known failure (admin-accounts:72, Select layout), 3 serial not run; back unit 2666-2667 (load flakes pass alone), int 306+, builds ok |
 
 Route evidence: writer trigger (a) parallelism — back and front are independent units in disjoint repositories, each long; the contract between them is fixed by the spec (paths, bodies, messages).
 
@@ -30,3 +30,4 @@ Route evidence: writer trigger (a) parallelism — back and front are independen
 - L1 (2026-12-15, owner, verbatim): "Sí, de corrido y con commits (Recommended)" — answer to "La spec 42 está Aprobada. ¿Arranco /spec-impl 42 ahora?"
 - L2 (2026-12-15): both workers hit the account rate limit; repos moved out of iCloud to ~/Projects/Apps-en-desarrollo (owner decision) and workers resumed there.
 - L3 (2026-12-15): implementation decisions recorded in the spec: ids `[A-Za-z0-9_-]{1,100}` (catalog ids are slugs), default-business link `/restablecer`, `trusted()` around code-written operators under `sanitizeFilter`, front caps measured on the escaped text.
+- L4 (2026-12-16): independent verifier: S1–S5 met, no blockers (10 concurrent claims → exactly 1 wins; other-business token not found; sanitizeFilter audit found no missed operator). Follow-ups applied: front email requires a dot like the backend (d65d33f); probes added as regression tests (back 85a3b35). Open follow-ups: forgot timing awaits 2 DB writes for existing accounts; two concurrent forgot requests can leave two live links; 39 tracked iCloud copies in back are removed by branch chore/remove-icloud-duplicates (b50dd08).
