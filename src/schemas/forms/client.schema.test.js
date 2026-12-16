@@ -32,7 +32,9 @@ describe('clientSchema (booking client step)', () => {
     },
   );
 
-  it.each(['a@b', 'ana+tag@example.co.uk', "o'brien@example.com", '  ana@example.com  '])(
+  // `a@b` (a domain with no dot) is accepted by the native input but refused by the backend since
+  // spec 42, so the form refuses it too (see the backend-rule block below).
+  it.each(['ana+tag@example.co.uk', "o'brien@example.com", '  ana@example.com  '])(
     'accepts %j like the native email input does',
     (email) => {
       expect(validate(clientSchema, { ...VALID, email })).toBeNull();
@@ -79,5 +81,17 @@ describe('clientSchema caps measure the escaped text the backend receives (spec 
   it('rejects a name with quotes that goes over 80 once escaped', () => {
     const name = `${'a'.repeat(75)}"`; // 76 typed, 81 escaped (" -> &quot;)
     expect(validate(clientSchema, { ...VALID, name })).toBe('El nombre puede tener hasta 80 caracteres.');
+  });
+});
+
+// The backend requires a dot in the domain (spec 42): the form must refuse what the backend refuses,
+// or a customer with a typo gets the generic 400 instead of the form message.
+describe('clientSchema email matches the backend rule (spec 42)', () => {
+  it('rejects an email whose domain has no dot', () => {
+    expect(validate(clientSchema, { ...VALID, email: 'juan@gmail' })).toBe(CLIENT_FORM_MESSAGE);
+  });
+
+  it('still accepts a normal address', () => {
+    expect(validate(clientSchema, { ...VALID, email: 'juan@gmail.com' })).toBeNull();
   });
 });

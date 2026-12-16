@@ -18,6 +18,9 @@ export const CLIENT_LIMITS = Object.freeze({ name: 80, email: 254, phone: 30, no
 // checked on the escaped text, or a note that fits as typed could still get a 400.
 const fitsEscaped = (limit) => (value) => sanitizeInput(value).length <= limit;
 
+// The email rule of the backend (BookingApp_Back src/shared/infrastructure/http/input-schemas.ts).
+const BACKEND_EMAIL = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
+
 export const clientSchema = z.object({
   name: z.string().min(1, CLIENT_FORM_MESSAGE)
     .refine(fitsEscaped(CLIENT_LIMITS.name), `El nombre puede tener hasta ${CLIENT_LIMITS.name} caracteres.`),
@@ -25,7 +28,9 @@ export const clientSchema = z.object({
   // Browsers strip surrounding whitespace from an email input before validating it.
   email: z.string().trim().min(1, CLIENT_FORM_MESSAGE)
     .refine(fitsEscaped(CLIENT_LIMITS.email), `El email puede tener hasta ${CLIENT_LIMITS.email} caracteres.`)
-    .regex(z.regexes.html5Email, CLIENT_FORM_MESSAGE),
+    .regex(z.regexes.html5Email, CLIENT_FORM_MESSAGE)
+    // The backend also requires a dot in the domain (spec 42); `juan@gmail` must stop here.
+    .regex(BACKEND_EMAIL, CLIENT_FORM_MESSAGE),
   phone: z.string().min(1, CLIENT_FORM_MESSAGE)
     .refine(fitsEscaped(CLIENT_LIMITS.phone), `El teléfono puede tener hasta ${CLIENT_LIMITS.phone} caracteres.`),
   notes: z.string()
