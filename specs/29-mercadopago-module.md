@@ -1,6 +1,6 @@
 # SPEC 29 — Módulo de pagos con Mercado Pago (suscripción mensual, Uruguay)
 
-> **Status:** Approved
+> **Status:** Implementado (2026-11-28); falta la suscripción de prueba real en el sandbox de Mercado Pago (`docs/mercadopago-setup.md` del backend, sección 5)
 > **Depends on:** SPEC 23, SPEC 27
 > **Date:** 2026-11-28
 > **Objective:** Cobrar los planes `pro` y `negocio` con una suscripción mensual recurrente de Mercado Pago (Uruguay, UYU), en un módulo de backend independiente y reutilizable, con arquitectura hexagonal y principios SOLID.
