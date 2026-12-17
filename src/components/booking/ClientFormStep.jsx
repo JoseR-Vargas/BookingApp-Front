@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { FIELD_LABEL, INPUT_LG, INVALID_FEEDBACK, TEXTAREA } from './fieldStyles.js';
 import StepHeading from './StepHeading.jsx';
+import { CLIENT_LIMITS } from '../../schemas/forms/client.schema.js';
 
 // On phones the checkbox grows to 24px (WCAG 2.5.8 minimum) and is centered in a 44px-high row; the whole
 // row (checkbox included) is covered by the label, so it is one big tap area.
@@ -37,6 +38,7 @@ export default function ClientFormStep({ formRef, validated }) {
               name="name"
               className={`peer ${INPUT_LG}`}
               required
+              maxLength={CLIENT_LIMITS.name}
               placeholder="Tu nombre completo"
               aria-label="Nombre completo"
             />
@@ -64,6 +66,7 @@ export default function ClientFormStep({ formRef, validated }) {
               name="email"
               className={`peer ${INPUT_LG}`}
               required
+              maxLength={CLIENT_LIMITS.email}
               placeholder="tu@email.com"
               aria-label="Dirección de email"
             />
@@ -78,6 +81,7 @@ export default function ClientFormStep({ formRef, validated }) {
               name="phone"
               className={`peer ${INPUT_LG}`}
               required
+              maxLength={CLIENT_LIMITS.phone}
               placeholder="+598 98 114 696"
               aria-label="Número de teléfono"
             />
@@ -90,6 +94,7 @@ export default function ClientFormStep({ formRef, validated }) {
               id={fieldId('notes')}
               name="notes"
               rows={3}
+              maxLength={CLIENT_LIMITS.notes}
               className={TEXTAREA}
               placeholder="Cualquier comentario especial..."
               aria-label="Notas adicionales"

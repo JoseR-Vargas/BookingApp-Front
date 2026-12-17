@@ -13,6 +13,8 @@ import OwnerLogin from './pages/owner/OwnerLogin.jsx';
 import VerifyEmail from './pages/VerifyEmail.jsx';
 import Signup from './pages/Signup.jsx';
 import Setup from './pages/Setup.jsx';
+import ForgotPassword from './pages/ForgotPassword.jsx';
+import ResetPassword from './pages/ResetPassword.jsx';
 import TenantLayout from './tenancy/TenantLayout.jsx';
 
 // The panel (charts + socket client) is only needed by the admin: keep it out of the public bundle.
@@ -31,6 +33,9 @@ export default function App() {
       <Route path="/privacidad" element={<Privacy />} />
       <Route path="/disponibilidad" element={<Availability />} />
       <Route path="/login" element={<Login />} />
+      {/* Recovering the password of a business account (spec 42). */}
+      <Route path="/recuperar" element={<ForgotPassword />} />
+      <Route path="/restablecer" element={<ResetPassword />} />
       <Route path="/empezar" element={<Signup />} />
       {/* The link of the email that confirms the owner (spec 34). */}
       <Route path="/verificar" element={<VerifyEmail />} />
@@ -63,6 +68,8 @@ export default function App() {
         <Route index element={<Home />} />
         <Route path="disponibilidad" element={<Availability />} />
         <Route path="login" element={<Login />} />
+        <Route path="recuperar" element={<ForgotPassword />} />
+        <Route path="restablecer" element={<ResetPassword />} />
         <Route path="asistente" element={<RequireAuth><Setup /></RequireAuth>} />
         <Route path="cancelar/:token" element={<CancelBooking />} />
         <Route

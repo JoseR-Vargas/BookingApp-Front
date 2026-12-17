@@ -89,6 +89,15 @@ export default function Login() {
                   autoComplete="current-password"
                 />
 
+                <div className="-mt-4 mb-6 text-right text-sm">
+                  <Link
+                    to={tenantLink('/recuperar')}
+                    className="text-text-secondary no-underline transition-colors duration-150 ease-[ease] hover:text-accent touch:inline-flex touch:min-h-11 touch:items-center"
+                  >
+                    ¿Olvidaste tu contraseña?
+                  </Link>
+                </div>
+
                 <Button
                   type="submit"
                   size="sm"
