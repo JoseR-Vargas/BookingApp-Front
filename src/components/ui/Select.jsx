@@ -81,7 +81,10 @@ export default function Select({
     // Always open downwards: Preline otherwise flips the list upwards when it thinks there is no room
     // below (inside the scrolling dialog), which hid the field the user is filling in.
     dropdownVerticalFixedPlacement: 'bottom',
+    // At the level of the window Floating UI places the list, and it only flips it upwards (when
+    // there is no room below, e.g. the last rows of a table) with `dropdownAutoPlacement`.
     ...(dropdownScope ? { dropdownScope } : {}),
+    ...(dropdownScope === 'window' ? { dropdownAutoPlacement: true } : {}),
     optionTag: OPTION_TAG,
     optionClasses: OPTION,
     optionTemplate: OPTION_TEMPLATE,
