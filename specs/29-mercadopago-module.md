@@ -1,6 +1,6 @@
 # SPEC 29 — Módulo de pagos con Mercado Pago (suscripción mensual, Uruguay)
 
-> **Status:** Approved
+> **Status:** Implementado (2026-11-28); la suscripción de prueba real en el sandbox de Mercado Pago funciona (verificada por el dueño, 2026-12-17)
 > **Depends on:** SPEC 23, SPEC 27
 > **Date:** 2026-11-28
 > **Objective:** Cobrar los planes `pro` y `negocio` con una suscripción mensual recurrente de Mercado Pago (Uruguay, UYU), en un módulo de backend independiente y reutilizable, con arquitectura hexagonal y principios SOLID.
@@ -109,3 +109,4 @@ El dashboard del dueño (spec 27), el checklist de primeros pasos (spec 28), otr
 - Se agregó `GET /api/plans` (público, sin negocio) para que la landing muestre el precio real en UYU; antes mostraba un precio fijo en USD.
 - Con la pasarela `fake` en producción el backend arranca, avisa en el log y usa un secreto aleatorio (nunca el secreto público de desarrollo).
 - **No verificado:** el pago de punta a punta contra el sandbox real de Mercado Pago (requiere credenciales y usuarios de prueba del dueño). Los campos de la API se tomaron de la documentación oficial; el contrato y el adaptador se probaron contra una API simulada. Seguir `docs/mercadopago-setup.md`, sección 5.
+- **Verificado (2026-12-17):** el dueño hizo la suscripción de prueba real en el sandbox de Mercado Pago y funciona de punta a punta.

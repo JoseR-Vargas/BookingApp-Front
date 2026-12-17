@@ -1,6 +1,6 @@
 # SPEC 28 — Los cuatro primeros pasos: volver siempre al checklist
 
-> **Status:** Approved
+> **Status:** Implementado (2026-11-28)
 > **Depends on:** SPEC 21
 > **Date:** 2026-11-28
 > **Objective:** Mientras el negocio recién creado no complete los cuatro pasos (Tu servicio, Tu equipo, Tus horarios, Tu página pública), cada vez que guarde uno de ellos el panel lo lleva arriba, al checklist, para que vea su progreso y continúe con el siguiente.
