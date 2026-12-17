@@ -20,10 +20,10 @@ The spec file is the source of truth: `specs/41-security-hardening-payments-and-
 | ID | Specs | Route | Status | Evidence |
 |---|---|---|---|---|
 | T1 | S1 | delegated (back worker) | done | back 1f60b7b; verifier pass |
-| T2 | S2 | — | blocked: owner authorized the Vercel CLI (2026-12-14) but it is not installed nor logged in; needs `npx vercel login` by the owner | |
+| T2 | S2 | inline | done | preview probe 2026-12-17 (see L7); back e76fb23 `clientIp(request)` in owner, signup and public limits; unit 2677/2677, int 308/308 |
 | T3 | S3 | delegated (back worker) | done | back 1f60b7b; int 297/297; verifier pass with follow-ups |
 | T4 | S4 (per-email part) | delegated + inline fix | done | back 1f60b7b + ae9d4e1 (verifier blocker: concurrent bypass; reserve+refund; probe RED 16>5 → GREEN 8/8) |
-| T4b | S4 (per-IP part) | — | blocked on T2 | |
+| T4b | S4 (per-IP part) | inline | done | back ef78096: 20/IP/15 min before the email limit, RED 5 failing → GREEN 18/18; `ADMIN_LOGIN_IP_LIMIT_MAX` for the e2e (front e2e/support/env.js); full e2e 98/98 |
 | T5 | S5 | delegated (back worker) | done | back 1f60b7b; unit 2559/2559; verifier pass |
 | T6 | S6 | delegated (front worker) | done | front bfd2b2d (committed by the owner on the spec-40 branch, merged in #51); vitest 1386 passed |
 | T7 | S7 | delegated (e2e worker) + inline | done | full run 2026-12-17 vs front e0de7c6 + back 26cf067: 98/98 passed; earlier: last full run vs 1f60b7b: 85 passed, 3 failed (1 layout caused by the extra owner row, 2 'Empezar' link fixed inline), 6 not run; full run vs ae9d4e1 could not start (host load ~150-300, webServer timeout) |
@@ -39,3 +39,5 @@ Route evidence: writer trigger (a) parallelism — back (T1, T3-T5) and front (T
 - L4 (2026-12-14): independent verifier on back 1f60b7b: S1 pass, S3 pass (follow-ups: resend-verification 500 instead of 503 on Mongo down; flaky tests under load), S4 FAIL (check-then-act race), S5 pass. Fixed in ae9d4e1 (RefundableRateLimiter: reserve with tryConsume, refund on non-failure); recheck = concurrency probe RED on the old controller (16 > 5) and GREEN with the fix.
 - L5 (2026-12-14, owner): "te autorizo la cli de vercel" — the CLI is not installed or logged in on this machine; login is OAuth in a browser.
 - L6 (2026-12-15): open items: T2/T4b (client IP), full e2e rerun on an idle machine, admin-accounts:72 layout (Preline Select does not flip upward at 720px with 4 users; product follow-up), owner removes ADMIN_API_KEY from Vercel.
+- L7 (2026-12-17): owner ran `npx vercel login`. Temporary header probe deployed as previews of booking-app-back and booking-app-front (front rewrite `/api` → back preview, like production). Straight and through the rewrite, X-Forwarded-For, X-Real-IP and X-Vercel-Forwarded-For carried only the visitor's address (179.26.77.0); spoofed X-Forwarded-For 1.2.3.4 and X-Real-IP 5.6.7.8 were overwritten. With `trust proxy = 1`, `request.ip` is the visitor. `vercel curl` added an automation protection-bypass secret to both projects: revoked (0 left). Probe source deleted; removing the 3 probe deployments awaits the owner's approval.
+- L8 (2026-12-17): first full e2e with the per-IP limit: 15 failed with `Admin login ... failed -> 429` (the suite logs in from one IP). Fixed with `ADMIN_LOGIN_IP_LIMIT_MAX`, same pattern as `OWNER_LOGIN_LIMIT_MAX`; rerun 98/98.
