@@ -1,6 +1,6 @@
 # SPEC 37 — La app del negocio se instala en el celular y muestra las reservas nuevas
 
-> **Status:** Aprobado. Construido (pasos 1 a 6); falta la prueba en celulares reales (paso 7)
+> **Status:** Implementado (2026-12-17); probado en celulares reales por el dueño
 > **Depends on:** SPEC 18, SPEC 21
 > **Date:** 2026-12-07
 > **Objective:** Que el dueño y el personal de un negocio instalen su panel como una app en Android y en iPhone, con el logo del negocio, y que el ícono y la campanita muestren cuántas reservas nuevas hay sin ver.
@@ -134,7 +134,7 @@ Cada una, si se hace, va en su propia spec.
 6. Sin conexión: la app muestra "Sin conexión", no una página de error del navegador.
 7. Cerrar sesión y comprobar que el celular no guarda ninguna reserva ni dato de cliente.
 
-**Cuando el paso 7 esté hecho:** cambiar el estado de la cabecera a `Implementado`.
+**Paso 7 hecho (2026-12-17):** el dueño probó la instalación en celulares reales y funciona.
 
 **Ideas anotadas para otras specs, sin hacer:** notificaciones push con la app cerrada (cada persona activa su botón, los avisos van solo al negocio de esa persona); el sistema de avisos del dueño del sistema; íconos de 512 px de BookingApp con la resolución original, si existe el logo grande.
 
