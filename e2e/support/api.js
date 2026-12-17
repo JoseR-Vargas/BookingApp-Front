@@ -28,8 +28,13 @@ export async function adminHeaders({ slug, email, password } = {}) {
   }
 }
 
+// Playwright's APIResponse exposes no request(): the error names the URL, the status and the body the
+// backend answered, which is what tells a failing call apart.
 async function json(response) {
-  if (!response.ok()) throw new Error(`${response.request().method()} ${response.url()} -> ${response.status()}`);
+  if (!response.ok()) {
+    const body = (await response.text().catch(() => '')).slice(0, 300);
+    throw new Error(`${response.url()} -> ${response.status()}${body ? `: ${body}` : ''}`);
+  }
   return response.json();
 }
 
