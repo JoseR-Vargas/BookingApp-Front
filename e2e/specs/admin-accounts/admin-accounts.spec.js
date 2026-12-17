@@ -95,13 +95,18 @@ test.describe('admin accounts and roles, end to end', () => {
       return users.find((user) => user.email === VIEWER.email)?.role;
     }).toBe('staff');
 
-    // Back to viewer: the next tests count on it.
+    // The read-only role is only shown to an account that already has it: once changed, the select no
+    // longer offers it.
     await row.getByRole('button', { name: `Rol de ${VIEWER.email}` }).click();
-    await page.getByRole('option', { name: 'Solo lectura' }).click();
-    await expect.poll(async () => {
-      const users = await (await api.ctx.get('/api/admin/users', { headers: SESSION })).json();
-      return users.find((user) => user.email === VIEWER.email)?.role;
-    }).toBe('viewer');
+    await expect(page.getByRole('option', { name: 'Dueño' }).last()).toBeVisible();
+    await expect(page.getByRole('option', { name: 'Solo lectura', exact: true }).filter({ visible: true })).toHaveCount(0);
+    await page.keyboard.press('Escape');
+
+    // Back to viewer through the API (the panel cannot give that role): the next tests count on it.
+    const users = await (await api.ctx.get('/api/admin/users', { headers: SESSION })).json();
+    const viewerId = users.find((user) => user.email === VIEWER.email).id;
+    const restored = await api.ctx.patch(`/api/admin/users/${viewerId}/role`, { headers: SESSION, data: { role: 'viewer' } });
+    expect(restored.ok()).toBe(true);
   });
 
   test('staff does not see the configuration and the backend refuses it', async ({ page }) => {

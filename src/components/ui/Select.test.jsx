@@ -212,3 +212,27 @@ describe('Select for something other than hours (a role, a plan)', () => {
     expect(JSON.parse(screen.getByLabelText('Rol').getAttribute('data-hs-select'))).not.toHaveProperty('dropdownScope');
   });
 });
+
+// A list opened at the level of the window (a table) is placed by Floating UI, which only flips it
+// upwards with `dropdownAutoPlacement`. Without it the role list of the last users of the table
+// opened below the window (e2e admin-accounts: 1 px past a 720 px viewport).
+describe('Select placement', () => {
+  const configOf = (props) => {
+    render(<Select ariaLabel="Rol" placeholder="Elegí" options={SLOTS} value="" onChange={() => {}} {...props} />);
+    return JSON.parse(select2().getAttribute('data-hs-select'));
+  };
+  const select2 = () => screen.getByLabelText('Rol');
+
+  it('lets a list opened at the level of the window flip upwards when there is no room below', () => {
+    const config = configOf({ dropdownScope: 'window' });
+    expect(config.dropdownScope).toBe('window');
+    expect(config.dropdownAutoPlacement).toBe(true);
+  });
+
+  it('keeps the list of a field always below it, as the booking form needs', () => {
+    const config = configOf({});
+    expect(config.dropdownVerticalFixedPlacement).toBe('bottom');
+    expect(config.dropdownAutoPlacement).toBeUndefined();
+  });
+});
+
