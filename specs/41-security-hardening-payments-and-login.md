@@ -1,6 +1,6 @@
 # SPEC 41 — Nadie activa un plan sin pagar, el login de admin resiste ataques y la clave compartida desaparece
 
-> **Status:** Implementado (2026-12-15), salvo el límite por IP (S2 y la parte por IP de S4), que espera `npx vercel login`; falta una corrida completa de la e2e (ver `odd/tasks/security-hardening-41.md`)
+> **Status:** Implementado (2026-12-15), salvo el límite por IP (S2 y la parte por IP de S4), que espera `npx vercel login`; e2e completo en verde (98/98, 2026-12-17, front e0de7c6 + back 26cf067)
 > **Depends on:** SPEC 20, SPEC 22, SPEC 23, SPEC 29
 > **Date:** 2026-12-14
 > **Objective:** Cerrar los cuatro riesgos más graves de la auditoría de seguridad del 2026-12-14: el checkout de prueba en producción, el login de admin sin límite de intentos, los límites que viven en memoria y la clave compartida `ADMIN_API_KEY`.

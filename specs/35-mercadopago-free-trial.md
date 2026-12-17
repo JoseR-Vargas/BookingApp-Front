@@ -1,6 +1,6 @@
 # SPEC 35 — La prueba gratis la maneja Mercado Pago, con tarjeta
 
-> **Status:** Implementado (2026-12-01); el pago de prueba real con `free_trial` funciona (verificado por el dueño, 2026-12-17); falta correr el e2e completo
+> **Status:** Implementado (2026-12-01); el pago de prueba real con `free_trial` funciona (verificado por el dueño, 2026-12-17); e2e completo en verde (98/98, 2026-12-17, front e0de7c6 + back 26cf067)
 > **Depends on:** SPEC 29, SPEC 31, SPEC 32, SPEC 33, SPEC 34
 > **Date:** 2026-12-01
 > **Objective:** Reemplazar la prueba sin tarjeta por la prueba gratis de 21 días de Mercado Pago: el cliente elige Pro o Negocio, autoriza su tarjeta sin pagar nada, y al día 22 Mercado Pago cobra solo.
@@ -86,4 +86,4 @@ Cambios de plan, descuentos, un mes gratis sin tarjeta, migración de negocios a
 ## Verificación
 
 - **2026-12-17:** el dueño hizo el pago de prueba real con `free_trial` en Mercado Pago y funciona.
-- **Pendiente:** correr el e2e completo.
+- **2026-12-17:** e2e completo en verde (98/98, 2026-12-17, front e0de7c6 + back 26cf067).

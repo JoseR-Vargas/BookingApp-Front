@@ -26,7 +26,7 @@ The spec file is the source of truth: `specs/41-security-hardening-payments-and-
 | T4b | S4 (per-IP part) | — | blocked on T2 | |
 | T5 | S5 | delegated (back worker) | done | back 1f60b7b; unit 2559/2559; verifier pass |
 | T6 | S6 | delegated (front worker) | done | front bfd2b2d (committed by the owner on the spec-40 branch, merged in #51); vitest 1386 passed |
-| T7 | S7 | delegated (e2e worker) + inline | partial | code migrated; last full run vs 1f60b7b: 85 passed, 3 failed (1 layout caused by the extra owner row, 2 'Empezar' link fixed inline), 6 not run; full run vs ae9d4e1 could not start (host load ~150-300, webServer timeout) |
+| T7 | S7 | delegated (e2e worker) + inline | done | full run 2026-12-17 vs front e0de7c6 + back 26cf067: 98/98 passed; earlier: last full run vs 1f60b7b: 85 passed, 3 failed (1 layout caused by the extra owner row, 2 'Empezar' link fixed inline), 6 not run; full run vs ae9d4e1 could not start (host load ~150-300, webServer timeout) |
 | T8 | S8 | inline | done (front) | README, comments, dead session.schema removed; touched tests 296 passed |
 
 Route evidence: writer trigger (a) parallelism — back (T1, T3-T5) and front (T6) are independent units in disjoint repositories, each long; plus the long-session context backstop of the parent.

@@ -1,6 +1,6 @@
 # SPEC 34 — Correo verificado y una sola prueba por correo
 
-> **Status:** Implementado (2026-11-30), e2e completo pendiente por carga de la máquina
+> **Status:** Implementado (2026-11-30); e2e completo en verde (98/98, 2026-12-17, front e0de7c6 + back 26cf067)
 > **Depends on:** SPEC 21, SPEC 32, SPEC 33
 > **Date:** 2026-11-30
 > **Objective:** Que cada persona pueda hacer la prueba gratis una sola vez, confirmando su correo, para que no cree un negocio nuevo cada 21 días y evite pagar.
