@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CONTACT, FAQ, TRADES } from './landingContent.js';
+import { AGENDA_DAY, CONTACT, FAQ, SCREENS, TRADES, TRIAL_STEPS } from './landingContent.js';
 
 const css = readFileSync('src/index.css', 'utf8');
 
@@ -29,7 +29,7 @@ describe('Landing content (SPEC 38)', () => {
   });
 
   it('never promises WhatsApp (removed in SPEC 26)', () => {
-    expect(JSON.stringify({ TRADES, FAQ })).not.toMatch(/whatsapp/i);
+    expect(JSON.stringify({ TRADES, FAQ, SCREENS, AGENDA_DAY, TRIAL_STEPS })).not.toMatch(/whatsapp/i);
   });
 
   it('shows the WhatsApp number of the owner and no email', () => {
@@ -39,5 +39,34 @@ describe('Landing content (SPEC 38)', () => {
   it('declares the landing headline size as a token', () => {
     expect(css).toMatch(/--text-landing:\s*clamp\(/);
     expect(css).toMatch(/--text-landing--line-height:/);
+  });
+});
+
+describe('landing content of SPEC 39', () => {
+  it('lists three phone screens of the client and two desktop screens of the owner, with their sizes', () => {
+    expect(SCREENS.customer.map((screen) => [screen.src, screen.width, screen.height])).toEqual([
+      ['/landing/customer-service', 390, 844],
+      ['/landing/customer-time', 390, 844],
+      ['/landing/customer-done', 390, 844],
+    ]);
+    expect(SCREENS.owner.map((screen) => [screen.src, screen.width, screen.height])).toEqual([
+      ['/landing/owner-dashboard', 1366, 820],
+      ['/landing/owner-bookings', 1366, 820],
+    ]);
+  });
+
+  it('has a WebP 1x and 2x in public/ for every screen', () => {
+    [...SCREENS.customer, ...SCREENS.owner].forEach(({ src }) => {
+      expect(() => readFileSync(`public${src}.webp`)).not.toThrow();
+      expect(() => readFileSync(`public${src}@2x.webp`)).not.toThrow();
+    });
+  });
+
+  it('describes the three days of the trial', () => {
+    expect(TRIAL_STEPS.map((step) => step.day)).toEqual([1, 21, 22]);
+  });
+
+  it('anchors each moment of the day to a time', () => {
+    AGENDA_DAY.forEach((entry) => expect(entry.time).toBeTruthy());
   });
 });

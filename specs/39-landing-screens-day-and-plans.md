@@ -1,6 +1,6 @@
 # SPEC 39 — La portada muestra las pantallas reales, un día de agenda y la prueba como línea de tiempo
 
-> **Status:** Aprobado
+> **Status:** Implementado (2026-12-18)
 > **Depends on:** SPEC 35, SPEC 38
 > **Date:** 2026-12-12
 > **Objective:** Que la portada muestre las pantallas reales del cliente y del dueño, cuente las funciones como un día de agenda y explique la prueba gratis y los planes con una línea de tiempo y una tabla comparativa.

@@ -82,3 +82,64 @@ export const PRODUCT_FACTS = [
   { value: 24, suffix: ' h', label: 'reservando' },
   { value: 0, from: 30, label: 'mensajes a mano' },
 ];
+
+/**
+ * The real screens of "Cómo funciona" (SPEC 39), in `public/landing/`. `src` has no extension: the
+ * image serves `${src}.webp` and `${src}@2x.webp`. Width and height are the 1x size.
+ * Regenerate them with `npm run shots` and `node marketing/landing-webp.mjs`.
+ */
+export const SCREENS = {
+  customer: [
+    { src: '/landing/customer-service', alt: 'Elegir un servicio', width: 390, height: 844 },
+    { src: '/landing/customer-time', alt: 'Elegir fecha, profesional y hora', width: 390, height: 844 },
+    { src: '/landing/customer-done', alt: 'Reserva confirmada', width: 390, height: 844 },
+  ],
+  owner: [
+    { src: '/landing/owner-dashboard', alt: 'Panel con las reservas del día', width: 1366, height: 820 },
+    { src: '/landing/owner-bookings', alt: 'Lista de reservas', width: 1366, height: 820 },
+  ],
+};
+
+/**
+ * "Un día en tu agenda" (SPEC 39): the five features of the old "Qué incluye" list, each one once
+ * (`feature`), anchored to a moment of the day. Only what the product does: no WhatsApp (SPEC 26).
+ */
+export const AGENDA_DAY = [
+  {
+    time: '23:40',
+    title: 'Un cliente reserva mientras dormís',
+    feature: 'Una página para compartir',
+    detail: 'Entra a tu enlace, ve tus servicios y tu disponibilidad real, y elige su hora.',
+  },
+  {
+    time: '23:40',
+    title: 'Le llega la confirmación',
+    feature: 'Reservas con confirmación por correo',
+    detail: 'Recibe el correo al instante. Vos no escribís nada.',
+  },
+  {
+    time: '08:00',
+    title: 'Sale el recordatorio de la cita',
+    feature: 'Recordatorios antes de la cita',
+    detail: 'Tu cliente se acuerda de venir y tenés menos ausencias.',
+  },
+  {
+    time: '10:00',
+    title: 'Cada uno atiende con su agenda',
+    feature: 'Tu equipo, tus locales, tus horarios',
+    detail: 'Cada profesional con su agenda; cada local con su horario.',
+  },
+  {
+    time: 'Siempre',
+    title: 'Tus datos son solo tuyos',
+    feature: 'Cada negocio con sus datos',
+    detail: 'Tus clientes, tus usuarios y tu plan no se comparten con ningún otro negocio.',
+  },
+];
+
+/** The free trial of Mercado Pago (SPECS 35 and 39) as three days. */
+export const TRIAL_STEPS = [
+  { day: 1, title: 'Autorizás la tarjeta', detail: 'En Mercado Pago. No se cobra nada.' },
+  { day: 21, title: 'Último día para cancelar', detail: 'Cancelás desde el panel y no pagás.' },
+  { day: 22, title: 'Primer cobro', detail: 'El precio del plan que elegiste.' },
+];

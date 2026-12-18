@@ -9,9 +9,8 @@ import Button from '../ui/Button.jsx';
 const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
 const LINK = `block rounded-md px-3 py-2 text-sm font-medium text-text-primary no-underline hover:text-accent ${FOCUS}`;
 
-// "Cómo funciona" points at the demo until the section of SPEC 39 exists.
 const SECTIONS = [
-  { href: '#demo', label: 'Cómo funciona' },
+  { href: '#como-funciona', label: 'Cómo funciona' },
   { href: '#planes', label: 'Planes' },
   { href: '#preguntas', label: 'Preguntas' },
 ];
