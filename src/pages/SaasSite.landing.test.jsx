@@ -36,7 +36,8 @@ describe('SaasSite (SPEC 38): sticky header', () => {
 
   it('links to each section, to the login and to the sign-up', () => {
     renderSite();
-    expect(within(nav()).getByRole('link', { name: 'Cómo funciona' })).toHaveAttribute('href', '#demo');
+    // SPEC 39: "Cómo funciona" now has its own section (it pointed at the demo until then).
+    expect(within(nav()).getByRole('link', { name: 'Cómo funciona' })).toHaveAttribute('href', '#como-funciona');
     expect(within(nav()).getByRole('link', { name: 'Planes' })).toHaveAttribute('href', '#planes');
     expect(within(nav()).getByRole('link', { name: 'Preguntas' })).toHaveAttribute('href', '#preguntas');
     expect(within(nav()).getByRole('link', { name: 'Ingresar' })).toHaveAttribute('href', '/login');
@@ -45,7 +46,7 @@ describe('SaasSite (SPEC 38): sticky header', () => {
 
   it('every anchor lands on a section that clears the header', () => {
     const { container } = renderSite();
-    ['demo', 'planes', 'preguntas'].forEach((id) => {
+    ['demo', 'como-funciona', 'planes', 'preguntas'].forEach((id) => {
       const target = container.querySelector(`#${id}`);
       expect(target).not.toBeNull();
       expect(target).toHaveClass('scroll-mt-24');
@@ -239,5 +240,47 @@ describe('SaasSite (SPEC 40): red buttons, blue blocks (owner, 2026-12-14)', () 
     const band = screen.getByRole('heading', { name: 'Tu primera reserva puede llegar hoy' }).parentElement;
     expect(band).toHaveClass('bg-(--landing-feature)');
     expect(band).not.toHaveClass('bg-primary');
+  });
+});
+
+describe('SaasSite (SPEC 39): real screens, a day of agenda, the trial and the plans table', () => {
+  it('shows "Cómo funciona" on paper, between the product facts and the plans', () => {
+    const { container } = renderSite();
+    const how = screen.getByRole('region', { name: 'Cómo funciona' });
+    expect(how.closest('.landing-ink')).toBeNull();
+    const order = [...container.querySelectorAll('section[aria-label="BookingApp en cifras"], #como-funciona, #planes')];
+    expect(order.map((node) => node.id || 'facts')).toEqual(['facts', 'como-funciona', 'planes']);
+  });
+
+  it('replaces "Qué incluye" with "Un día en tu agenda"', () => {
+    renderSite();
+    expect(screen.queryByRole('region', { name: 'Qué incluye' })).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Un día en tu agenda' })).toBeInTheDocument();
+  });
+
+  it('shows the trial as day 1, day 21 and day 22, and the plans as a table', () => {
+    renderSite();
+    const terms = screen.getByTestId('trial-terms');
+    ['Día 1', 'Día 21', 'Día 22'].forEach((day) => expect(within(terms).getByText(day)).toBeInTheDocument());
+    const planes = screen.getByRole('region', { name: 'Planes' });
+    expect(within(planes).getByRole('table', { name: 'Comparación de planes' })).toBeInTheDocument();
+  });
+
+  it('never says WhatsApp anywhere on the page', () => {
+    const { container } = renderSite();
+    expect(container.textContent).not.toMatch(/whatsapp/i);
+  });
+
+  it('serves every screenshot as WebP with 1x/2x, fixed size, lazy and a description', () => {
+    renderSite();
+    const how = screen.getByRole('region', { name: 'Cómo funciona' });
+    within(how).getAllByRole('img').forEach((image) => {
+      expect(image.getAttribute('src')).toMatch(/\.webp$/);
+      expect(image.getAttribute('srcset')).toMatch(/\.webp 1x, .+@2x\.webp 2x$/);
+      expect(image).toHaveAttribute('width');
+      expect(image).toHaveAttribute('height');
+      expect(image).toHaveAttribute('loading', 'lazy');
+      expect(image.getAttribute('alt')).not.toBe('');
+    });
   });
 });
