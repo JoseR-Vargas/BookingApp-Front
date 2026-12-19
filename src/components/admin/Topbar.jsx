@@ -12,10 +12,8 @@ const LABEL = 'whitespace-nowrap max-md:hidden';
 export default function Topbar({
   title,
   userName,
-  needsSoundActivation,
   notificationCount,
   onToggleSidebar,
-  onEnableSound,
   onBellClick,
   onLogout,
   onInstall = null,
@@ -38,20 +36,6 @@ export default function Topbar({
       </div>
 
       <div className="flex items-center gap-4 lte-lg:gap-3 lte-md:gap-2 lte-sm:ml-auto">
-        {needsSoundActivation && (
-          <Button
-            variant="outlineSecondary"
-            size="xs"
-            title="Haz click para activar el sonido de notificaciones"
-            aria-label="Activar sonido de notificaciones"
-            onClick={onEnableSound}
-            className={`mr-2 lte-md:mr-0 ${INLINE} ${SQUARE}`}
-          >
-            <i aria-hidden="true" className="fas fa-volume-mute" />{' '}
-            <span className={`ml-1 ${LABEL}`}>Activar Sonido</span>
-          </Button>
-        )}
-
         <NotificationBell count={notificationCount} onClick={onBellClick} />
 
         <UserMenu userName={userName} onLogout={onLogout} onInstall={onInstall} />
