@@ -33,6 +33,8 @@ export default function ShareTab({ publicAvailability, services, onChanged }) {
   useEffect(() => { setForm(fromSettings(publicAvailability)); }, [publicAvailability]);
 
   const bookingLink = `${window.location.origin}${bookingPath(slug)}`;
+  const loginPath = tenantLink('/login');
+  const loginLink = `${window.location.origin}${loginPath}`;
   const publicPath = tenantLink(PUBLIC_PATH);
   const link = `${window.location.origin}${publicPath}`;
   const activeServices = services.filter((service) => service.active !== false);
@@ -92,6 +94,19 @@ export default function ShareTab({ publicAvailability, services, onChanged }) {
         </Field>
         <Button type="button" size="sm" variant="secondary" onClick={() => copy(bookingLink)} aria-label="Copiar enlace de reservas">Copiar enlace</Button>
         <Button size="sm" variant="secondary" href={bookingPath(slug)} target="_blank" rel="noreferrer" aria-label="Abrir enlace de reservas">Abrir</Button>
+      </div>
+    </Card>
+    <Card>
+      <h2 className="mb-1 text-lg font-semibold text-text-primary">Enlace de acceso</h2>
+      <p className="mb-3 text-text-secondary">
+        Donde tú y tu equipo entran al panel. Guárdalo en tus favoritos; no lo compartas con tus clientes.
+      </p>
+      <div className="flex flex-wrap items-end gap-2">
+        <Field id="login-link" label="Enlace" className="min-w-0 flex-1">
+          <input id="login-link" data-testid="login-link" className={CONTROL} value={loginLink} readOnly onFocus={(event) => event.target.select()} />
+        </Field>
+        <Button type="button" size="sm" variant="secondary" onClick={() => copy(loginLink)} aria-label="Copiar enlace de acceso">Copiar enlace</Button>
+        <Button size="sm" variant="secondary" href={loginPath} target="_blank" rel="noreferrer" aria-label="Abrir enlace de acceso">Abrir</Button>
       </div>
     </Card>
     <Card>

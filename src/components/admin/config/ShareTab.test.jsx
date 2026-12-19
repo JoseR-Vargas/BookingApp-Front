@@ -42,6 +42,24 @@ describe('ShareTab booking link (spec 43)', () => {
     expect(screen.getByRole('link', { name: 'Abrir' })).toHaveAttribute('href', '/n/sur/disponibilidad');
   });
 
+  it('shows the login link of the business and copies it', async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn().mockResolvedValue();
+    inTenant('sur');
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+
+    expect(screen.getByTestId('login-link')).toHaveValue(`${window.location.origin}/n/sur/login`);
+    expect(screen.getByRole('link', { name: 'Abrir enlace de acceso' })).toHaveAttribute('href', '/n/sur/login');
+    await user.click(screen.getByRole('button', { name: 'Copiar enlace de acceso' }));
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/n/sur/login`);
+  });
+
+  it('uses /login for the default business', () => {
+    inTenant(null);
+
+    expect(screen.getByTestId('login-link')).toHaveValue(`${window.location.origin}/login`);
+  });
+
   it('uses /n/principal for the default business, never the product home', () => {
     inTenant(null);
 
