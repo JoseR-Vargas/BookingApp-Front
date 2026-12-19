@@ -206,10 +206,8 @@ export default function Admin() {
           <Topbar
             title={SECTION_TITLES[section] || SECTION_TITLES.dashboard}
             userName={authService.getUser() || 'Admin'}
-            needsSoundActivation={notifications.needsSoundActivation}
             notificationCount={notifications.count}
             onToggleSidebar={toggleSidebar}
-            onEnableSound={notifications.activateSound}
             onBellClick={handleBellClick}
             onLogout={() => setLogoutOpen(true)}
             onInstall={installOffered ? openInstall : null}

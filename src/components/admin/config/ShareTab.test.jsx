@@ -10,6 +10,7 @@ vi.mock('../../../ui/toast.js', () => ({
 
 import { savePublicAvailability } from '../../../services/adminService.js';
 import { toast } from '../../../ui/toast.js';
+import { TenantProvider } from '../../../tenancy/tenant-context.jsx';
 import ShareTab from './ShareTab.jsx';
 
 const { services } = ADMIN_CATALOG;
@@ -25,6 +26,38 @@ function setup(props = {}) {
 beforeEach(() => {
   vi.clearAllMocks();
   savePublicAvailability.mockResolvedValue({ publicAvailability: OFF });
+});
+
+describe('ShareTab booking link (spec 43)', () => {
+  const inTenant = (slug) => render(
+    <TenantProvider slug={slug}><ShareTab publicAvailability={OFF} services={services} onChanged={() => {}} /></TenantProvider>,
+  );
+
+  it('shows the booking link of the business first, and its Abrir points to it', () => {
+    inTenant('sur');
+
+    expect(screen.getByTestId('booking-link')).toHaveValue(`${window.location.origin}/n/sur`);
+    expect(screen.getByRole('link', { name: 'Abrir enlace de reservas' })).toHaveAttribute('href', '/n/sur');
+    expect(screen.getByTestId('share-link')).toHaveValue(`${window.location.origin}/n/sur/disponibilidad`);
+    expect(screen.getByRole('link', { name: 'Abrir' })).toHaveAttribute('href', '/n/sur/disponibilidad');
+  });
+
+  it('uses /n/principal for the default business, never the product home', () => {
+    inTenant(null);
+
+    expect(screen.getByTestId('booking-link')).toHaveValue(`${window.location.origin}/n/principal`);
+  });
+
+  it('copies the booking link', async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn().mockResolvedValue();
+    inTenant('sur');
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+
+    await user.click(screen.getByRole('button', { name: 'Copiar enlace de reservas' }));
+
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/n/sur`);
+  });
 });
 
 describe('ShareTab', () => {

@@ -19,7 +19,6 @@ vi.mock('react-chartjs-2', () => ({
 }));
 
 import { io } from 'socket.io-client';
-import { audioService } from '../services/audioService.js';
 import { ADMIN_CATALOG } from '../test/catalogFixture.js';
 import { toast } from '../ui/toast.js';
 import Admin from './Admin.jsx';
@@ -119,19 +118,6 @@ function installSocket() {
 }
 const latestSocket = () => sockets[sockets.length - 1];
 
-// ---- audio ----
-function installAudioContext(state = 'suspended') {
-  class FakeAudioContext {
-    constructor() { this.state = state; this.destination = {}; this.currentTime = 0; }
-    resume() { this.state = 'running'; return Promise.resolve(); }
-    createOscillator() {
-      return { connect() {}, start() {}, stop() {}, frequency: { setValueAtTime() {}, exponentialRampToValueAtTime() {} } };
-    }
-    createGain() { return { connect() {}, gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} } }; }
-  }
-  vi.stubGlobal('AudioContext', FakeAudioContext);
-}
-
 function renderAdmin({ strict = false } = {}) {
   const tree = (
     <MemoryRouter initialEntries={['/admin']}>
@@ -170,8 +156,6 @@ beforeEach(() => {
   };
   installFetch();
   installSocket();
-  installAudioContext('running');
-  audioService._reset();
   Object.values(toast).forEach((fn) => fn.mockClear());
   vi.spyOn(window, 'confirm').mockReturnValue(true);
   window.innerWidth = 1280;
@@ -845,8 +829,7 @@ describe('Admin realtime notifications', () => {
     expect(bellBadge().queryByText('0')).not.toBeInTheDocument();
   });
 
-  it('on newBooking: bumps the badge, toasts, plays the sound after 100ms and refreshes the dashboard', async () => {
-    const play = vi.spyOn(audioService, 'playNotification').mockImplementation(() => {});
+  it('on newBooking: bumps the badge, toasts, does not play any sound and refreshes the dashboard', async () => {
     await loadedAdmin();
     const statsBefore = callsTo('GET', '/api/bookings/statistics').length;
     const listBefore = callsTo('GET', '/api/bookings').length;
@@ -856,8 +839,6 @@ describe('Admin realtime notifications', () => {
     act(() => { latestSocket().handlers.newBooking(makeBooking(8)); });
 
     expect(bellBadge().getByText('1')).toBeInTheDocument();
-    expect(play).not.toHaveBeenCalled();
-    await waitFor(() => expect(play).toHaveBeenCalledTimes(1));
     expect(toast.success).toHaveBeenCalledWith('Nueva reserva recibida!');
     await waitFor(() => expect(stat('Reservas Totales')).toHaveTextContent('8'));
     expect(callsTo('GET', '/api/bookings/statistics')).toHaveLength(statsBefore + 1);
@@ -867,7 +848,6 @@ describe('Admin realtime notifications', () => {
   });
 
   it('counts consecutive notifications', async () => {
-    vi.spyOn(audioService, 'playNotification').mockImplementation(() => {});
     await loadedAdmin();
 
     act(() => { latestSocket().handlers.newBooking(makeBooking(8)); });
@@ -877,7 +857,6 @@ describe('Admin realtime notifications', () => {
   });
 
   it('also reloads the bookings list when the bookings section is active', async () => {
-    vi.spyOn(audioService, 'playNotification').mockImplementation(() => {});
     await loadedAdmin();
     await goTo('Reservas');
     await screen.findByRole('table', { name: 'Reservas' });
@@ -892,7 +871,6 @@ describe('Admin realtime notifications', () => {
   });
 
   it('bell click clears the badge, opens the bookings section and reloads it', async () => {
-    vi.spyOn(audioService, 'playNotification').mockImplementation(() => {});
     await loadedAdmin();
     act(() => { latestSocket().handlers.newBooking(makeBooking(8)); });
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Nueva reserva recibida!'));
@@ -906,7 +884,6 @@ describe('Admin realtime notifications', () => {
   });
 
   it('on bookingCancelled: toasts, refreshes the open list and marks the row, without badge or sound', async () => {
-    const play = vi.spyOn(audioService, 'playNotification').mockImplementation(() => {});
     await loadedAdmin();
     await goTo('Reservas');
     const table = await screen.findByRole('table', { name: 'Reservas' });
@@ -920,8 +897,6 @@ describe('Admin realtime notifications', () => {
     await waitFor(() => expect(within(screen.getByRole('table', { name: 'Reservas' })).getByText('Cancelada')).toBeInTheDocument());
     expect(callsTo('GET', '/api/bookings/statistics')).toHaveLength(statsBefore + 1);
     expect(bellBadge().queryByText('1')).not.toBeInTheDocument();
-    await new Promise((resolve) => { setTimeout(resolve, 150); });
-    expect(play).not.toHaveBeenCalled();
     expect(toast.success).not.toHaveBeenCalledWith('Nueva reserva recibida!');
   });
 });
@@ -954,34 +929,17 @@ describe('Admin configuration section', () => {
   });
 });
 
-describe('Admin sound activation', () => {
-  it('hides "Activar Sonido" when audio is already running', async () => {
+describe('the silent panel (spec 43)', () => {
+  it('never creates an audio context, not on load, not on a click, not on a new booking', async () => {
+    const created = vi.fn();
+    vi.stubGlobal('AudioContext', class { constructor() { created(); } });
     await loadedAdmin();
 
+    await userEvent.click(document.body);
+    act(() => { latestSocket().handlers.newBooking(makeBooking(8)); });
+
+    expect(created).not.toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: /Activar sonido/i })).not.toBeInTheDocument();
-  });
-
-  it('shows the button when the browser blocks audio, then hides it once activated (and toasts)', async () => {
-    installAudioContext('suspended');
-    await loadedAdmin();
-    const button = await screen.findByRole('button', { name: /Activar sonido/i });
-
-    await userEvent.click(button);
-
-    expect(toast.success).toHaveBeenCalledWith('Sonido de notificaciones activado');
-    await waitFor(() => expect(screen.queryByRole('button', { name: /Activar sonido/i })).not.toBeInTheDocument());
-  });
-
-  it('initialises the audio service on mount and activates it on the first click anywhere, once', async () => {
-    const init = vi.spyOn(audioService, 'init');
-    const activate = vi.spyOn(audioService, 'activate');
-    await loadedAdmin();
-    expect(init).toHaveBeenCalledTimes(1);
-
-    await userEvent.click(document.body);
-    await userEvent.click(document.body);
-
-    expect(activate).toHaveBeenCalledTimes(1);
   });
 });
 

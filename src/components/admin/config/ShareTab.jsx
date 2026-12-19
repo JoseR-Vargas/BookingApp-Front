@@ -3,7 +3,8 @@ import { savePublicAvailability } from '../../../services/adminService.js';
 import { publicAvailabilitySettingsSchema } from '../../../schemas/forms/public-availability-settings.schema.js';
 import { validate } from '../../../schemas/validate.js';
 import { toast } from '../../../ui/toast.js';
-import { useTenantPath } from '../../../tenancy/tenant-context.jsx';
+import { useTenant, useTenantPath } from '../../../tenancy/tenant-context.jsx';
+import { bookingPath } from '../../../tenancy/tenant-link.js';
 import Button from '../../ui/Button.jsx';
 import Card from '../Card.jsx';
 import { CONTROL, Field, FormError, SaveButton } from './configParts.jsx';
@@ -23,6 +24,7 @@ const fromSettings = (settings) => {
  */
 export default function ShareTab({ publicAvailability, services, onChanged }) {
   const tenantLink = useTenantPath();
+  const { slug } = useTenant();
   const [form, setForm] = useState(() => fromSettings(publicAvailability));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -30,7 +32,9 @@ export default function ShareTab({ publicAvailability, services, onChanged }) {
   // After a save the parent reloads the catalog: the form shows what the backend now holds.
   useEffect(() => { setForm(fromSettings(publicAvailability)); }, [publicAvailability]);
 
-  const link = `${window.location.origin}${tenantLink(PUBLIC_PATH)}`;
+  const bookingLink = `${window.location.origin}${bookingPath(slug)}`;
+  const publicPath = tenantLink(PUBLIC_PATH);
+  const link = `${window.location.origin}${publicPath}`;
   const activeServices = services.filter((service) => service.active !== false);
   const allServices = form.serviceIds === null;
 
@@ -45,9 +49,9 @@ export default function ShareTab({ publicAvailability, services, onChanged }) {
     serviceIds: form.serviceIds.includes(id) ? form.serviceIds.filter((item) => item !== id) : [...form.serviceIds, id],
   });
 
-  const copyLink = async () => {
+  const copy = async (text) => {
     try {
-      await navigator.clipboard.writeText(link);
+      await navigator.clipboard.writeText(text);
       toast.success('Enlace copiado');
     } catch {
       // No clipboard API (insecure context) or denied: the link is also on screen.
@@ -76,7 +80,22 @@ export default function ShareTab({ publicAvailability, services, onChanged }) {
   };
 
   return (
+    <div className="space-y-6">
     <Card>
+      <h2 className="mb-1 text-lg font-semibold text-text-primary">Enlace de reservas</h2>
+      <p className="mb-3 text-text-secondary">
+        La página donde tus clientes eligen servicio y hora. Compártelo por WhatsApp, Instagram o donde quieras.
+      </p>
+      <div className="flex flex-wrap items-end gap-2">
+        <Field id="booking-link" label="Enlace" className="min-w-0 flex-1">
+          <input id="booking-link" data-testid="booking-link" className={CONTROL} value={bookingLink} readOnly onFocus={(event) => event.target.select()} />
+        </Field>
+        <Button type="button" size="sm" variant="secondary" onClick={() => copy(bookingLink)} aria-label="Copiar enlace de reservas">Copiar enlace</Button>
+        <Button size="sm" variant="secondary" href={bookingPath(slug)} target="_blank" rel="noreferrer" aria-label="Abrir enlace de reservas">Abrir</Button>
+      </div>
+    </Card>
+    <Card>
+      <h2 className="mb-1 text-lg font-semibold text-text-primary">Turnos libres</h2>
       <form onSubmit={handleSubmit} noValidate className="space-y-6">
         <div>
           <p className="mb-3 text-text-secondary">
@@ -99,8 +118,8 @@ export default function ShareTab({ publicAvailability, services, onChanged }) {
           <Field id="share-link" label="Enlace" className="min-w-0 flex-1">
             <input id="share-link" data-testid="share-link" className={CONTROL} value={link} readOnly onFocus={(event) => event.target.select()} />
           </Field>
-          <Button type="button" size="sm" variant="secondary" onClick={copyLink}>Copiar enlace</Button>
-          <Button size="sm" variant="secondary" href={PUBLIC_PATH} target="_blank" rel="noreferrer">Abrir</Button>
+          <Button type="button" size="sm" variant="secondary" onClick={() => copy(link)}>Copiar enlace</Button>
+          <Button size="sm" variant="secondary" href={publicPath} target="_blank" rel="noreferrer">Abrir</Button>
         </div>
         {!form.enabled && (
           <p className="-mt-3 text-xs text-text-muted">Mientras no la publiques, el enlace dice que la página no está disponible.</p>
@@ -152,5 +171,6 @@ export default function ShareTab({ publicAvailability, services, onChanged }) {
         </div>
       </form>
     </Card>
+    </div>
   );
 }
