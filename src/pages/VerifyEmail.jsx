@@ -43,7 +43,8 @@ export default function VerifyEmail() {
           <>
             <h2 className="mb-2 text-xl font-bold">No pudimos confirmar tu correo</h2>
             <p className="mb-6 text-text-secondary">{state.message}</p>
-            <Button href="/login">Entrar a mi panel</Button>
+            {/* No valid token, no business: /login would open the default one (SPEC 44). */}
+            <Button href="/">Volver al inicio</Button>
           </>
         )}
       </div>
