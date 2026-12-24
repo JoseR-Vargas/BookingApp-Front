@@ -38,9 +38,6 @@ export default function LandingHeader({ trialDays, sectionBase = '' }) {
                 <a href={`${sectionBase}${section.href}`} onClick={close} className={LINK}>{section.label}</a>
               </li>
             ))}
-            <li>
-              <Link to="/login" onClick={close} className={LINK}>Ingresar</Link>
-            </li>
           </ul>
           {/* Wrapped: Button's own `inline-flex` would override a `hidden` passed to it. */}
           <span className="hidden sm:block">

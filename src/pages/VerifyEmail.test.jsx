@@ -27,7 +27,10 @@ describe('VerifyEmail page (spec 34)', () => {
     renderAt('/verificar?token=nope');
     expect(await screen.findByRole('heading', { name: 'No pudimos confirmar tu correo' })).toBeInTheDocument();
     expect(screen.getByText('El enlace no es válido o ya venció. Pide uno nuevo desde tu panel.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Entrar a mi panel' })).toHaveAttribute('href', '/login');
+    // SPEC 44: without a valid token the business is unknown, so the way out is the landing, not /login.
+    expect(screen.getByRole('link', { name: 'Volver al inicio' })).toHaveAttribute('href', '/');
+    expect(screen.queryByRole('link', { name: 'Entrar a mi panel' })).not.toBeInTheDocument();
+    screen.getAllByRole('link').forEach((link) => expect(link).not.toHaveAttribute('href', '/login'));
   });
 
   it('does not call the backend when the link has no token', async () => {

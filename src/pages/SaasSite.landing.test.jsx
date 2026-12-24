@@ -34,14 +34,25 @@ describe('SaasSite (SPEC 38): sticky header', () => {
     expect(screen.getByRole('banner')).toHaveClass('sticky', 'top-0');
   });
 
-  it('links to each section, to the login and to the sign-up', () => {
+  it('links to each section and to the sign-up', () => {
     renderSite();
     // SPEC 39: "Cómo funciona" now has its own section (it pointed at the demo until then).
     expect(within(nav()).getByRole('link', { name: 'Cómo funciona' })).toHaveAttribute('href', '#como-funciona');
     expect(within(nav()).getByRole('link', { name: 'Planes' })).toHaveAttribute('href', '#planes');
     expect(within(nav()).getByRole('link', { name: 'Preguntas' })).toHaveAttribute('href', '#preguntas');
-    expect(within(nav()).getByRole('link', { name: 'Ingresar' })).toHaveAttribute('href', '/login');
     expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Probar 21 días gratis' })).toHaveAttribute('href', '/empezar');
+  });
+
+  // SPEC 44: /login without a business opens the default business, so the landing does not offer it.
+  it('offers no login link, not even with the phone menu open', async () => {
+    const user = userEvent.setup();
+    renderSite();
+    const banner = screen.getByRole('banner');
+    expect(within(banner).queryByRole('link', { name: 'Ingresar' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Menú' }));
+    expect(within(banner).queryByRole('link', { name: 'Ingresar' })).not.toBeInTheDocument();
+    within(banner).getAllByRole('link').forEach((link) => expect(link).not.toHaveAttribute('href', '/login'));
   });
 
   it('every anchor lands on a section that clears the header', () => {
