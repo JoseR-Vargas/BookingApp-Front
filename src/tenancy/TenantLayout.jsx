@@ -8,6 +8,7 @@ import { Link, Outlet, useLocation, useParams } from 'react-router-dom';
 import { apiClient } from '../core/apiClient.js';
 import { parseTenantPath } from './tenant-resolver.js';
 import { TenantProvider } from './tenant-context.jsx';
+import usePageMeta from '../seo/usePageMeta.js';
 
 const UNAVAILABLE = {
   404: 'No encontramos este negocio. Revisa el enlace.',
@@ -18,6 +19,9 @@ const UNAVAILABLE = {
 // not its login or its panel: without them its owner could not get in to pay (spec 32). Recovering
 // the password belongs to the login too (spec 42).
 const OWNER_PAGES = /^\/n\/[^/]+\/(admin|login|asistente|recuperar|restablecer)(\/|$)/;
+
+// A business that cannot be shown is kept out of Google (SPEC 45).
+const ERROR_PAGE_META = { robots: 'noindex' };
 
 export default function TenantLayout() {
   const { slug: raw } = useParams();
@@ -35,7 +39,10 @@ export default function TenantLayout() {
     return () => { cancelled = true; };
   }, [slug]);
 
-  if (problem && !OWNER_PAGES.test(pathname)) {
+  const showsProblem = Boolean(problem) && !OWNER_PAGES.test(pathname);
+  usePageMeta(showsProblem ? ERROR_PAGE_META : null);
+
+  if (showsProblem) {
     return (
       <main className="mx-auto max-w-md p-8 text-center">
         <h1 className="mb-2 text-xl font-bold">{problem}</h1>

@@ -1,9 +1,21 @@
 <!DOCTYPE html>
-<html lang="es" class="dark">
+<html lang="es-UY" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>BookingApp</title>
+    <!-- SPEC 45: the seo:page block is the neutral meta of the SPA; scripts/prerender.mjs replaces it with
+         the meta of each prerendered page. vite.config.js turns the site token below into the absolute URL. -->
+    <!-- seo:page -->
+    <title>BookingApp — Reservas online</title>
+    <meta name="description" content="BookingApp: sistema de reservas y agenda de turnos online para negocios de Uruguay." />
+    <!-- /seo:page -->
+    <meta property="og:site_name" content="BookingApp" />
+    <meta property="og:locale" content="es_UY" />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="%SITE_URL%/og/landing-hero.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />

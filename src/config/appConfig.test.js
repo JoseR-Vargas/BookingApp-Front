@@ -44,6 +44,13 @@ describe('APP_CONFIG scalar settings', () => {
     expect(config.ITEMS_PER_PAGE).toBe(10);
   });
 
+  // SPEC 45 reads the address bar when BACKEND_URL is asked for: it is still a listed field of the config.
+  it('keeps BACKEND_URL a listed field of the config', async () => {
+    const config = await loadConfigFor('localhost');
+    expect(Object.keys(config)).toEqual(['BACKEND_URL', 'TOAST_DURATION', 'ITEMS_PER_PAGE']);
+    expect({ ...config }.BACKEND_URL).toBe('http://localhost:3000');
+  });
+
   it('no longer carries the 5-hour rule: the backend owns the one-minute cutoff', async () => {
     const config = await loadConfigFor('localhost');
     expect(config).not.toHaveProperty('CANCELLATION_HOURS');

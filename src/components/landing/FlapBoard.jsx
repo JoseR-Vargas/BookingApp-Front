@@ -26,7 +26,8 @@ export function boardBookings(trades) {
 
 /** Whether the tab is visible, following `visibilitychange`. */
 function usePageVisible() {
-  const [visible, setVisible] = useState(() => document.visibilityState !== 'hidden');
+  // Without a document (the prerender of SPEC 45) the tab counts as visible.
+  const [visible, setVisible] = useState(() => typeof document === 'undefined' || document.visibilityState !== 'hidden');
   useEffect(() => {
     const onChange = () => setVisible(document.visibilityState !== 'hidden');
     document.addEventListener('visibilitychange', onChange);

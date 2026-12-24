@@ -56,3 +56,32 @@ describe('TenantLayout when the business does not answer (spec 32)', () => {
     expect(screen.queryByText(/No encontramos/)).not.toBeInTheDocument();
   });
 });
+
+describe('TenantLayout keeps its error pages out of Google (SPEC 45)', () => {
+  const answer = (status) => installMockHttp(vi.fn(async () => ({ ok: false, status, json: async () => ({ message: 'x' }) })));
+  const robots = () => document.head.querySelector('meta[name="robots"]')?.getAttribute('content') ?? null;
+
+  afterEach(() => { document.head.innerHTML = ''; });
+
+  it('marks "not found" noindex', async () => {
+    answer(404);
+    renderAt('/n/sur');
+    await screen.findByText('No encontramos este negocio. Revisa el enlace.');
+    await waitFor(() => expect(robots()).toBe('noindex'));
+  });
+
+  it('marks "not available" noindex', async () => {
+    answer(403);
+    renderAt('/n/sur');
+    await screen.findByText('Este negocio no está disponible en este momento.');
+    await waitFor(() => expect(robots()).toBe('noindex'));
+  });
+
+  it('writes no robots while the business answers', async () => {
+    const http = installMockHttp(vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ businessName: 'Sur' }) })));
+    renderAt('/n/sur');
+    await waitFor(() => expect(http).toHaveBeenCalled());
+    expect(screen.getByText('public page')).toBeInTheDocument();
+    expect(robots()).toBeNull();
+  });
+});
