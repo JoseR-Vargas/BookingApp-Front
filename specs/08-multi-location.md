@@ -1,6 +1,6 @@
 # SPEC 08 — Varios locales (etapa 1: base)
 
-> **Status:** Aprobado (el usuario eligió la opción B y que un profesional pueda rotar entre locales)
+> **Status:** Implementado
 > **Depends on:** SPEC 05, 06 y 07
 > **Date:** 2026-11-23
 > **Objective:** Que un negocio con más de un local administre todo desde un solo panel: cada local con su dirección y su horario, profesionales que rotan entre locales, y reservas que guardan el local.

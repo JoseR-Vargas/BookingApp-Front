@@ -1,6 +1,6 @@
 # SPEC 42 — Recuperar la contraseña por mail, y ningún dato sin validar entra por una puerta pública
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 20, SPEC 41
 > **Date:** 2026-12-15
 > **Objective:** Que una cuenta de negocio recupere su contraseña con un enlace por mail, de un solo uso y válido por 30 minutos, y que todo endpoint público, de login o de signup valide tipos y largos con zod antes de llegar a la lógica.
