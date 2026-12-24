@@ -1,6 +1,6 @@
 # SPEC 03 — Marca del negocio editable desde el admin (colores, logo y nombre)
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 01 (`01-dashboard-config-admin`), SPEC 02 (`02-booking-cancellation`)
 > **Date:** 2026-11-16
 > **Objective:** Permitir que el admin elija 3 o 4 colores de la web, cargue el logo del negocio y su nombre desde Configuración, y que toda la app los use.

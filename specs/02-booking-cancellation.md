@@ -1,6 +1,6 @@
 # SPEC 02 — Cancelación de reservas por link con token
 
-> **Status:** aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 01 (`01-dashboard-config-admin`, ya implementada; su archivo no está hoy en `specs/`, ver Precondiciones)
 > **Date:** 2026-11-15
 > **Objective:** Permitir que el cliente cancele su reserva sin crear cuenta, desde un link con token secreto, hasta 1 minuto antes de la hora de inicio.
