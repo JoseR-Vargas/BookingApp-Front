@@ -60,6 +60,18 @@ describe('useInView (SPEC 40)', () => {
     expect(observers[0].disconnected).toBe(true);
   });
 
+  // SPEC 45 guards the initial read for the prerender; in a browser the first render is still "out of view".
+  it('starts out of view on the first render where IntersectionObserver exists', () => {
+    const seen = [];
+    function FirstRender() {
+      const [ref, inView] = useInView();
+      seen.push(inView);
+      return <p ref={ref} />;
+    }
+    render(<FirstRender />);
+    expect(seen[0]).toBe(false);
+  });
+
   it('counts as in view where IntersectionObserver does not exist', () => {
     window.IntersectionObserver = undefined;
     render(<Probe />);

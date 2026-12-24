@@ -58,6 +58,8 @@ export default function SaasSite() {
         <div className="landing-ink">
           <section className="mx-auto grid max-w-page-lg items-center gap-12 px-4 py-12 md:grid-cols-[1.2fr_1fr] md:py-20">
             <div>
+              {/* SPEC 45: the phrases people search, as visible text above the brand headline. */}
+              <p className="mb-3 text-sm font-semibold tracking-wide text-accent">Sistema de reservas y agenda de turnos online</p>
               <h1 className="mb-6 font-display text-landing font-bold tracking-tight">
                 Tus clientes reservan solos. Vos atendés.
               </h1>

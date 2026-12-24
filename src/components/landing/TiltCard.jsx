@@ -10,10 +10,12 @@ export const MAX_TILT_DEG = 6;
 const FINE_POINTER = '(pointer: fine)';
 
 function usePointerFine() {
-  const read = () => (typeof window.matchMedia === 'function' ? window.matchMedia(FINE_POINTER).matches : false);
+  // Without a window (the prerender of SPEC 45) there is no mouse: the card renders flat.
+  const hasMatchMedia = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function';
+  const read = () => (hasMatchMedia() ? window.matchMedia(FINE_POINTER).matches : false);
   const [fine, setFine] = useState(read);
   useEffect(() => {
-    if (typeof window.matchMedia !== 'function') return undefined;
+    if (!hasMatchMedia()) return undefined;
     const media = window.matchMedia(FINE_POINTER);
     const onChange = (event) => setFine(event.matches);
     media.addEventListener('change', onChange);

@@ -43,6 +43,14 @@ describe('usePrefersReducedMotion (SPEC 40)', () => {
     expect(media.listeners.size).toBe(0);
   });
 
+  // SPEC 45 guards the initial read for the prerender; in a browser the first render still reads it.
+  it('already answers the preference on the first render', () => {
+    installMatchMedia(true);
+    const seen = [];
+    renderHook(() => { seen.push(usePrefersReducedMotion()); });
+    expect(seen[0]).toBe(true);
+  });
+
   it('assumes motion is allowed where matchMedia does not exist', () => {
     window.matchMedia = undefined;
     const { result } = renderHook(() => usePrefersReducedMotion());

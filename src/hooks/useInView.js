@@ -4,7 +4,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
-const supported = () => typeof window.IntersectionObserver === 'function';
+// Without a window (the prerender of SPEC 45) the element counts as in view too.
+const supported = () => typeof window !== 'undefined' && typeof window.IntersectionObserver === 'function';
 
 export default function useInView({ once = false, rootMargin = '0px' } = {}) {
   const [element, setElement] = useState(null);

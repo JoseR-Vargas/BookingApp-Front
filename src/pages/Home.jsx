@@ -5,6 +5,7 @@ import Footer from '../components/home/Footer.jsx';
 import Hero from '../components/home/Hero.jsx';
 import ServicesSection from '../components/home/ServicesSection.jsx';
 import Navbar from '../components/layout/Navbar.jsx';
+import BusinessPageMeta from '../seo/BusinessPageMeta.jsx';
 import { BookingProvider } from '../state/bookingState.jsx';
 import { CatalogProvider } from '../state/catalogState.jsx';
 
@@ -15,6 +16,8 @@ export default function Home() {
 
   return (
     <CatalogProvider>
+      {/* Title, description and LocalBusiness of the booking page (SPEC 45). */}
+      <BusinessPageMeta />
       <BookingProvider>
         <Navbar onReserve={openBooking} />
         <main>

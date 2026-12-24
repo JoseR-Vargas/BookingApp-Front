@@ -116,6 +116,15 @@ describe('FlapBoard (SPEC 40): a live sample of bookings', () => {
     expect(rows(container).map(rowText)[0]).not.toBe(before[0]);
   });
 
+  // SPEC 45 guards the initial read for the prerender; in a browser it still reads the tab.
+  it('starts paused when the tab is already hidden on mount', () => {
+    setVisibility('hidden');
+    const { container } = render(<FlapBoard />);
+    const before = rows(container).map(rowText);
+    advance(BOARD_INTERVAL_MS * 2);
+    expect(rows(container).map(rowText)).toEqual(before);
+  });
+
   it('stays still with reduced motion: no new rows and no flips', () => {
     setReducedMotion(true);
     const { container } = render(<FlapBoard />);

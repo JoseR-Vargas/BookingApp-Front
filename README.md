@@ -82,4 +82,36 @@ Admins log in with their account email and password (`POST /api/admin/session`, 
 
 ## Deploy (Vercel)
 
-`vercel.json` sets the Vite framework preset, `npm run build` → `dist`, and a catch-all rewrite to `/index.html` so deep links (`/admin`) are served by the SPA router. Static assets are served by the filesystem before the rewrite.
+`vercel.json` sets the Vite framework preset and `npm run build` → `dist`. Its rewrites, in order (SPEC 45):
+
+- `/sitemap.xml` → the backend's `GET /api/seo/sitemap.xml`.
+- `/`, `/terminos`, `/privacidad` → their prerendered files (`index.html`, `terminos.html`, `privacidad.html`).
+- `/api/*` and `/socket.io/*` → the backend.
+- Everything else → `/spa.html`, the empty SPA shell, so deep links (`/admin`, `/n/<business>`) are served by the SPA router without the landing markup inside.
+
+Static assets are served by the filesystem before the rewrites.
+
+## SEO
+
+SPEC 45. `npm run build` runs in two steps: `vite build` (the SPA) and a server build that prerenders `/`, `/terminos` and `/privacidad` into real HTML with their title, description, canonical, robots, Open Graph and JSON-LD. The same step writes `dist/spa.html` (the SPA shell) and `dist/robots.txt`. The client still mounts with `createRoot` over the prerendered markup.
+
+Every other route gets its meta from `src/seo/route-meta.js` through `RouteMeta`: the panel, login, sign-up, token pages, `/disponibilidad` and the default business are `noindex`. A business booking page (`/n/<business>`) sets its own title, description and `LocalBusiness` JSON-LD once its brand and catalog load.
+
+The sitemap is built by the backend (`GET /api/seo/sitemap.xml`) from `PUBLIC_APP_URL`. It lists the site pages and only the businesses that can take bookings: active, open, not past the trial quota, with at least one service, and never the default business.
+
+Build-time variables (set them in Vercel):
+
+| Variable                        | Default                  | Use                                                                |
+| ------------------------------- | ------------------------ | ------------------------------------------------------------------ |
+| `VITE_SITE_URL`                 | `https://www.bookingapp.lat` | Canonical URLs, Open Graph and the `Sitemap:` line of `robots.txt` |
+| `VITE_GOOGLE_SITE_VERIFICATION` | none                     | When set, the landing carries `<meta name="google-site-verification">` |
+
+`VITE_SITE_URL` must match the backend's `PUBLIC_APP_URL`. Use the `www` host: the apex `bookingapp.lat` answers 308 to `https://www.bookingapp.lat/`, and a canonical or sitemap URL that redirects wastes Google's crawl.
+
+Manual steps in Google Search Console:
+
+1. Add the property for `https://www.bookingapp.lat` with the "HTML tag" method and copy the `content` value.
+2. Set it as `VITE_GOOGLE_SITE_VERIFICATION` in Vercel and redeploy.
+3. Press "Verify", then submit `https://www.bookingapp.lat/sitemap.xml` under Sitemaps.
+
+The share image (`public/og/landing-hero.png`, 1200×630) is captured with the local marketing pipeline (`marketing/`, not versioned).

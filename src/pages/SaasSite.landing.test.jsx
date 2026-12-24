@@ -295,3 +295,14 @@ describe('SaasSite (SPEC 39): real screens, a day of agenda, the trial and the p
     });
   });
 });
+
+describe('SaasSite (SPEC 45): the searched phrase above the headline', () => {
+  it('shows the line right above the unchanged h1', () => {
+    renderSite();
+    const title = screen.getByRole('heading', { level: 1 });
+    expect(title).toHaveTextContent(/^Tus clientes reservan solos\. Vos atendés\.$/);
+    const line = screen.getByText('Sistema de reservas y agenda de turnos online');
+    expect(line.tagName).toBe('P');
+    expect(line.nextElementSibling).toBe(title);
+  });
+});

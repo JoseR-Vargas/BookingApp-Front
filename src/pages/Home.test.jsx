@@ -12,6 +12,9 @@ import Navbar from '../components/layout/Navbar.jsx';
 import Hero from '../components/home/Hero.jsx';
 import ServicesSection from '../components/home/ServicesSection.jsx';
 import ContactSection from '../components/home/ContactSection.jsx';
+import { BrandingContext } from '../state/brandingState.jsx';
+import { TenantProvider } from '../tenancy/tenant-context.jsx';
+import { SITE_URL } from '../seo/site-url.js';
 
 beforeEach(() => {
   getCatalog.mockReset();
@@ -222,5 +225,106 @@ describe('Styling guard', () => {
     for (const el of container.querySelectorAll('[class]')) {
       expect(el.getAttribute('class')).not.toMatch(legacyClass);
     }
+  });
+});
+
+describe('Home meta of the business page (SPEC 45)', () => {
+  const SERVICES = CATALOG.services;
+  const renderBusiness = ({ slug = 'sur', businessName = 'Barbería Sur', logoUrl = null, status = 'ready' } = {}) => render(
+    <BrandingContext.Provider value={{ businessName, logoUrl, status, colors: {}, refresh: () => {}, setBranding: () => {} }}>
+      <TenantProvider slug={slug}>
+        <Home />
+      </TenantProvider>
+    </BrandingContext.Provider>,
+  );
+  const meta = (selector) => document.head.querySelector(selector)?.getAttribute('content') ?? null;
+  const pageLd = () => JSON.parse(document.head.querySelector('script[type="application/ld+json"][data-page-ld]').textContent);
+  // Lets the catalog answer reach the page before looking at the head.
+  const settled = async () => {
+    await waitFor(() => expect(getCatalog).toHaveBeenCalled());
+    await new Promise((resolve) => { setTimeout(resolve, 20); });
+  };
+  const withLocations = (locations) => getCatalog.mockResolvedValue({ ...CATALOG, locations });
+
+  it('applies the title, the description with the first three services, robots and canonical', async () => {
+    renderBusiness();
+
+    await waitFor(() => expect(document.title).toBe('Barbería Sur — Reservá tu turno online'));
+    const [first, second, third] = SERVICES.map((service) => service.name);
+    expect(meta('meta[name="description"]')).toBe(`Reservá tu turno en Barbería Sur: ${first}, ${second}, ${third}. Elegí día y hora en minutos.`);
+    expect(meta('meta[name="robots"]')).toBe('index, follow');
+    expect(document.head.querySelector('link[rel="canonical"]').getAttribute('href')).toBe(`${SITE_URL}/n/sur`);
+  });
+
+  it('cuts the description at 160 characters', async () => {
+    const long = 'N'.repeat(120);
+    renderBusiness({ businessName: long });
+
+    await waitFor(() => expect(document.title).toBe(`${long} — Reservá tu turno online`));
+    const description = meta('meta[name="description"]');
+    expect(description).toHaveLength(160);
+    expect(description).toBe(`Reservá tu turno en ${long}: ${SERVICES[0].name}, ${SERVICES[1].name}, ${SERVICES[2].name}. Elegí día y hora en minutos.`.slice(0, 160));
+  });
+
+  it('describes a single addressed location as the address of the LocalBusiness', async () => {
+    withLocations([
+      { id: 'l1', name: 'Centro', address: 'Av. 18 de Julio 1234', schedule: CATALOG.schedule },
+      { id: 'l2', name: 'Sin dirección', address: '  ', schedule: CATALOG.schedule },
+    ]);
+    renderBusiness({ logoUrl: 'https://cdn.test/logo.png' });
+
+    await waitFor(() => expect(document.head.querySelector('script[data-page-ld]')).not.toBeNull());
+    expect(pageLd()).toEqual({
+      '@context': 'https://schema.org',
+      '@type': 'LocalBusiness',
+      name: 'Barbería Sur',
+      url: `${SITE_URL}/n/sur`,
+      image: 'https://cdn.test/logo.png',
+      address: { '@type': 'PostalAddress', streetAddress: 'Av. 18 de Julio 1234', addressCountry: 'UY' },
+      potentialAction: { '@type': 'ReserveAction', target: `${SITE_URL}/n/sur` },
+    });
+  });
+
+  it('lists several addressed locations as places instead of one address', async () => {
+    withLocations([
+      { id: 'l1', name: 'Centro', address: 'Av. 18 de Julio 1234', schedule: CATALOG.schedule },
+      { id: 'l2', name: 'Pocitos', address: 'Benito Blanco 900', schedule: CATALOG.schedule },
+    ]);
+    renderBusiness();
+
+    await waitFor(() => expect(document.head.querySelector('script[data-page-ld]')).not.toBeNull());
+    const ld = pageLd();
+    expect(ld).not.toHaveProperty('address');
+    expect(ld).not.toHaveProperty('image');
+    expect(ld.location).toEqual([
+      { '@type': 'Place', name: 'Centro', address: { '@type': 'PostalAddress', streetAddress: 'Av. 18 de Julio 1234', addressCountry: 'UY' } },
+      { '@type': 'Place', name: 'Pocitos', address: { '@type': 'PostalAddress', streetAddress: 'Benito Blanco 900', addressCountry: 'UY' } },
+    ]);
+  });
+
+  it('carries neither address nor location without addressed locations', async () => {
+    withLocations([]);
+    renderBusiness();
+
+    await waitFor(() => expect(document.head.querySelector('script[data-page-ld]')).not.toBeNull());
+    const ld = pageLd();
+    expect(ld).not.toHaveProperty('address');
+    expect(ld).not.toHaveProperty('location');
+    expect(ld.potentialAction).toEqual({ '@type': 'ReserveAction', target: `${SITE_URL}/n/sur` });
+  });
+
+  it('writes no meta for the default business (it stays noindex)', async () => {
+    renderBusiness({ slug: 'principal' });
+
+    await settled();
+    expect(document.head.querySelector('meta[name="robots"]')).toBeNull();
+    expect(document.head.querySelector('script[data-page-ld]')).toBeNull();
+  });
+
+  it('writes no meta while the brand is still loading', async () => {
+    renderBusiness({ status: 'loading' });
+
+    await settled();
+    expect(document.head.querySelector('meta[name="robots"]')).toBeNull();
   });
 });

@@ -16,6 +16,7 @@ import Setup from './pages/Setup.jsx';
 import ForgotPassword from './pages/ForgotPassword.jsx';
 import ResetPassword from './pages/ResetPassword.jsx';
 import TenantLayout from './tenancy/TenantLayout.jsx';
+import RouteMeta from './seo/RouteMeta.jsx';
 
 // The panel (charts + socket client) is only needed by the admin: keep it out of the public bundle.
 const Admin = lazy(() => import('./pages/Admin.jsx'));
@@ -24,56 +25,40 @@ const OwnerBusinessesPage = lazy(() => import('./pages/owner/OwnerBusinessesPage
 
 export default function App() {
   return (
-    <Routes>
-      {/* The root is the site of the product (spec 27); no business is served there. The default
-          business answers at /n/<its slug> and keeps the plain routes below, so the links shared
-          before (cancel links of sent emails, bookmarks) keep working. */}
-      <Route path="/" element={<SaasSite />} />
-      <Route path="/terminos" element={<Terms />} />
-      <Route path="/privacidad" element={<Privacy />} />
-      <Route path="/disponibilidad" element={<Availability />} />
-      <Route path="/login" element={<Login />} />
-      {/* Recovering the password of a business account (spec 42). */}
-      <Route path="/recuperar" element={<ForgotPassword />} />
-      <Route path="/restablecer" element={<ResetPassword />} />
-      <Route path="/empezar" element={<Signup />} />
-      {/* The link of the email that confirms the owner (spec 34). */}
-      <Route path="/verificar" element={<VerifyEmail />} />
-      <Route path="/saas" element={<Navigate to="/" replace />} />
-      {/* The owner of the platform (spec 27): not linked from any page. */}
-      <Route path="/owner" element={<OwnerLogin />} />
-      <Route
-        path="/owner/negocios"
-        element={(
-          <Suspense fallback={null}>
-            <OwnerBusinessesPage />
-          </Suspense>
-        )}
-      />
-      <Route path="/owner/*" element={<Navigate to="/owner" replace />} />
-      <Route path="/plan/fake-checkout" element={<FakeCheckout />} />
-      <Route path="/cancelar/:token" element={<CancelBooking />} />
-      <Route
-        path="/admin/:section?"
-        element={(
-          <RequireAuth>
-            <Suspense fallback={null}>
-              <Admin />
-            </Suspense>
-          </RequireAuth>
-        )}
-      />
-
-      <Route path="/n/:slug" element={<TenantLayout />}>
-        <Route index element={<Home />} />
-        <Route path="disponibilidad" element={<Availability />} />
-        <Route path="login" element={<Login />} />
-        <Route path="recuperar" element={<ForgotPassword />} />
-        <Route path="restablecer" element={<ResetPassword />} />
-        <Route path="asistente" element={<RequireAuth><Setup /></RequireAuth>} />
-        <Route path="cancelar/:token" element={<CancelBooking />} />
+    <>
+      {/* Title, description, robots and canonical of the route (SPEC 45). */}
+      <RouteMeta />
+      <Routes>
+        {/* The root is the site of the product (spec 27); no business is served there. The default
+            business answers at /n/<its slug> and keeps the plain routes below, so the links shared
+            before (cancel links of sent emails, bookmarks) keep working. */}
+        <Route path="/" element={<SaasSite />} />
+        <Route path="/terminos" element={<Terms />} />
+        <Route path="/privacidad" element={<Privacy />} />
+        <Route path="/disponibilidad" element={<Availability />} />
+        <Route path="/login" element={<Login />} />
+        {/* Recovering the password of a business account (spec 42). */}
+        <Route path="/recuperar" element={<ForgotPassword />} />
+        <Route path="/restablecer" element={<ResetPassword />} />
+        <Route path="/empezar" element={<Signup />} />
+        {/* The link of the email that confirms the owner (spec 34). */}
+        <Route path="/verificar" element={<VerifyEmail />} />
+        <Route path="/saas" element={<Navigate to="/" replace />} />
+        {/* The owner of the platform (spec 27): not linked from any page. */}
+        <Route path="/owner" element={<OwnerLogin />} />
         <Route
-          path="admin/:section?"
+          path="/owner/negocios"
+          element={(
+            <Suspense fallback={null}>
+              <OwnerBusinessesPage />
+            </Suspense>
+          )}
+        />
+        <Route path="/owner/*" element={<Navigate to="/owner" replace />} />
+        <Route path="/plan/fake-checkout" element={<FakeCheckout />} />
+        <Route path="/cancelar/:token" element={<CancelBooking />} />
+        <Route
+          path="/admin/:section?"
           element={(
             <RequireAuth>
               <Suspense fallback={null}>
@@ -82,12 +67,32 @@ export default function App() {
             </RequireAuth>
           )}
         />
-      </Route>
 
-      {/* Legacy static URLs keep working (bookmarks, links shared before the migration). */}
-      <Route path="/index.html" element={<Navigate to="/" replace />} />
-      <Route path="/login.html" element={<Navigate to="/login" replace />} />
-      <Route path="/admin.html" element={<Navigate to="/admin" replace />} />
-    </Routes>
+        <Route path="/n/:slug" element={<TenantLayout />}>
+          <Route index element={<Home />} />
+          <Route path="disponibilidad" element={<Availability />} />
+          <Route path="login" element={<Login />} />
+          <Route path="recuperar" element={<ForgotPassword />} />
+          <Route path="restablecer" element={<ResetPassword />} />
+          <Route path="asistente" element={<RequireAuth><Setup /></RequireAuth>} />
+          <Route path="cancelar/:token" element={<CancelBooking />} />
+          <Route
+            path="admin/:section?"
+            element={(
+              <RequireAuth>
+                <Suspense fallback={null}>
+                  <Admin />
+                </Suspense>
+              </RequireAuth>
+            )}
+          />
+        </Route>
+
+        {/* Legacy static URLs keep working (bookmarks, links shared before the migration). */}
+        <Route path="/index.html" element={<Navigate to="/" replace />} />
+        <Route path="/login.html" element={<Navigate to="/login" replace />} />
+        <Route path="/admin.html" element={<Navigate to="/admin" replace />} />
+      </Routes>
+    </>
   );
 }

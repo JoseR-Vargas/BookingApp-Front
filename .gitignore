@@ -4,6 +4,8 @@ coverage/
 CLAUDE.md
 skills
 dist/
+# Server renderer of the prerender (SPEC 45): only the build uses it, never deployed.
+dist-ssr/
 .DS_Store
 .codegraph/
 

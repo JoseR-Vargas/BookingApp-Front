@@ -64,6 +64,14 @@ describe('TiltCard (SPEC 40)', () => {
     expect(card.style.getPropertyValue('--glow-x')).toBe('');
   });
 
+  // SPEC 45 guards the pointer read for the prerender; a browser without matchMedia still stays flat.
+  it('stays flat where matchMedia does not exist', () => {
+    window.matchMedia = undefined;
+    const card = renderCard();
+    fireEvent.pointerMove(card, { clientX: 200, clientY: 0, pointerType: 'mouse' });
+    expect(card.style.transform).toBe('');
+  });
+
   it('stays flat with reduced motion', () => {
     setMedia({ fine: true, reduced: true });
     const card = renderCard();
