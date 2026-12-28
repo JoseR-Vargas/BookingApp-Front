@@ -96,6 +96,7 @@ Cada paso deja el sistema funcionando y con `npm test` en verde.
 
 - **Sí:** WhatsApp es el canal principal y el email el secundario, porque el cliente elige según lo que dejó.
 - **Sí:** el recordatorio se programa dentro del backend, sin cron externo: en plataformas serverless el trabajo sin await se congela, y el proceso ya vive en el backend.
+  - **Revisado por la SPEC 46 (2026-12-27):** en Vercel el proceso no queda vivo y el timer nunca corre. En producción la vuelta la dispara un workflow de GitHub Actions cada 15 minutos (`GET /api/reminders/run`); el timer queda solo fuera de Vercel.
 - **Sí:** el registro de recordatorios enviados va en la propia reserva: la idempotencia no depende de otro servicio.
 - **Sí:** la ventana por defecto es 24 h y 3 h antes.
 - **Sí:** el texto es configurable con marcadores, con una plantilla por defecto que ya incluye todo lo necesario.
