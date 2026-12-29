@@ -41,7 +41,7 @@ afterAll(() => SCRATCH.forEach((dir) => fs.rmSync(dir, { recursive: true, force:
 
 describe('prerender (SPEC 45): the three pages', () => {
   it.each([
-    ['index.html', '/', 'Tus clientes reservan solos. Vos atendés.', LANDING_LINE],
+    ['index.html', '/', 'Reservas de citas online para tu negocio', LANDING_LINE],
     ['terminos.html', '/terminos', 'Términos y condiciones', 'Al crear una cuenta, la persona que la crea declara'],
     ['privacidad.html', '/privacidad', 'Política de privacidad', 'BookingApp no almacena números de tarjeta.'],
   ])('%s carries its h1, its real text and its meta', (file, route, heading, text) => {
@@ -81,7 +81,7 @@ describe('prerender (SPEC 45): the three pages', () => {
         name: 'BookingApp',
         url: `${SITE_URL}/`,
         logo: `${SITE_URL}/icon-512.png`,
-        contactPoint: { '@type': 'ContactPoint', telephone: '+59898115693', contactType: 'sales', areaServed: 'UY' },
+        contactPoint: { '@type': 'ContactPoint', email: 'jrvn.dev@gmail.com', contactType: 'sales', areaServed: 'UY' },
       },
     ]);
   });
@@ -127,5 +127,14 @@ describe('prerender (SPEC 45): the SPA and robots.txt', () => {
 
   it('writes robots.txt pointing at the sitemap of the site', () => {
     expect(read('robots.txt')).toBe(`User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ${SITE_URL}/sitemap.xml\n`);
+  });
+});
+
+describe('prerender (SPEC 49): the home page says what it is, with no phone number', () => {
+  it('carries the label of the demo and never the WhatsApp number', () => {
+    const html = read('index.html');
+    expect(rootOf(html)).toContain('Así reserva un cliente tuyo');
+    expect(html).not.toContain('59898115693');
+    expect(html).not.toContain('wa.me');
   });
 });

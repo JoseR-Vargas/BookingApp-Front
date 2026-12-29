@@ -1,6 +1,7 @@
 // Footer of the landing and of the legal pages (SPEC 38). A contact that is still pending (null)
 // is not shown: never a broken link. The WhatsApp contact shows the number, not the word
-// "WhatsApp": the product no longer sends WhatsApp messages (SPEC 26).
+// "WhatsApp": the product no longer sends WhatsApp messages (SPEC 26). Since SPEC 49 the owner
+// publishes only the email, so the WhatsApp field is null.
 
 import { Link } from 'react-router-dom';
 import BrandMark from '../ui/BrandMark.jsx';

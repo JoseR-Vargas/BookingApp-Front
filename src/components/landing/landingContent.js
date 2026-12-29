@@ -67,8 +67,8 @@ export const FAQ = [
 
 /** Contact of BookingApp shown in the footer. WhatsApp in international format, no "+". A null field is not shown. */
 export const CONTACT = {
-  email: null, // No email: the owner chose WhatsApp only (2026-12-12)
-  whatsapp: '59898115693',
+  email: 'jrvn.dev@gmail.com',
+  whatsapp: null, // No phone: the owner chose the email only (SPEC 49, 2026-12-29)
 };
 
 /** The live board of SPEC 40: a new sample booking every 4 s, 5 rows on screen. */

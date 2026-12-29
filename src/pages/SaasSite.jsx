@@ -56,27 +56,37 @@ export default function SaasSite() {
       <main>
         {/* SPEC 40: the hero is the ink band; the rest of the page stays on paper. */}
         <div className="landing-ink">
-          <section className="mx-auto grid max-w-page-lg items-center gap-12 px-4 py-12 md:grid-cols-[1.2fr_1fr] md:py-20">
-            <div>
+          {/* SPEC 49: on the phone the demo comes before the buttons; on desktop the buttons stay under the text. */}
+          <section className="mx-auto grid max-w-page-lg gap-10 px-4 py-12 md:grid-cols-[1.2fr_1fr] md:gap-x-12 md:gap-y-8 md:py-20">
+            <div className="md:col-start-1 md:row-start-1 md:self-end">
               {/* SPEC 45: the phrases people search, as visible text above the brand headline. */}
               <p className="mb-3 text-sm font-semibold tracking-wide text-accent">Sistema de reservas y agenda de turnos online</p>
               <h1 className="mb-6 font-display text-landing font-bold tracking-tight">
-                Tus clientes reservan solos. Vos atendés.
+                Reservas de citas online para tu negocio
               </h1>
-              <p className="mb-8 max-w-xl text-md leading-loose text-text-secondary">
-                Creá tu negocio, cargá tus servicios y horarios, y empezá a recibir reservas en minutos.
+              <p className="max-w-xl text-md leading-loose text-text-secondary">
+                Tus clientes eligen el servicio, el día y la hora desde tu página, y el turno queda en tu agenda.
                 Probalo {TRIAL_DAYS} días gratis: no se cobra nada hasta el día {TRIAL_DAYS + 1} y cancelás cuando quieras.
               </p>
-              <div className="flex flex-wrap gap-3">
-                <Button href="/empezar">Probar {TRIAL_DAYS} días gratis</Button>
-                <Button variant="secondary" href="/n/principal">Ver una demo</Button>
-              </div>
             </div>
-            <div id="demo" className="flex scroll-mt-24 flex-col items-center md:items-end">
+            <div
+              id="demo"
+              role="region"
+              aria-labelledby="demo-title"
+              className="flex scroll-mt-24 flex-col items-center md:col-start-2 md:row-span-2 md:row-start-1 md:items-end md:self-center"
+            >
+              <div className="mb-4 w-full max-w-sm text-center md:text-left">
+                <h2 id="demo-title" className="font-display text-lg font-bold">Así reserva un cliente tuyo</h2>
+                <p className="mt-1 text-sm text-text-secondary">Probalo: elegí un rubro, un día y un horario.</p>
+              </div>
               <TradePicker trades={TRADES} value={tradeId} onChange={pickTrade} />
               <TiltCard>
                 <BookingDemo key={trade.id} trade={trade} onConfirm={setPinned} />
               </TiltCard>
+            </div>
+            <div className="flex flex-wrap gap-3 md:col-start-1 md:row-start-2 md:self-start">
+              <Button href="/empezar">Probar {TRIAL_DAYS} días gratis</Button>
+              <Button variant="secondary" href="/n/principal">Ver una demo</Button>
             </div>
           </section>
           <FlapBoard pinned={pinned} />

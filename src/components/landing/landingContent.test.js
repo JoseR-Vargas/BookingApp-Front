@@ -32,8 +32,8 @@ describe('Landing content (SPEC 38)', () => {
     expect(JSON.stringify({ TRADES, FAQ, SCREENS, AGENDA_DAY, TRIAL_STEPS })).not.toMatch(/whatsapp/i);
   });
 
-  it('shows the WhatsApp number of the owner and no email', () => {
-    expect(CONTACT).toEqual({ email: null, whatsapp: '59898115693' });
+  it('shows only the email of the owner, never the WhatsApp number (SPEC 49)', () => {
+    expect(CONTACT).toEqual({ email: 'jrvn.dev@gmail.com', whatsapp: null });
   });
 
   it('declares the landing headline size as a token', () => {
