@@ -15,7 +15,7 @@ afterEach(() => restoreHttp());
 describe('SaasSite (SPEC 38): hero typography', () => {
   it('sets the headline with the landing size token', () => {
     renderSite();
-    const title = screen.getByRole('heading', { level: 1, name: 'Tus clientes reservan solos. Vos atendés.' });
+    const title = screen.getByRole('heading', { level: 1, name: 'Reservas de citas online para tu negocio' });
     expect(title).toHaveClass('text-landing');
   });
 
@@ -149,12 +149,18 @@ describe('SaasSite (SPEC 38): the trade picker drives the demo', () => {
   });
 });
 
-describe('SaasSite (SPEC 38): contact of the owner', () => {
-  it('links the WhatsApp number of the owner in the footer, without naming WhatsApp', () => {
+describe('SaasSite (SPEC 49): contact of the owner', () => {
+  it('links only the email of the owner in the footer, with no phone number', () => {
     renderSite();
     const footer = screen.getByRole('contentinfo');
-    expect(within(footer).getByRole('link', { name: '+59898115693' })).toHaveAttribute('href', 'https://wa.me/59898115693');
-    expect(footer.textContent).not.toMatch(/whatsapp/i);
+    expect(within(footer).getByRole('link', { name: 'jrvn.dev@gmail.com' })).toHaveAttribute('href', 'mailto:jrvn.dev@gmail.com');
+    expect(footer.querySelector('a[href*="wa.me"]')).toBeNull();
+    expect(footer.textContent).not.toMatch(/59898115693|whatsapp/i);
+  });
+
+  it('has no link to wa.me anywhere on the page', () => {
+    const { container } = renderSite();
+    expect(container.querySelector('a[href*="wa.me"]')).toBeNull();
   });
 });
 
@@ -297,12 +303,35 @@ describe('SaasSite (SPEC 39): real screens, a day of agenda, the trial and the p
 });
 
 describe('SaasSite (SPEC 45): the searched phrase above the headline', () => {
-  it('shows the line right above the unchanged h1', () => {
+  it('shows the line right above the h1 (the h1 changed in SPEC 49)', () => {
     renderSite();
     const title = screen.getByRole('heading', { level: 1 });
-    expect(title).toHaveTextContent(/^Tus clientes reservan solos\. Vos atendés\.$/);
+    expect(title).toHaveTextContent(/^Reservas de citas online para tu negocio$/);
     const line = screen.getByText('Sistema de reservas y agenda de turnos online');
     expect(line.tagName).toBe('P');
     expect(line.nextElementSibling).toBe(title);
+  });
+});
+
+describe('SaasSite (SPEC 49): what the page is, at first sight', () => {
+  it('says what the clients do and where the booking goes, with the trial terms', () => {
+    renderSite();
+    expect(screen.getByText(/^Tus clientes eligen el servicio, el día y la hora desde tu página, y el turno queda en tu agenda\. Probalo 21 días gratis: no se cobra nada hasta el día 22 y cancelás cuando quieras\.$/)).toBeInTheDocument();
+  });
+
+  it('labels the demo as an example of how a client books', () => {
+    renderSite();
+    const demo = screen.getByRole('region', { name: 'Así reserva un cliente tuyo' });
+    expect(within(demo).getByText('Probalo: elegí un rubro, un día y un horario.')).toBeInTheDocument();
+    expect(within(demo).getByRole('button', { name: 'Barbería' })).toBeInTheDocument();
+    expect(within(demo).getByRole('button', { name: 'Confirmar reserva' })).toBeInTheDocument();
+  });
+
+  it('puts the demo before the buttons in the document, so the phone shows it first', () => {
+    renderSite();
+    const demo = screen.getByRole('region', { name: 'Así reserva un cliente tuyo' });
+    const hero = demo.closest('section');
+    const trial = within(hero).getByRole('link', { name: 'Probar 21 días gratis' });
+    expect(demo.compareDocumentPosition(trial) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
