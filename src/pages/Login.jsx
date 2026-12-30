@@ -10,6 +10,7 @@ import Spinner from '../components/ui/Spinner.jsx';
 import { authService } from '../services/authService.js';
 import { toast } from '../ui/toast.js';
 import { useTenantPath } from '../tenancy/tenant-context.jsx';
+import { useAppManifest } from '../pwa/useAppManifest.js';
 
 const REDIRECT_DELAY_MS = 1000;
 
@@ -27,6 +28,8 @@ function Field({ id, label, spacing, ...inputProps }) {
 export default function Login() {
   const navigate = useNavigate();
   const tenantLink = useTenantPath();
+  // A page of the owner: it points at the manifest of the panel app, never the client one (spec 50).
+  useAppManifest('panel');
   const [params] = useSearchParams();
   const expired = params.get('expired') === '1';
   const redirectTimer = useRef(null);

@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { resetInstallPrompt, startInstallListeners, useInstallPrompt } from './installPrompt.js';
+import { CLIENT_DISMISSED_KEY, resetInstallPrompt, startInstallListeners, useInstallPrompt } from './installPrompt.js';
 
 const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36';
 const IPHONE_SAFARI = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1';
@@ -111,6 +111,19 @@ describe('useInstallPrompt (spec 37)', () => {
     expect(localStorage.getItem('install-prompt:dismissed')).toBe('1');
     expect(result.current.state).toBe('can-install');
     expect(renderHook(() => useInstallPrompt()).result.current.dismissed).toBe(true);
+  });
+
+  it('remembers the client card on its own key, so closing one invitation never hides the other (spec 50)', () => {
+    const client = renderHook(() => useInstallPrompt({ dismissKey: CLIENT_DISMISSED_KEY })).result;
+    const panel = renderHook(() => useInstallPrompt()).result;
+    act(() => { client.current.dismiss(); });
+    expect(localStorage.getItem('install-prompt:client:dismissed')).toBe('1');
+    expect(localStorage.getItem('install-prompt:dismissed')).toBeNull();
+    expect(client.current.dismissed).toBe(true);
+    expect(panel.current.dismissed).toBe(false);
+    act(() => { panel.current.dismiss(); });
+    localStorage.removeItem('install-prompt:client:dismissed');
+    expect(renderHook(() => useInstallPrompt({ dismissKey: CLIENT_DISMISSED_KEY })).result.current.dismissed).toBe(false);
   });
 
   it('does not break when localStorage is not available', () => {

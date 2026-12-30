@@ -142,3 +142,13 @@ Sin colecciones nuevas.
 | El service worker registrado en las páginas públicas deja una versión vieja | Sigue guardando solo `offline.html`; nada del sitio queda en caché |
 | La ruta pública del manifest del cliente permite averiguar qué negocios existen | Responde lo mismo que la portada pública (nombre y logo) y 404 para el que no responde |
 | iPhone con iOS anterior a 16.4 | La guía funciona igual; solo se agrega a la pantalla de inicio |
+
+## Estado de la implementación (2026-12-30)
+
+**Construido y probado con tests (pasos 1 a 4):**
+
+- Backend: `GET /api/manifest?tenant=<slug>&app=<client|panel>` (`src/branding/domain/app-kind.ts`, `src/branding/application/use-cases/get-manifest.use-case.ts`, `src/branding/infrastructure/http/manifest.controller.ts`), con sus pruebas de caso de uso e integración y `docs/installable-app.md`.
+- Front: `useAppManifest('client' | 'panel')` en las páginas públicas (`Home`, `Availability`, `CancelBooking`) y en las del dueño (`Admin`, `Login`, `Setup`); `CLIENT_DISMISSED_KEY` en `src/pwa/installPrompt.js`; `ClientInstallCard` en `ConfirmationModal` y `ClientInstallButton` en el `Navbar` de la portada y en el encabezado de disponibilidad (`src/components/pwa/`).
+- `public/offline.html` ya no dice "tu panel": ahora también lo ve el cliente.
+
+**Pendiente: paso 5, la prueba en celulares reales** (después del deploy).

@@ -1,5 +1,9 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+
+// The card decides on its own when to show (tested in ClientInstall.test.jsx); here only its place matters.
+vi.mock('../pwa/ClientInstallCard.jsx', () => ({ default: () => <div data-testid="client-install-card-slot" /> }));
+
 import ConfirmationModal from './ConfirmationModal.jsx';
 
 const details = (overrides = {}) => ({
@@ -43,5 +47,11 @@ describe('ConfirmationModal', () => {
     (await screen.findByRole('button', { name: 'Entendido' })).click();
 
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('offers the app of the business right after booking (spec 50)', async () => {
+    renderModal();
+    const dialog = await screen.findByRole('dialog', { name: '¡Reserva Confirmada!' });
+    expect(within(dialog).getByTestId('client-install-card-slot')).toBeInTheDocument();
   });
 });

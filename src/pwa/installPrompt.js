@@ -6,7 +6,10 @@
 
 import { useSyncExternalStore } from 'react';
 
-const DISMISSED_KEY = 'install-prompt:dismissed';
+/** The card of the panel was closed on this phone (spec 37). */
+export const PANEL_DISMISSED_KEY = 'install-prompt:dismissed';
+/** The card of the client app was closed on this phone (spec 50): its own key, so one never hides the other. */
+export const CLIENT_DISMISSED_KEY = 'install-prompt:client:dismissed';
 
 let deferred = null;
 let installed = false;
@@ -38,9 +41,9 @@ function currentState() {
   return 'unavailable';
 }
 
-const readDismissed = () => {
+const readDismissed = (key) => {
   try {
-    return window.localStorage.getItem(DISMISSED_KEY) === '1';
+    return window.localStorage.getItem(key) === '1';
   } catch {
     return false;
   }
@@ -98,23 +101,24 @@ const install = async () => {
   }
 };
 
-const dismiss = () => {
+const dismissOn = (key) => {
   try {
-    window.localStorage.setItem(DISMISSED_KEY, '1');
+    window.localStorage.setItem(key, '1');
   } catch {
     // Without storage the card comes back next time: nothing to break.
   }
   emit();
 };
 
-export function useInstallPrompt() {
+/** `dismissKey` names the card that is closed: the one of the panel unless told otherwise (spec 50). */
+export function useInstallPrompt({ dismissKey = PANEL_DISMISSED_KEY } = {}) {
   // `version` changes with every emit, so the snapshot changes and React renders again.
   useSyncExternalStore(subscribe, () => version);
   return {
     state: currentState(),
     needsSafari: isIos() && needsSafari(),
-    dismissed: readDismissed(),
+    dismissed: readDismissed(dismissKey),
     install,
-    dismiss,
+    dismiss: () => dismissOn(dismissKey),
   };
 }

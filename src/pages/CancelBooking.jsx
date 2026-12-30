@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useTenantPath } from '../tenancy/tenant-context.jsx';
+import { useAppManifest } from '../pwa/useAppManifest.js';
 import Button from '../components/ui/Button.jsx';
 import ConfirmDialog from '../components/ui/ConfirmDialog.jsx';
 import Spinner from '../components/ui/Spinner.jsx';
@@ -57,6 +58,8 @@ function BookAgain() {
 
 export default function CancelBooking() {
   const { token } = useParams();
+  // A public page of the business: it belongs to its client app (spec 50).
+  useAppManifest('client');
   // kind: loading | notFound | loadError | booking (summary.state tells the rest) | done
   const [view, setView] = useState({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);

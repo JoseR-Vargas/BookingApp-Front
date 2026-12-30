@@ -7,6 +7,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTenantPath } from '../tenancy/tenant-context.jsx';
 import BookingModal from '../components/booking/BookingModal.jsx';
+import ClientInstallButton from '../components/pwa/ClientInstallButton.jsx';
+import { useAppManifest } from '../pwa/useAppManifest.js';
 import Container from '../components/layout/Container.jsx';
 import BrandMark from '../components/ui/BrandMark.jsx';
 import Button from '../components/ui/Button.jsx';
@@ -25,6 +27,8 @@ function Notice({ children }) {
 
 function AvailabilityPage() {
   const tenantLink = useTenantPath();
+  // The public page of a business is installable as its client app (spec 50).
+  useAppManifest('client');
   const [status, setStatus] = useState('loading'); // loading | ready | error
   const [data, setData] = useState(null);
   const [serviceId, setServiceId] = useState(undefined);
@@ -163,6 +167,8 @@ function AvailabilityPage() {
           <Link to={tenantLink('/')} className="flex items-center no-underline">
             <BrandMark textClassName="font-display text-lg font-bold tracking-wide text-text-primary" logoClassName="h-8 w-8" />
           </Link>
+          {/* Fixed entry of the client app (spec 50): it renders only on a phone without the app. */}
+          <ClientInstallButton className="shrink-0" />
         </header>
         <h1 className="mb-1 font-display text-2xl leading-tight font-bold sm:text-3xl">Turnos disponibles</h1>
         <p className="mb-5 text-sm text-text-secondary sm:mb-6 sm:text-base">Toca una hora para reservarla.</p>

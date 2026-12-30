@@ -36,6 +36,25 @@ describe('useAppManifest (spec 37)', () => {
     expect(links()).toHaveLength(0);
   });
 
+  it('points the public pages at the manifest of the client app (spec 50)', () => {
+    renderHook(() => useAppManifest('client'));
+    expect(links()).toHaveLength(1);
+    expect(links()[0].getAttribute('href')).toBe('/api/manifest?tenant=sur&app=client');
+  });
+
+  it('keeps the panel on its manifest when it is asked for by name (spec 50)', () => {
+    renderHook(() => useAppManifest('panel'));
+    expect(links()[0].getAttribute('href')).toBe('/api/manifest?tenant=sur');
+  });
+
+  it('never leaves two manifests when a page of the panel and a public page meet (spec 50)', () => {
+    const panel = renderHook(() => useAppManifest('panel'));
+    renderHook(() => useAppManifest('client'));
+    expect(links()).toHaveLength(1);
+    panel.unmount();
+    expect(links().length).toBeLessThanOrEqual(1);
+  });
+
   it('adds nothing when the address names no business', () => {
     tenant.slug = '';
     renderHook(() => useAppManifest());
