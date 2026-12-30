@@ -4,6 +4,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useAppManifest } from '../pwa/useAppManifest.js';
 import ProfessionalsTab from '../components/admin/config/ProfessionalsTab.jsx';
 import ScheduleTab from '../components/admin/config/ScheduleTab.jsx';
 import ServicesTab from '../components/admin/config/ServicesTab.jsx';
@@ -21,6 +22,8 @@ import { useReturnToChecklist } from './setup/useReturnToChecklist.js';
 
 export default function Setup() {
   const tenantLink = useTenantPath();
+  // A page of the owner: it points at the manifest of the panel app, never the client one (spec 50).
+  useAppManifest('panel');
   const [index, setIndex] = useState(0);
   const [catalog, setCatalog] = useState(null);
   const [error, setError] = useState('');

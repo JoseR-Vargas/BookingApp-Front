@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import ClientInstallButton from '../pwa/ClientInstallButton.jsx';
 import BrandMark from '../ui/BrandMark.jsx';
 import Button from '../ui/Button.jsx';
 import Container from './Container.jsx';
@@ -75,6 +76,10 @@ export default function Navbar({ onReserve }) {
                 >
                   Reservar Cita
                 </Button>
+              </li>
+              {/* Fixed entry of the client app (spec 50): it renders only on a phone without the app. */}
+              <li className="max-lg:text-center">
+                <ClientInstallButton className="lg:ml-2 lte-md:mt-1 lte-md:w-full" />
               </li>
             </ul>
           </div>

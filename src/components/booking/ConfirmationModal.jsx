@@ -1,5 +1,6 @@
 import { DialogTitle } from '@headlessui/react';
 import { formatLongDateUTC, formatMoney } from '../../utils/format.js';
+import ClientInstallCard from '../pwa/ClientInstallCard.jsx';
 import Button from '../ui/Button.jsx';
 import Modal from '../ui/Modal.jsx';
 
@@ -57,6 +58,9 @@ export default function ConfirmationModal({ open, onClose, details }) {
           <p className="mb-6 text-[0.875em] leading-loose text-text-secondary cq-compact:mb-3 cq-compact:text-[0.8rem] cq-compact:leading-snug">
             Te enviamos la confirmación a <strong>{details.email}</strong>
           </p>
+
+          {/* The moment the client knows they will come back: offer the app of the business (spec 50). */}
+          <ClientInstallCard />
 
           <Button size="cta" onClick={onClose}>
             Entendido

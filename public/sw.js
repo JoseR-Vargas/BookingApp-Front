@@ -1,4 +1,5 @@
-// Service worker of the panel (spec 37). It does ONE thing: when the person opens the panel with no connection
+// Service worker of the panel (spec 37) and, since spec 50, of the client app of each business too: both are
+// registered from the same file. It does ONE thing: when the person opens the panel with no connection
 // it shows `offline.html` instead of the browser's error page. It is also what makes the app installable.
 //
 // It keeps NOTHING else: no API answer, no booking, no client, no page of the panel. A phone that is lost or

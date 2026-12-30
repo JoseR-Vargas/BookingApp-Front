@@ -67,7 +67,7 @@ export default function Admin() {
   // blank out during the fade-out; only `deleteOpen` decides visibility.
   const [logoutOpen, setLogoutOpen] = useState(false);
   // Installing the app (spec 37): the same offer is a card on the page and an entry of the user menu.
-  useAppManifest();
+  useAppManifest('panel');
   const install = useInstallPrompt();
   const [guideOpen, setGuideOpen] = useState(false);
   const installOffered = install.state === 'can-install' || install.state === 'ios-guide';

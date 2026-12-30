@@ -9,14 +9,15 @@ const STEPS = [
   { icon: 'fa-circle-check', text: 'Toca Añadir, arriba a la derecha. El ícono de tu negocio aparece junto a tus otras apps.' },
 ];
 
-export default function InstallAppGuide({ open, onClose, needsSafari }) {
+// `title` lets the client app (spec 50) speak of its own app instead of BookingApp.
+export default function InstallAppGuide({ open, onClose, needsSafari, title = 'Instala BookingApp en tu iPhone' }) {
   return (
     <Dialog open={open} role="alertdialog" onClose={onClose} className="relative z-1055">
       <DialogBackdrop className="fixed inset-0 bg-black/50" />
       <div className="fixed inset-0 flex items-center justify-center overflow-y-auto p-4">
         <DialogPanel className="w-full max-w-md rounded-xl border border-overlay-line bg-overlay text-foreground shadow-xl">
           <div className="border-b border-overlay-header px-4 py-3">
-            <DialogTitle as="h3" className="font-bold text-foreground">Instala BookingApp en tu iPhone</DialogTitle>
+            <DialogTitle as="h3" className="font-bold text-foreground">{title}</DialogTitle>
           </div>
           <div className="p-4 text-sm">
             {needsSafari && (
