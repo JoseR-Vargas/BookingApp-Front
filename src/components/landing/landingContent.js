@@ -41,15 +41,15 @@ export const TRADES = [
   },
 ];
 
-/** The five questions of SPEC 38, answered with what the product already does (SPECS 18, 35, 37). */
+/** The five questions of SPEC 38, answered with what the product already does (SPECS 18, 37, 51). */
 export const FAQ = [
   {
     question: '¿Me cobran durante la prueba?',
-    answer: 'No. Autorizás tu tarjeta en Mercado Pago y no se cobra nada durante 21 días. El primer cobro es el día 22.',
+    answer: 'No. 21 días gratis, sin tarjeta. Al terminar eliges un plan para seguir.',
   },
   {
     question: '¿Cómo cancelo?',
-    answer: 'Desde tu panel, en Plan. Si cancelás antes del día 22, no se cobra nada.',
+    answer: 'Durante la prueba no hay nada que cancelar: si no elegís un plan, no se cobra nada. Con un plan pago, cancelás desde tu panel, en Plan.',
   },
   {
     question: '¿Mis clientes necesitan crear cuenta?',
@@ -137,9 +137,9 @@ export const AGENDA_DAY = [
   },
 ];
 
-/** The free trial of Mercado Pago (SPECS 35 and 39) as three days. */
+/** The free trial with no card (SPECS 39 and 51) as three days. */
 export const TRIAL_STEPS = [
-  { day: 1, title: 'Autorizás la tarjeta', detail: 'En Mercado Pago. No se cobra nada.' },
-  { day: 21, title: 'Último día para cancelar', detail: 'Cancelás desde el panel y no pagás.' },
-  { day: 22, title: 'Primer cobro', detail: 'El precio del plan que elegiste.' },
+  { day: 1, title: 'Creás tu negocio', detail: 'Sin tarjeta. No se cobra nada.' },
+  { day: 21, title: 'Último día de la prueba', detail: 'Tenés todo el plan Pro hasta hoy.' },
+  { day: 22, title: 'Elegís un plan', detail: 'Para seguir recibiendo reservas.' },
 ];

@@ -17,7 +17,7 @@ const withPrices = () => installMockHttp(vi.fn(async () => ({
 
 afterEach(() => restoreHttp());
 
-describe('SaasSite (spec 35): the 21 days are free and a card is asked for', () => {
+describe('SaasSite (specs 35 and 51): the 21 days are free and no card is asked for', () => {
   it('shows the two paid plans, each with its price after the 21 days free', async () => {
     withPrices();
     renderSite();
@@ -48,15 +48,14 @@ describe('SaasSite (spec 35): the 21 days are free and a card is asked for', () 
     expect(negocio).toHaveAttribute('href', '/empezar?plan=negocio');
   });
 
-  it('says plainly that a card is asked for and nothing is charged until day 22, and that it can be cancelled', async () => {
+  it('says plainly that the 21 days are free and with no card, and that a plan is chosen at the end (spec 51)', async () => {
     withPrices();
     renderSite();
     await screen.findByText('$ 410 UYU/mes');
     const notice = screen.getByTestId('trial-terms');
-    expect(notice).toHaveTextContent('Te pedimos una tarjeta para empezar');
-    expect(notice).toHaveTextContent('No se cobra nada durante 21 días');
-    expect(notice).toHaveTextContent('Cancela antes y no pagas');
-    expect(screen.queryByText(/sin tarjeta/i)).not.toBeInTheDocument();
+    expect(notice).toHaveTextContent('21 días gratis, sin tarjeta. Al terminar eliges un plan para seguir.');
+    expect(document.body).not.toHaveTextContent(/pedimos una tarjeta|autoriz\w* (la|tu) tarjeta/i);
+    expect(document.body).not.toHaveTextContent(/Mercado Pago/);
   });
 
   it('keeps the hero and the closing call to the trial', async () => {

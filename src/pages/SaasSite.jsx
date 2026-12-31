@@ -26,8 +26,8 @@ const priceText = (price) => {
   return `$ ${new Intl.NumberFormat('es-UY').format(price.amount)} ${price.currency}/mes`;
 };
 
-// The 21 days are the free trial of Mercado Pago (spec 35): a card is asked for and nothing is charged
-// until day 22. There is no free plan to stay in: the trial is of the paid ones.
+// The 21 days are the free trial of the plan Pro, with no card (spec 51): at the end the business
+// chooses a plan to go on. There is no free plan to stay in: the trial is of the paid ones.
 const TRIAL_DAYS = 21;
 const PAID_PLANS = PLANS.filter((plan) => plan.id !== 'gratis');
 
@@ -66,7 +66,7 @@ export default function SaasSite() {
               </h1>
               <p className="max-w-xl text-md leading-loose text-text-secondary">
                 Tus clientes eligen el servicio, el día y la hora desde tu página, y el turno queda en tu agenda.
-                Probalo {TRIAL_DAYS} días gratis: no se cobra nada hasta el día {TRIAL_DAYS + 1} y cancelás cuando quieras.
+                Probalo {TRIAL_DAYS} días gratis, sin tarjeta. Al terminar eliges un plan para seguir.
               </p>
             </div>
             <div

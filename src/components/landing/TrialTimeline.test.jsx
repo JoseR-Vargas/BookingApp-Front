@@ -8,17 +8,16 @@ describe('TrialTimeline (SPEC 39)', () => {
     const terms = screen.getByTestId('trial-terms');
     const steps = within(terms).getAllByRole('listitem');
     expect(steps.map((step) => within(step).getByText(/^Día \d+$/).textContent)).toEqual(['Día 1', 'Día 21', 'Día 22']);
-    expect(steps[0]).toHaveTextContent('Autorizás la tarjeta');
-    expect(steps[0]).toHaveTextContent('No se cobra nada.');
-    expect(steps[1]).toHaveTextContent('Último día para cancelar');
-    expect(steps[2]).toHaveTextContent('Primer cobro');
+    expect(steps[0]).toHaveTextContent('Creás tu negocio');
+    expect(steps[0]).toHaveTextContent('Sin tarjeta. No se cobra nada.');
+    expect(steps[1]).toHaveTextContent('Último día de la prueba');
+    expect(steps[2]).toHaveTextContent('Elegís un plan');
   });
 
-  it('keeps the plain words about the card and the cancellation', () => {
+  it('says plainly that the trial asks for no card and a plan is chosen at the end (spec 51)', () => {
     render(<TrialTimeline trialDays={21} />);
     const terms = screen.getByTestId('trial-terms');
-    expect(terms).toHaveTextContent('Te pedimos una tarjeta para empezar');
-    expect(terms).toHaveTextContent('No se cobra nada durante 21 días');
-    expect(terms).toHaveTextContent('Cancela antes y no pagas');
+    expect(terms).toHaveTextContent('21 días gratis, sin tarjeta. Al terminar eliges un plan para seguir.');
+    expect(terms).not.toHaveTextContent(/tarjeta para empezar|Mercado Pago/);
   });
 });

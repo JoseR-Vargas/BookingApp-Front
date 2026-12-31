@@ -47,6 +47,9 @@ test.describe('business sign-up, end to end', () => {
 
   test('a visitor creates a business, lands in the wizard and sees the trial in the panel', async ({ page }) => {
     await page.goto('/empezar');
+    // SPEC 51: no plan to choose and no card: the trial is the Pro one of 21 days.
+    await expect(page.getByRole('radio')).toHaveCount(0);
+    await expect(page.getByText('21 días gratis, sin tarjeta. Al terminar eliges un plan para seguir.')).toBeVisible();
     await page.getByLabel('Nombre del negocio').fill('[TEST] Alta UI');
     await page.getByLabel('Dirección de tu negocio').fill(UI_SLUG);
     await page.getByLabel('Tu nombre').fill('Ana');

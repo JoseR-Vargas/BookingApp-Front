@@ -13,8 +13,8 @@ const SECTIONS = [
   {
     title: '2. Prueba gratis y planes',
     paragraphs: [
-      'Los planes pagos incluyen una prueba gratis de 21 días. Para empezarla se autoriza una tarjeta a través de Mercado Pago; durante la prueba no se cobra nada.',
-      'Si la suscripción no se cancela antes del día 22, Mercado Pago realiza el primer cobro del plan elegido y luego cobra cada mes de forma automática.',
+      'Cada negocio nuevo empieza con una prueba gratis de 21 días del plan Pro, sin tarjeta. Durante la prueba no se cobra nada.',
+      'Al terminar la prueba, el negocio elige un plan para seguir. Una vez elegido un plan pago, Mercado Pago lo cobra cada mes de forma automática.',
       'Los precios vigentes se publican en la portada. Un cambio de precio se informa con anticipación por correo.',
     ],
   },
