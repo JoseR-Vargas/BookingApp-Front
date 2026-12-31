@@ -61,12 +61,14 @@ function AvailabilityPage() {
 
   const book = (date, time, professional) => {
     setPicker(null);
-    setPrefill({ serviceId: data.serviceId, date, time, professionalId: professional.id, locationId: data.locationId });
+    setPrefill({ serviceId: data.serviceId, date, time, professionalId: professional?.id, locationId: data.locationId });
     setBookingOpen(true);
   };
 
   const pickTime = (date, time, professionals) => {
-    if (professionals.length === 1) book(date, time, professionals[0]);
+    // A service without professional (SPEC 52) has nobody to choose.
+    if (data.mode === 'location') book(date, time, null);
+    else if (professionals.length === 1) book(date, time, professionals[0]);
     else setPicker({ date, time, professionals });
   };
 

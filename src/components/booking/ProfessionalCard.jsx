@@ -27,16 +27,20 @@ export default function ProfessionalCard({ professional, selected, onSelect }) {
           <h6 className="mb-2 font-semibold text-text-primary cq-compact:mb-0 cq-compact:text-[0.95rem] cq-compact:leading-snug">
             {professional.name}
           </h6>
-          <p className="mb-2 text-[0.9rem] leading-loose text-text-secondary cq-compact:mb-0.5 cq-compact:text-[0.85rem] cq-compact:leading-snug">
-            {professional.specialty}
-          </p>
+          {professional.specialty && (
+            <p className="mb-2 text-[0.9rem] leading-loose text-text-secondary cq-compact:mb-0.5 cq-compact:text-[0.85rem] cq-compact:leading-snug">
+              {professional.specialty}
+            </p>
+          )}
           <div className="flex justify-center gap-4 text-text-muted cq-compact:justify-start cq-compact:gap-3 cq-compact:text-[0.8rem]">
             <small className="text-[0.875em] text-text-secondary cq-compact:text-[0.8rem]">
               {professional.rating}
             </small>
-            <small className="ml-2 text-[0.875em] text-text-secondary cq-compact:ml-0 cq-compact:text-[0.8rem]">
-              {professional.experience}
-            </small>
+            {professional.experience && (
+              <small className="ml-2 text-[0.875em] text-text-secondary cq-compact:ml-0 cq-compact:text-[0.8rem]">
+                {professional.experience}
+              </small>
+            )}
           </div>
         </div>
       </div>

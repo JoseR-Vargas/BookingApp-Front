@@ -10,7 +10,7 @@ import { buildBookingPayload, checkAvailability, createBooking } from '../../ser
 import { useBooking } from '../../state/bookingState.jsx';
 import { useCatalog } from '../../state/catalogState.jsx';
 import { toast } from '../../ui/toast.js';
-import { getServiceIds, getTotalPrice } from '../../utils/serviceSelection.js';
+import { getServiceIds, getTotalPrice, isLocationSelection } from '../../utils/serviceSelection.js';
 import Button from '../ui/Button.jsx';
 import Modal from '../ui/Modal.jsx';
 import Spinner from '../ui/Spinner.jsx';
@@ -47,8 +47,9 @@ function CloseIcon() {
 }
 
 /**
- * @param prefill {{serviceId: string, date: string, time: string, professionalId: string, locationId?: string}} [prefill] a turn picked
+ * @param prefill {{serviceId: string, date: string, time: string, professionalId?: string, locationId?: string}} [prefill] a turn picked
  *   elsewhere (the public availability page, SPEC 07): every opening starts with it chosen, on the client form step.
+ *   Without `professionalId` only for a service without professional (SPEC 52).
  */
 export default function BookingModal({ open, onClose, prefill }) {
   const booking = useBooking();
@@ -87,7 +88,7 @@ export default function BookingModal({ open, onClose, prefill }) {
     if (!prefill || prefillApplied.current || catalog.status !== 'ready') return;
     const service = catalog.services.find((candidate) => candidate.id === prefill.serviceId);
     const professional = catalog.professionals.find((candidate) => candidate.id === prefill.professionalId);
-    if (!service || !professional) return;
+    if (!service || (!professional && !isLocationSelection([service]))) return;
     // With several locations the turn belongs to one of them; a prefill without a valid one is ignored.
     const location = (catalog.locations || []).find((candidate) => candidate.id === prefill.locationId);
     if (askLocation && !location) return;
@@ -95,7 +96,7 @@ export default function BookingModal({ open, onClose, prefill }) {
     toggleService(service);
     if (askLocation) setLocation(location);
     setDate(prefill.date);
-    setProfessional(professional);
+    if (professional) setProfessional(professional);
     setTime(prefill.time);
     setStep(LAST_STEP);
   }, [open, prefill, catalog.status, catalog.services, catalog.professionals, catalog.locations, askLocation, toggleService, setLocation, setDate, setProfessional, setTime, setStep]);
@@ -120,7 +121,7 @@ export default function BookingModal({ open, onClose, prefill }) {
           return false;
         }
         // Times belong to a professional, so the professional comes before the time.
-        if (!current.selectedProfessional) {
+        if (!current.selectedProfessional && !isLocationSelection(current.selectedServices)) {
           toast.error('Por favor selecciona un profesional');
           return false;
         }
@@ -162,15 +163,17 @@ export default function BookingModal({ open, onClose, prefill }) {
       try {
         const ids = getServiceIds(services);
         available = location
-          ? await checkAvailability(date, time, professional.id, ids, location.id)
-          : await checkAvailability(date, time, professional.id, ids);
+          ? await checkAvailability(date, time, professional?.id, ids, location.id)
+          : await checkAvailability(date, time, professional?.id, ids);
       } catch {
         available = true;
       }
       if (!available) {
         toast.error(
-          'Lo sentimos, ' + professional.name + ' ya tiene una reserva para ' + date + ' a las ' + time
-            + '. Por favor selecciona otra hora o profesional.',
+          professional
+            ? 'Lo sentimos, ' + professional.name + ' ya tiene una reserva para ' + date + ' a las ' + time
+              + '. Por favor selecciona otra hora o profesional.'
+            : 'Lo sentimos, ya hay una reserva para ' + date + ' a las ' + time + '. Por favor selecciona otra hora.',
         );
         return;
       }
@@ -186,7 +189,7 @@ export default function BookingModal({ open, onClose, prefill }) {
         // the HTML-escaped value). The payload sent to the backend is still the escaped one.
         setConfirmation({
           serviceNames: services.map((service) => service.name),
-          professionalName: professional.name,
+          professionalName: professional ? professional.name : null,
           locationName: location ? location.name : null,
           date,
           time,

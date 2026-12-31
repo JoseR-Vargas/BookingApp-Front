@@ -4,7 +4,7 @@
 // `eventListenersRegistered` is gone: React owns event wiring, so there is nothing to register.
 
 import { createContext, useContext, useMemo, useReducer } from 'react';
-import { offersAllServices, toggleService } from '../utils/serviceSelection.js';
+import { isLocationSelection, offersAllServices, toggleService } from '../utils/serviceSelection.js';
 
 export const initialBookingState = {
   currentStep: 1,
@@ -75,12 +75,13 @@ export function BookingProvider({ children }) {
   const value = useMemo(() => ({
     state,
     ...actions,
-    // Legacy isValid(): the four selections are all present (at least one service).
+    // Legacy isValid(): the four selections are all present (at least one service). Services without
+    // professional (SPEC 52) need no professional.
     isValid: () => !!(
       state.selectedServices.length > 0
       && state.selectedDate
       && state.selectedTime
-      && state.selectedProfessional
+      && (state.selectedProfessional || isLocationSelection(state.selectedServices))
     ),
   }), [state, actions]);
 

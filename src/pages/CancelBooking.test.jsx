@@ -48,6 +48,15 @@ describe('CancelBooking page', () => {
     expect(screen.getByText('Cargando tu reserva...')).toBeInTheDocument();
   });
 
+  it('shows no professional line for a booking without one (SPEC 52)', async () => {
+    getCancellation.mockResolvedValue({ ...summary(), professional: null });
+
+    renderPage();
+
+    expect(await screen.findByText('10:30')).toBeInTheDocument();
+    expect(screen.queryByText('Profesional:')).not.toBeInTheDocument();
+  });
+
   it('shows what is being cancelled and warns about the cutoff when it is cancellable', async () => {
     getCancellation.mockResolvedValue(summary());
 

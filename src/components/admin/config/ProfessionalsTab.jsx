@@ -160,7 +160,7 @@ function ProfessionalForm({ professional, locations, onSaved, onCancel }) {
             <Field id="professional-specialty" label="Especialidad">
               <input id="professional-specialty" data-testid="professional-specialty-input" type="text" className={CONTROL} {...bind('specialty')} />
             </Field>
-            <Field id="professional-experience" label="Experiencia">
+            <Field id="professional-experience" label="Experiencia (opcional)">
               <input id="professional-experience" data-testid="professional-experience-input" type="text" className={CONTROL} {...bind('experience')} />
             </Field>
           </div>

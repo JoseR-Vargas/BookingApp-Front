@@ -184,3 +184,14 @@ describe('getProfessionalNames', () => {
     expect(getProfessionalNames(undefined)).toEqual([]);
   });
 });
+
+describe('bookings without professional (SPEC 52)', () => {
+  const alone = mk({ professional: null });
+  const withOne = mk({ professional: { name: 'Zoe' } });
+
+  it('are named, listed last and filtered as "Sin profesional"', () => {
+    expect(getProfessionalName(alone)).toBe('Sin profesional');
+    expect(getProfessionalNames([alone, withOne])).toEqual(['Zoe', 'Sin profesional']);
+    expect(filterByProfessional([alone, withOne], 'Sin profesional')).toEqual([alone]);
+  });
+});

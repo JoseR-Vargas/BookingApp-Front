@@ -8,5 +8,6 @@ export const serviceSchema = z.object({
   name: z.string().trim().min(1, 'El nombre es obligatorio'),
   price: z.string().min(1, 'Ingresa el precio'),
   duration: z.string().min(1, 'Ingresa la duración'),
-  professionals: z.array(z.string()).min(1, 'Selecciona al menos un profesional'),
+  // Empty: the client books the service directly, without professional (SPEC 52).
+  professionals: z.array(z.string()),
 });

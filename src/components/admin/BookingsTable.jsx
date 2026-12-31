@@ -111,7 +111,7 @@ function BookingRow({ booking, professionalPhotos, onDelete, onCancel }) {
           name must then be cut with an ellipsis instead of painting over the notes column. */}
       <td className={`${TD} max-w-56 min-w-44 overflow-hidden`} data-order={professionalName} data-search={professionalName}>
         <div className="flex min-w-0 items-center gap-2">
-          <ProfessionalAvatar name={professionalName} photoUrl={professionalPhotos[professionalId]} size="sm" />
+          {booking.professional !== null && <ProfessionalAvatar name={professionalName} photoUrl={professionalPhotos[professionalId]} size="sm" />}
           <span className="truncate">{professionalName}</span>
         </div>
       </td>

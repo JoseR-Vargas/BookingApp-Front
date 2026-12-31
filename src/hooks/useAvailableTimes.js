@@ -10,6 +10,8 @@
 // times, no count and no request. Once one is, a single request per date + services answers for
 // everyone and the professional only filters the response client-side, so switching never refetches.
 // Deliberate improvement over legacy, which left stale/unfiltered slots after a date change.
+// Services without professional (SPEC 52) use the agenda of the location: the caller passes
+// LOCATION_AGENDA instead of a professional id and the free times come in `times`.
 // Responses of superseded requests are ignored. If the lookup fails for good, a local grid stands in.
 
 import { useEffect, useState } from 'react';
@@ -18,10 +20,14 @@ import { toast } from '../ui/toast.js';
 import { isMobileDevice, isSlowConnection } from '../utils/device.js';
 import { getFallbackSchedule } from '../utils/schedule.js';
 
+/** Whose times to show for services without professional: the ones of the location. */
+export const LOCATION_AGENDA = Symbol('location');
+
 const MAX_RETRIES = 2;
 const WARNING_DURATION = 10000;
 
 const NO_DATE_TEXT = 'Selecciona una fecha primero';
+const NO_LOCATION_TEXT = 'Selecciona un local primero';
 const NO_PROFESSIONAL_TEXT = 'Selecciona un profesional primero';
 const PICK_TIME_TEXT = 'Selecciona una hora';
 const NO_TIMES_TEXT = 'No hay horarios disponibles';
@@ -50,6 +56,7 @@ function isRetryable(error) {
 function pickTimes(result, professionalId) {
   if (result.fallbackTimes) return result.fallbackTimes;
   if (result.closed) return [];
+  if (professionalId === LOCATION_AGENDA) return (result.times || []).map(({ time }) => time);
   const professional = result.professionals.find((p) => p.id === professionalId);
   return professional ? professional.slots : [];
 }
@@ -65,16 +72,17 @@ function describeTimes(result, professionalId) {
 
 /**
  * @param {string|null} date  'YYYY-MM-DD' or null
- * @param {string|null} professionalId  whose free times to show; null shows none (and asks for no data)
+ * @param {string|symbol|null} professionalId  whose free times to show (or LOCATION_AGENDA); null shows none (and asks for no data)
  * @param {string[]} serviceIds  ids of the selected services (the booking window is their total duration)
  * @param {string} [locationId]  SPEC 08: the location whose hours and professionals apply (default location when left out)
+ * @param {{needsLocation?: boolean}} [options]  needsLocation: the times wait for a location, not for a professional
  * @returns {{
  *   placeholder: string,  // text of the empty first <option>
  *   slots: string[],      // the selectable free start times, 'HH:MM'
  *   settled: boolean,     // true when `slots` is final (not loading / retrying)
  * }}
  */
-export function useAvailableTimes(date, professionalId, serviceIds, locationId) {
+export function useAvailableTimes(date, professionalId, serviceIds, locationId, { needsLocation = false } = {}) {
   const [remote, setRemote] = useState(null);
   // A string key keeps the effect stable while callers pass a fresh array on every render.
   const servicesKey = serviceIds.join(',');
@@ -105,7 +113,7 @@ export function useAvailableTimes(date, professionalId, serviceIds, locationId) 
           phase: 'ready',
           mobile,
           attempt,
-          result: { closed: Boolean(availability.closed), professionals: availability.professionals },
+          result: { closed: Boolean(availability.closed), professionals: availability.professionals, times: availability.times },
         });
       } catch (error) {
         if (cancelled) return;
@@ -149,7 +157,7 @@ export function useAvailableTimes(date, professionalId, serviceIds, locationId) 
   }
 
   if (!professionalId) {
-    return { placeholder: NO_PROFESSIONAL_TEXT, slots: [], settled: true };
+    return { placeholder: needsLocation ? NO_LOCATION_TEXT : NO_PROFESSIONAL_TEXT, slots: [], settled: true };
   }
 
   // `remote` may still describe the previous date/services for one render: treat it as loading.

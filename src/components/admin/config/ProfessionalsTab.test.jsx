@@ -68,7 +68,7 @@ describe('ProfessionalsTab create', () => {
 
     expect(screen.getByLabelText('Nombre')).toBe(screen.getByTestId('professional-name-input'));
     expect(screen.getByLabelText('Especialidad')).toBeInTheDocument();
-    expect(screen.getByLabelText('Experiencia')).toBeInTheDocument();
+    expect(screen.getByLabelText('Experiencia (opcional)')).toBeInTheDocument();
   });
 
   it('posts the trimmed fields, toasts success and asks the parent to refresh', async () => {
@@ -78,7 +78,7 @@ describe('ProfessionalsTab create', () => {
 
     await user.type(screen.getByTestId('professional-name-input'), '  Ana Prueba  ');
     await user.type(screen.getByLabelText('Especialidad'), 'Peluquería');
-    await user.type(screen.getByLabelText('Experiencia'), '3 años');
+    await user.type(screen.getByLabelText('Experiencia (opcional)'), '3 años');
     await user.click(screen.getByTestId('professional-save'));
 
     await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));

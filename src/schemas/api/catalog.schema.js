@@ -50,7 +50,8 @@ const locationFields = {
 
 export const catalogSchema = z.looseObject({
   professionals: z.array(z.looseObject(professionalFields)),
-  services: z.array(z.looseObject(serviceFields)),
+  // `mode: 'location'`: the service is booked without professional (SPEC 52).
+  services: z.array(z.looseObject({ ...serviceFields, mode: z.enum(['professional', 'location']).optional() })),
   schedule: scheduleSchema,
   locations: z.array(z.looseObject(locationFields)).optional(),
 });

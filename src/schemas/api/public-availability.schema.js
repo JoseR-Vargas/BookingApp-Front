@@ -10,6 +10,7 @@ const enabled = z.looseObject({
   services: z.array(z.looseObject({ id: z.string(), name: z.string(), duration: z.number() })),
   // null: no service is published yet.
   serviceId: z.string().nullable().optional(),
+  mode: z.enum(['professional', 'location']).optional(),
   locationId: z.string().optional(),
   locations: z.array(z.looseObject({ id: z.string(), name: z.string() })).optional(),
   days: z.array(z.looseObject({

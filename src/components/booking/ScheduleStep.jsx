@@ -1,10 +1,12 @@
 import { useEffect, useId } from 'react';
-import { useAvailableTimes } from '../../hooks/useAvailableTimes.js';
+import { LOCATION_AGENDA, useAvailableTimes } from '../../hooks/useAvailableTimes.js';
 import { useBooking } from '../../state/bookingState.jsx';
 import { useCatalog } from '../../state/catalogState.jsx';
 import { formatLongDateUTC, formatMoney } from '../../utils/format.js';
 import { locationLabel } from '../../utils/locations.js';
-import { getCommonProfessionalIds, getServiceIds, getTotalDuration, getTotalPrice } from '../../utils/serviceSelection.js';
+import {
+  getCommonProfessionalIds, getServiceIds, getTotalDuration, getTotalPrice, isLocationSelection,
+} from '../../utils/serviceSelection.js';
 import DatePicker from '../ui/DatePicker.jsx';
 import Select from '../ui/Select.jsx';
 import { FIELD_LABEL, HELP_TEXT, INPUT_LG, SELECT_LG, SELECT_TOGGLE_LG } from './fieldStyles.js';
@@ -36,8 +38,12 @@ function SelectedServiceInfo({ services, date, time, professional, location }) {
             <br />
           </>
         )}
-        <strong>Profesional:</strong> {professional ? professional.name : 'No seleccionado'}
-        <br />
+        {!isLocationSelection(services) && (
+          <>
+            <strong>Profesional:</strong> {professional ? professional.name : 'No seleccionado'}
+            <br />
+          </>
+        )}
         <strong>Precio total:</strong> {formatMoney(getTotalPrice(services))}
       </div>
       <div>
@@ -51,7 +57,7 @@ function SelectedServiceInfo({ services, date, time, professional, location }) {
   );
 }
 
-/** Step 2: date, hour and professional. */
+/** Step 2: date, hour and professional (services without one, SPEC 52, skip it). */
 export default function ScheduleStep() {
   const { state, setDate, setTime, setProfessional, setLocation } = useBooking();
   const { selectedServices, selectedDate, selectedTime, selectedProfessional, selectedLocation } = state;
@@ -60,11 +66,16 @@ export default function ScheduleStep() {
   // SPEC 08: only a business with several locations asks for one; with a single one nothing changes.
   const askLocation = locations.length > 1;
 
+  const withoutProfessional = isLocationSelection(selectedServices);
+  const needsLocation = withoutProfessional && askLocation && !selectedLocation;
+  const locationAgenda = needsLocation ? null : LOCATION_AGENDA;
+
   const times = useAvailableTimes(
     selectedDate,
-    selectedProfessional ? selectedProfessional.id : null,
+    withoutProfessional ? locationAgenda : selectedProfessional?.id ?? null,
     getServiceIds(selectedServices),
     askLocation && selectedLocation ? selectedLocation.id : undefined,
+    { needsLocation },
   );
 
   // Deliberate improvement: legacy kept a stale time in its state while the rebuilt <select>
@@ -138,27 +149,29 @@ export default function ScheduleStep() {
             onChange={(time) => setTime(time || null)}
           />
           <div id={helperId} className={HELP_TEXT}>
-            Elige un profesional para ver sus horarios disponibles
+            {withoutProfessional ? 'Elige una fecha para ver los horarios disponibles' : 'Elige un profesional para ver sus horarios disponibles'}
           </div>
         </div>
       </div>
 
-      <div className="mt-4">
-        <label className={FIELD_LABEL}>Elige tu Profesional</label>
-        {askLocation && !selectedLocation && (
-          <p className="text-sm text-text-muted">Elige un local para ver los profesionales</p>
-        )}
-        <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-2 @5xl:grid-cols-3 cq-compact:gap-2">
-          {professionals.map((professional) => (
-            <ProfessionalCard
-              key={professional.id}
-              professional={professional}
-              selected={selectedProfessional?.id === professional.id}
-              onSelect={setProfessional}
-            />
-          ))}
+      {!withoutProfessional && (
+        <div className="mt-4">
+          <label className={FIELD_LABEL}>Elige tu Profesional</label>
+          {askLocation && !selectedLocation && (
+            <p className="text-sm text-text-muted">Elige un local para ver los profesionales</p>
+          )}
+          <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-2 @5xl:grid-cols-3 cq-compact:gap-2">
+            {professionals.map((professional) => (
+              <ProfessionalCard
+                key={professional.id}
+                professional={professional}
+                selected={selectedProfessional?.id === professional.id}
+                onSelect={setProfessional}
+              />
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="mt-4">
         {selectedServices.length > 0 && (

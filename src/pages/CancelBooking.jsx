@@ -31,7 +31,7 @@ function Details({ summary }) {
       <Row label="Servicios:">
         {summary.services.map((service) => service.name).join(', ')}
       </Row>
-      <Row label="Profesional:">{summary.professional.name}</Row>
+      {summary.professional && <Row label="Profesional:">{summary.professional.name}</Row>}
       <Row label="Fecha:">{formatLongDateUTC(summary.date)}</Row>
       <Row label="Hora:" last>{summary.time}</Row>
     </div>
