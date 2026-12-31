@@ -45,6 +45,7 @@ describe('BrandingProvider', () => {
       colors: SAVED.colors,
       businessName: 'Barbería Don Pepe',
       homeTexts: {},
+      slug: null,
     });
   });
 

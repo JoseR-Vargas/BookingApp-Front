@@ -6,6 +6,8 @@ import { saveHomeTexts } from '../../../services/adminService.js';
 import { useBranding } from '../../../state/brandingState.jsx';
 import { toast } from '../../../ui/toast.js';
 import { HOME_MAX_LENGTHS, resolveHomeTexts } from '../../home/homeDefaults.js';
+import Button from '../../ui/Button.jsx';
+import Spinner from '../../ui/Spinner.jsx';
 import Card from '../Card.jsx';
 import { CONTROL, Field, FormError, SaveButton } from './configParts.jsx';
 
@@ -112,11 +114,29 @@ function Preview({ texts }) {
 }
 
 export default function HomeTextsTab() {
-  const { businessName, homeTexts, setBranding } = useBranding();
-  // Null until the first edit: the texts may still be loading when the tab opens.
+  const { businessName, homeTexts, status, setBranding, refresh } = useBranding();
+  // Null until the first edit.
   const [draft, setDraft] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+
+  // Saving replaces every text: without knowing the saved ones it would erase them.
+  if (status === 'loading') {
+    return (
+      <div className="flex items-center justify-center gap-3 py-12 text-text-secondary">
+        <Spinner />
+        <span>Cargando la portada...</span>
+      </div>
+    );
+  }
+  if (status === 'error') {
+    return (
+      <div role="alert" className="flex flex-col items-center gap-4 py-12 text-center text-text-secondary">
+        <p>No pudimos cargar los textos de tu portada.</p>
+        <Button size="sm" onClick={refresh}>Reintentar</Button>
+      </div>
+    );
+  }
 
   const form = draft ?? toForm(homeTexts);
   const defaults = resolveHomeTexts({ businessName });

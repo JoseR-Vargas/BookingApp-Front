@@ -117,6 +117,7 @@ describe('branding cache (localStorage branding:v2)', () => {
       colors: DEFAULT_COLORS,
       businessName: 'Barbería Don Pepe',
       homeTexts: { heroTitle: 'Canchas' },
+      slug: null,
     });
     expect(readBrandingCache()).toEqual({ colors: DEFAULT_COLORS, businessName: 'Barbería Don Pepe', homeTexts: { heroTitle: 'Canchas' } });
   });
@@ -125,7 +126,7 @@ describe('branding cache (localStorage branding:v2)', () => {
     const entry = { colors: DEFAULT_COLORS, businessName: null };
     localStorage.setItem(BRANDING_CACHE_KEY, JSON.stringify(entry));
     expect(readBrandingCache()).toEqual({ ...entry, homeTexts: {} });
-    localStorage.setItem(BRANDING_CACHE_KEY, JSON.stringify({ ...entry, homeTexts: { heroTitle: {} } }));
+    localStorage.setItem(BRANDING_CACHE_KEY, JSON.stringify({ ...entry, homeTexts: { heroTitle: {} }, slug: null }));
     expect(readBrandingCache()).toEqual({ ...entry, homeTexts: {} });
   });
 
