@@ -81,6 +81,7 @@ describe('metaForPath (SPEC 45): every other route is noindex', () => {
     '/n/sur/disponibilidad',
     '/n/sur/admin',
     '/n/sur/login',
+    '/n/sur/activar',
     '/n/sur/cancelar/abc',
     '/una-ruta-que-no-existe',
   ])('%s is noindex, titled BookingApp and with no canonical', (path) => {

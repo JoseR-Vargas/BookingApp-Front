@@ -11,6 +11,7 @@ vi.mock('./pages/Admin.jsx', () => ({ default: () => <p>admin page</p> }));
 vi.mock('./pages/CancelBooking.jsx', () => ({ default: () => <p>cancel page</p> }));
 vi.mock('./pages/ForgotPassword.jsx', () => ({ default: () => <p>forgot page</p> }));
 vi.mock('./pages/ResetPassword.jsx', () => ({ default: () => <p>reset page</p> }));
+vi.mock('./pages/ActivateAccount.jsx', () => ({ default: () => <p>activate page</p> }));
 
 import App from './App.jsx';
 
@@ -127,6 +128,14 @@ describe('App routing per business (spec 19)', () => {
     renderBusiness(path);
 
     expect(await screen.findByText(expected)).toBeInTheDocument();
+  });
+
+  it('serves the invitation link /n/<slug>/activar under the business (spec 51)', async () => {
+    const { installMockHttp } = await import('./test/mockHttp.js');
+    installMockHttp(async () => ({ ok: true, status: 200, json: async () => ({}) }));
+    renderBusiness('/n/sur/activar?token=abc');
+
+    expect(await screen.findByText('activate page')).toBeInTheDocument();
   });
 
   it('keeps the admin session of each business apart', async () => {
