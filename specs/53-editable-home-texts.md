@@ -1,6 +1,6 @@
 # SPEC 53 — El admin edita los textos de la portada de su negocio
 
-> **Status:** Borrador
+> **Status:** Aprobado
 > **Depends on:** SPEC 03, SPEC 09, SPEC 19
 > **Date:** 2026-12-31
 > **Objective:** Que el admin de cada negocio edite desde el panel los textos fijos de su portada pública `/n/<slug>`, y que un texto vacío vuelva al texto por defecto.

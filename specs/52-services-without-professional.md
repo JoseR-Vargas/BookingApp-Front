@@ -1,6 +1,6 @@
 # SPEC 52 — Servicios sin profesional: el cliente reserva directo el servicio
 
-> **Status:** Borrador
+> **Status:** Aprobado
 > **Depends on:** SPEC 08, SPEC 11, SPEC 13, SPEC 14
 > **Date:** 2026-12-31
 > **Objective:** Que un negocio pueda ofrecer servicios sin profesional asignado, que el cliente reserve eligiendo servicio, fecha y hora, y que la experiencia del profesional sea opcional y no se muestre vacía.
