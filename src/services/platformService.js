@@ -24,6 +24,15 @@ export const reactivateBusiness = (id) => json(platformRequest('POST', `/api/pla
 export const extendTrial = (id, days) => json(platformRequest('POST', `/api/platform/tenants/${id}/trial`, { days }));
 /** Lets a business undo one more cancellation (spec 36): its owner used the one it had. */
 export const allowResume = (id) => json(platformRequest('POST', `/api/platform/tenants/${id}/resume`));
+/**
+ * Creates a business from the dashboard (spec 51): the fields of the sign-up without password nor plan.
+ * The admin gets an email to create the password; `invitationSent` says whether it left.
+ */
+export const createBusiness = ({ businessName, slug, adminName, email }) => json(
+  platformRequest('POST', '/api/platform/tenants', { businessName, slug, adminName, email }),
+);
+/** Sends a new invitation link of 7 days; the previous ones stop working (spec 51). */
+export const resendInvitation = (id) => json(platformRequest('POST', `/api/platform/tenants/${id}/invitation`));
 export const changePlan = (id, planId) => json(platformRequest('POST', `/api/platform/tenants/${id}/plan`, { planId }));
 
 /**

@@ -1,6 +1,7 @@
 // The businesses of the platform (specs 25 and 27): the owner of the system sees every business with
 // its signals (plan, trial, bookings, storage) and can suspend it, reactivate it, extend its trial,
-// change its plan by hand or delete it. It lives in the dashboard of the owner (`/owner`), never in
+// change its plan by hand or delete it. It also adds a business, whose admin is invited by email
+// (spec 51). It lives in the dashboard of the owner (`/owner`), never in
 // the panel of a business.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -14,6 +15,7 @@ import {
   getPlatformMetrics,
   listBusinesses,
   reactivateBusiness,
+  resendInvitation,
   suspendBusiness,
 } from '../../services/platformService.js';
 import { PLANS, STATUS_LABELS, planName } from '../../billing/plans.js';
@@ -26,6 +28,7 @@ import {
   TABLE, TABLE_SCROLL, TABLE_WRAPPER, TBODY, TD, TD_ACTIONS, TD_FIRST, TH, TH_END, TH_START, TR,
 } from '../admin/tableStyles.js';
 import { CONTROL, Field } from '../admin/config/configParts.jsx';
+import NewBusinessForm from './NewBusinessForm.jsx';
 
 const MB = 1024 * 1024;
 const megabytes = (bytes) => (bytes === null || bytes === undefined ? '—' : `${(bytes / MB).toFixed(1)} MB`);
@@ -41,6 +44,7 @@ export default function OwnerBusinesses() {
   const [busy, setBusy] = useState('');
   // The plan picked in the detail of a business (the select is controlled).
   const [planChoice, setPlanChoice] = useState('pro');
+  const [adding, setAdding] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -87,6 +91,17 @@ export default function OwnerBusinesses() {
     }
   };
 
+  // The business exists even when its invitation could not leave: the owner resends it from the detail.
+  const businessAdded = async (answer, email) => {
+    setAdding(false);
+    if (answer && answer.invitationSent === false) {
+      toast.error('Negocio creado, pero no pudimos enviar la invitación. Ábrelo y usa "Reenviar invitación".');
+    } else {
+      toast.success(`Negocio creado. Le enviamos la invitación a ${email}.`);
+    }
+    await load();
+  };
+
   if (error) {
     return (
       <div role="alert" className="flex flex-col items-center gap-4 py-12 text-center text-text-secondary">
@@ -113,6 +128,14 @@ export default function OwnerBusinesses() {
           <div><strong>{metrics.businesses.active}</strong> activos</div>
           <div><strong>{metrics.businesses.inTrial}</strong> en prueba</div>
           <div><strong>{metrics.bookings.thisMonth}</strong> reservas este mes</div>
+        </div>
+      )}
+
+      {adding ? (
+        <NewBusinessForm onCreated={businessAdded} onCancel={() => setAdding(false)} />
+      ) : (
+        <div className="mb-4 flex justify-end">
+          <Button size="sm" disabled={busy !== ''} onClick={() => setAdding(true)}>Agregar negocio</Button>
         </div>
       )}
 
@@ -207,6 +230,19 @@ export default function OwnerBusinesses() {
       {selected && (
         <div ref={detailRef} data-testid="platform-detail" className="mt-8 rounded-lg border border-border p-4">
           <h3 className="mb-3 text-lg font-bold">{selected.business.name}</h3>
+          {selected.invitation && selected.invitation.pending && (
+            <div data-testid="platform-invitation" className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-accent-muted p-3 text-sm">
+              <span>Invitación pendiente (vence el {date(selected.invitation.expiresAt)})</span>
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={busy !== ''}
+                onClick={() => act(`invitation-${selected.business.id}`, () => resendInvitation(selected.business.id), 'Invitación reenviada')}
+              >
+                Reenviar invitación
+              </Button>
+            </div>
+          )}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
               <h4 className="mb-2 font-semibold">Prueba</h4>
