@@ -1,6 +1,6 @@
 # SPEC 54 — Horario de día completo y grilla de horas que atiende el local
 
-> **Status:** Aprobado
+> **Status:** Implementado (2026-12-31); e2e completo en verde (114/114)
 > **Depends on:** SPEC 05, SPEC 06, SPEC 12, SPEC 13
 > **Date:** 2026-12-31
 > **Objective:** Que el admin marque en una grilla de 30 minutos las horas que atiende cada día, incluso no seguidas, y que una casilla "Todo el día" abra el día de 00:00 a 24:00.
