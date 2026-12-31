@@ -69,6 +69,21 @@ describe('Availability page', () => {
     expect(screen.getByTestId('availability-day-2030-01-09')).toHaveTextContent('Sin turnos');
   });
 
+  it('shows the hours of each open day (SPEC 54)', async () => {
+    getPublicAvailability.mockResolvedValue(answer({
+      days: [
+        { date: '2030-01-07', closed: false, hours: [{ open: '09:00', close: '12:00' }, { open: '15:00', close: '19:00' }], times: [] },
+        { date: '2030-01-08', closed: false, hours: [{ open: '00:00', close: '24:00' }], times: [] },
+        { date: '2030-01-09', closed: true, hours: [], times: [] },
+      ],
+    }));
+    setup();
+
+    expect(await screen.findByText('09:00–12:00 · 15:00–19:00')).toBeInTheDocument();
+    expect(screen.getByTestId('availability-hours-2030-01-08')).toHaveTextContent('Abierto las 24 horas');
+    expect(screen.queryByTestId('availability-hours-2030-01-09')).not.toBeInTheDocument();
+  });
+
   it('offers the published services and reloads for the one chosen', async () => {
     const user = setup();
     await screen.findByRole('radiogroup', { name: 'Servicio' });

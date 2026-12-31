@@ -5,17 +5,15 @@
 import { z } from 'zod';
 
 const closedDay = z.looseObject({ closed: z.literal(true) });
-const openDay = z.looseObject({
-  closed: z.literal(false),
-  open: z.string(),
-  close: z.string(),
-  // The day's own start times (SPEC 06); absent = the general interval applies.
-  starts: z.array(z.string()).optional(),
-});
+// The day's own start times (SPEC 06); absent = the general interval applies.
+const starts = z.array(z.string()).optional();
+const openDay = z.looseObject({ closed: z.literal(false), open: z.string(), close: z.string(), starts });
+// The 30-minute blocks attended that day (SPEC 54).
+const blocksDay = z.looseObject({ closed: z.literal(false), blocks: z.array(z.string()), starts });
 
 // Keys follow Date.getDay(): '0' = Sunday.
 export const scheduleSchema = z.looseObject({
-  weekly: z.record(z.string(), z.union([closedDay, openDay])),
+  weekly: z.record(z.string(), z.union([closedDay, openDay, blocksDay])),
   slotIntervalMinutes: z.number(),
   startIntervalMinutes: z.number().optional(),
 });

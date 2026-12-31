@@ -31,6 +31,16 @@ export class AdminConfigPage {
     await this.page.getByTestId(`config-tab-${tab}`).click();
   }
 
+  /** Marks or unmarks one half hour of a day in "Horarios" (`dayId`: 0 = Sunday). */
+  async toggleBlock(dayId, time) {
+    await this.block(dayId, time).click();
+  }
+
+  /** The visible chip of a half hour; its checkbox is visually hidden. */
+  block(dayId, time) {
+    return this.page.getByTestId(`schedule-grid-${dayId}`).getByText(time, { exact: true });
+  }
+
   async openBookings() {
     await this.page.getByRole('link', { name: 'Reservas' }).click();
   }

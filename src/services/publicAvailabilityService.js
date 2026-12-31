@@ -11,7 +11,7 @@ import { parseResponse } from '../schemas/parse-response.js';
  * @param locationId {string} [locationId] SPEC 08, left out: the default location. The answer then also carries
  *   `locations: {id, name}[]` and `locationId`
  * @returns {Promise<{enabled: false}|{enabled: true, services: {id: string, name: string, duration: number}[],
- *   serviceId: string|null, days: {date: string, closed: boolean, times: {time: string, professionals: {id: string, name: string}[]}[]}[]}>}
+ *   serviceId: string|null, days: {date: string, closed: boolean, hours?: {open: string, close: string}[], times: {time: string, professionals: {id: string, name: string}[]}[]}[]}>}
  */
 export async function getPublicAvailability(serviceId, locationId, options) {
   const params = [];

@@ -125,8 +125,10 @@ test.describe('admin configuration, end to end', () => {
   test('closing Saturday and an earlier closing time reach the availability API', async ({ context }) => {
     const admin = await AdminConfigPage.open(context);
     await admin.openTab('schedule');
-    await admin.page.getByTestId('schedule-closed-6').check();
-    await admin.page.getByTestId('schedule-close-4').selectOption('18:00');
+    // Saturday: all the blocks and then none. Thursday: 18:00 onwards goes.
+    await admin.page.getByTestId('schedule-all-day-6').check();
+    await admin.page.getByTestId('schedule-all-day-6').uncheck();
+    for (const time of ['18:00', '18:30', '19:00', '19:30']) await admin.toggleBlock(4, time);
     await admin.saveSchedule();
     await expect(admin.page.getByText('Horarios guardados').last()).toBeVisible();
 
@@ -142,8 +144,8 @@ test.describe('admin configuration, end to end', () => {
   test('a schedule that leaves a future booking out of hours warns with the count', async ({ context }) => {
     const admin = await AdminConfigPage.open(context);
     await admin.openTab('schedule');
-    await expect(admin.page.getByTestId('schedule-closed-6')).toBeChecked(); // saved in the previous test
-    await admin.page.getByTestId('schedule-close-3').selectOption('16:00'); // the booking is at 17:00
+    await expect(admin.page.getByTestId('schedule-hours-6')).toHaveText('Cerrado'); // saved in the previous test
+    await admin.toggleBlock(3, '17:00'); // the booking is at 17:00
     await admin.saveSchedule();
     await expect(admin.page.getByTestId('schedule-warning')).toContainText('1 reserva futura queda fuera del nuevo horario');
 

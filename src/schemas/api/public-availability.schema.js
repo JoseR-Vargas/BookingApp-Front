@@ -16,6 +16,8 @@ const enabled = z.looseObject({
   days: z.array(z.looseObject({
     date: z.string(),
     closed: z.boolean(),
+    // The stretches the location is open (SPEC 54); '24:00' closes a day that reaches midnight.
+    hours: z.array(z.looseObject({ open: z.string(), close: z.string() })).optional(),
     times: z.array(z.looseObject({
       time: z.string(),
       professionals: z.array(z.looseObject({ id: z.string(), name: z.string() })),
