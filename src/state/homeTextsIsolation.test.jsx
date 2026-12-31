@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../services/brandingService.js', async (original) => ({ ...(await original()), getBranding: vi.fn() }));
@@ -11,6 +11,7 @@ import HomeTextsTab from '../components/admin/config/HomeTextsTab.jsx';
 import Hero from '../components/home/Hero.jsx';
 import { saveHomeTexts } from '../services/adminService.js';
 import { getBranding } from '../services/brandingService.js';
+import TenantBrandingSync from '../tenancy/TenantBrandingSync.jsx';
 import TenantLayout from '../tenancy/TenantLayout.jsx';
 import { DEFAULT_COLORS } from '../theme/brandTheme.js';
 import { BrandingProvider } from './brandingState.jsx';
@@ -46,25 +47,51 @@ describe('the texts of a business stay in it (SPEC 53)', () => {
     await act(async () => {});
   });
 
-  it('entering a business without reloading loads its own brand', async () => {
+  /** The pages of the default business (`/`) and of the others, with a link to each one. */
+  const renderSite = (page) => render(
+    <BrowserRouter>
+      <BrandingProvider>
+        <TenantBrandingSync />
+        <Link to="/">principal</Link>
+        <Link to="/n/norte">norte</Link>
+        <Link to="/n/sur">sur</Link>
+        <Routes>
+          <Route path="/" element={page} />
+          <Route path="/n/:slug" element={<TenantLayout />}><Route index element={page} /></Route>
+        </Routes>
+      </BrandingProvider>
+    </BrowserRouter>,
+  );
+  const go = (user, name) => user.click(screen.getByRole('link', { name }));
+
+  it('entering a business, or going back to the default one, without reloading loads its own brand', async () => {
+    const user = userEvent.setup();
     getBranding.mockResolvedValueOnce(brand({ heroTitle: 'TEXTO PRINCIPAL' }));
-    getBranding.mockResolvedValueOnce(brand({ heroTitle: 'TEXTO NORTE' }));
-    render(
-      <MemoryRouter>
-        <BrandingProvider>
-          <Routes>
-            <Route path="/" element={<><Hero /><Link to="/n/norte" onClick={() => visit('/n/norte')}>entrar</Link></>} />
-            <Route path="/n/:slug" element={<TenantLayout />}><Route index element={<Hero />} /></Route>
-          </Routes>
-        </BrandingProvider>
-      </MemoryRouter>,
-    );
+    renderSite(<Hero />);
     await screen.findByText('TEXTO PRINCIPAL');
 
-    await userEvent.setup().click(screen.getByRole('link', { name: 'entrar' }));
+    getBranding.mockResolvedValueOnce(brand({ heroTitle: 'TEXTO NORTE' }));
+    await go(user, 'norte');
     expect(await screen.findByText('TEXTO NORTE')).toBeInTheDocument();
     expect(screen.queryByText('TEXTO PRINCIPAL')).toBeNull();
-    expect(getBranding).toHaveBeenCalledTimes(2);
+
+    getBranding.mockRejectedValueOnce(new Error('down'));
+    await go(user, 'principal');
+    expect(screen.queryByText('TEXTO NORTE')).toBeNull();
+    expect(getBranding).toHaveBeenCalledTimes(3);
+  });
+
+  it('an unsaved draft is not carried to another business', async () => {
+    const user = userEvent.setup();
+    visit('/n/norte');
+    getBranding.mockResolvedValueOnce(brand({ heroEyebrow: 'Norte' }));
+    renderSite(<HomeTextsTab />);
+    await user.type(await screen.findByLabelText('Etiqueta'), '!');
+    expect(screen.getByLabelText('Etiqueta')).toHaveValue('Norte!');
+
+    getBranding.mockResolvedValueOnce(brand({ heroEyebrow: 'Sur' }));
+    await go(user, 'sur');
+    expect(await screen.findByLabelText('Etiqueta')).toHaveValue('Sur');
   });
 });
 

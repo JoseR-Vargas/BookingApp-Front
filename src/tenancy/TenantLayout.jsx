@@ -7,7 +7,6 @@ import { useEffect, useState } from 'react';
 import { Link, Outlet, useLocation, useParams } from 'react-router-dom';
 import { apiClient } from '../core/apiClient.js';
 import { parseTenantPath } from './tenant-resolver.js';
-import { useBranding } from '../state/brandingState.jsx';
 import { TenantProvider } from './tenant-context.jsx';
 import usePageMeta from '../seo/usePageMeta.js';
 
@@ -29,7 +28,6 @@ export default function TenantLayout() {
   const { slug: raw } = useParams();
   const { pathname } = useLocation();
   const slug = parseTenantPath(`/n/${raw}`);
-  const { slug: brandSlug, refresh } = useBranding();
   const [problem, setProblem] = useState(slug ? null : UNAVAILABLE[404]);
 
   useEffect(() => {
@@ -41,11 +39,6 @@ export default function TenantLayout() {
     });
     return () => { cancelled = true; };
   }, [slug]);
-
-  // The brand was loaded for the first page: entering a business from another one loads its own.
-  useEffect(() => {
-    if (slug && brandSlug !== slug) refresh();
-  }, [slug, brandSlug, refresh]);
 
   const showsProblem = Boolean(problem) && !OWNER_PAGES.test(pathname);
   usePageMeta(showsProblem ? ERROR_PAGE_META : null);

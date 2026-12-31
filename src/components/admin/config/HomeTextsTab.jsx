@@ -113,7 +113,13 @@ function Preview({ texts }) {
   );
 }
 
+/** Keyed by business: an unsaved draft never reaches another one. */
 export default function HomeTextsTab() {
+  const { slug } = useBranding();
+  return <HomeTextsForm key={slug ?? ''} />;
+}
+
+function HomeTextsForm() {
   const { businessName, homeTexts, status, setBranding, refresh } = useBranding();
   // Null until the first edit.
   const [draft, setDraft] = useState(null);

@@ -16,6 +16,7 @@ import Setup from './pages/Setup.jsx';
 import ForgotPassword from './pages/ForgotPassword.jsx';
 import ResetPassword from './pages/ResetPassword.jsx';
 import ActivateAccount from './pages/ActivateAccount.jsx';
+import TenantBrandingSync from './tenancy/TenantBrandingSync.jsx';
 import TenantLayout from './tenancy/TenantLayout.jsx';
 import RouteMeta from './seo/RouteMeta.jsx';
 
@@ -29,6 +30,7 @@ export default function App() {
     <>
       {/* Title, description, robots and canonical of the route (SPEC 45). */}
       <RouteMeta />
+      <TenantBrandingSync />
       <Routes>
         {/* The root is the site of the product (spec 27); no business is served there. The default
             business answers at /n/<its slug> and keeps the plain routes below, so the links shared
