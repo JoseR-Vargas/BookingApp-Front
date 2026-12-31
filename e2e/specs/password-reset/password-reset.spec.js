@@ -19,6 +19,8 @@ test.describe('password reset and input caps (spec 42)', () => {
     await page.goto('/login');
     await page.getByRole('link', { name: '¿Olvidaste tu contraseña?' }).click();
     await expect(page).toHaveURL(/\/recuperar$/);
+    // The address changes before the page does, and the login has an "Email" too.
+    await expect(page.getByRole('button', { name: 'Enviar enlace' })).toBeVisible();
 
     await page.getByLabel('Email').fill(E2E_OWNERS[DEFAULT_BUSINESS_SLUG].email);
     await page.getByRole('button', { name: 'Enviar enlace' }).click();
