@@ -15,6 +15,7 @@ import Signup from './pages/Signup.jsx';
 import Setup from './pages/Setup.jsx';
 import ForgotPassword from './pages/ForgotPassword.jsx';
 import ResetPassword from './pages/ResetPassword.jsx';
+import ActivateAccount from './pages/ActivateAccount.jsx';
 import TenantLayout from './tenancy/TenantLayout.jsx';
 import RouteMeta from './seo/RouteMeta.jsx';
 
@@ -74,6 +75,8 @@ export default function App() {
           <Route path="login" element={<Login />} />
           <Route path="recuperar" element={<ForgotPassword />} />
           <Route path="restablecer" element={<ResetPassword />} />
+          {/* The invitation link of a business created by the owner of the platform (spec 51). */}
+          <Route path="activar" element={<ActivateAccount />} />
           <Route path="asistente" element={<RequireAuth><Setup /></RequireAuth>} />
           <Route path="cancelar/:token" element={<CancelBooking />} />
           <Route

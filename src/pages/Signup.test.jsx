@@ -69,7 +69,7 @@ describe('Signup page', () => {
 
     expect(await screen.findByText('wizard')).toBeInTheDocument();
     expect(calls.find((call) => call[1] === '/api/signup')).toEqual(['POST', '/api/signup', {
-      businessName: 'Barbería Sur', adminName: 'Ana', email: 'ana@sur.com', password: 'correct-horse-1', slug: 'barberia-sur', planId: 'pro',
+      businessName: 'Barbería Sur', adminName: 'Ana', email: 'ana@sur.com', password: 'correct-horse-1', slug: 'barberia-sur',
     }]);
     expect(sessionStorage.getItem('isAdmin:barberia-sur')).toBe('true');
     expect(sessionStorage.getItem('adminRole:barberia-sur')).toBe('owner');
@@ -109,7 +109,7 @@ describe('Signup page', () => {
     expect(sessionStorage.length).toBe(0);
   });
 
-  describe('the trial with a card (spec 35)', () => {
+  describe('the trial without a card (spec 51)', () => {
     let assign;
     beforeEach(() => {
       assign = vi.fn();
@@ -117,35 +117,40 @@ describe('Signup page', () => {
     });
     afterEach(() => vi.unstubAllGlobals());
 
-    it('offers Pro and Negocio with the price of each, and Pro chosen', async () => {
-      answer = { ok: true, status: 200, json: async () => ({ plans: [
-        { id: 'gratis', price: null },
-        { id: 'pro', price: { amount: 410, currency: 'UYU' } },
-        { id: 'negocio', price: { amount: 610, currency: 'UYU' } },
-      ] }) };
-      renderPage();
-      expect(await screen.findByText(/\$ 410 UYU\/mes/)).toBeInTheDocument();
-      expect(screen.getByText(/\$ 610 UYU\/mes/)).toBeInTheDocument();
-      expect(screen.getByRole('radio', { name: /Pro/ })).toBeChecked();
-      expect(screen.getByRole('radio', { name: /Negocio/ })).not.toBeChecked();
-      expect(screen.queryByRole('radio', { name: /Gratis/ })).not.toBeInTheDocument();
+    it('does not offer a plan to choose, nor reads the prices of the plans', async () => {
+      renderPage('/empezar?plan=negocio');
+      await screen.findByLabelText('Nombre del negocio');
+      expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+      expect(screen.queryByText('Plan que vas a probar')).not.toBeInTheDocument();
+      expect(calls.some((call) => call[1] === '/api/plans')).toBe(false);
     });
 
-    it('sends the plan the visitor chose', async () => {
+    it('does not send a plan, even when the address names one', async () => {
       const actor = userEvent.setup();
-      renderPage();
-      await actor.click(screen.getByRole('radio', { name: /Negocio/ }));
+      renderPage('/empezar?plan=negocio');
       await fill(actor);
       await actor.click(screen.getByRole('button', { name: /Crear mi negocio/ }));
-      await waitFor(() => expect(calls.find((c) => c[1] === '/api/signup')[2].planId).toBe('negocio'));
+      await screen.findByText('wizard');
+      expect(calls.find((call) => call[1] === '/api/signup')[2]).not.toHaveProperty('planId');
     });
 
-    it('preselects the plan of the address (the buttons of the site of the product)', () => {
-      renderPage('/empezar?plan=negocio');
-      expect(screen.getByRole('radio', { name: /Negocio/ })).toBeChecked();
+    it('says the 21 days are free and with no card, and never mentions Mercado Pago', () => {
+      renderPage();
+      expect(screen.getByText('21 días gratis, sin tarjeta. Al terminar eliges un plan para seguir.')).toBeInTheDocument();
+      expect(screen.queryByText(/pedimos tu tarjeta/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Mercado Pago/)).not.toBeInTheDocument();
     });
 
-    it('goes to Mercado Pago to authorize the card when the backend answers where', async () => {
+    it('goes to the wizard, where the email is confirmed (spec 34), and does not leave the site', async () => {
+      const actor = userEvent.setup();
+      renderPage();
+      await fill(actor);
+      await actor.click(screen.getByRole('button', { name: /Crear mi negocio/ }));
+      expect(await screen.findByText('wizard')).toBeInTheDocument();
+      expect(assign).not.toHaveBeenCalled();
+    });
+
+    it('still goes to the payment page when the backend runs the trial with a card (SIGNUP_TRIAL=card)', async () => {
       answer = { ok: true, status: 201, json: async () => ({
         ok: true, tenant: { slug: 'barberia-sur', name: 'Barbería Sur' }, user: { id: '1', email: 'ana@sur.com', name: 'Ana', role: 'owner' },
         checkoutUrl: 'https://www.mercadopago.com.uy/subscriptions/checkout?preapproval_id=pre_1',
@@ -157,21 +162,6 @@ describe('Signup page', () => {
       await waitFor(() => expect(assign).toHaveBeenCalledWith('https://www.mercadopago.com.uy/subscriptions/checkout?preapproval_id=pre_1'));
       expect(sessionStorage.getItem('isAdmin:barberia-sur')).toBe('true');
       expect(screen.queryByText('wizard')).not.toBeInTheDocument();
-    });
-
-    it('goes to the wizard, and does not leave, when there is no payment page', async () => {
-      const actor = userEvent.setup();
-      renderPage();
-      await fill(actor);
-      await actor.click(screen.getByRole('button', { name: /Crear mi negocio/ }));
-      expect(await screen.findByText('wizard')).toBeInTheDocument();
-      expect(assign).not.toHaveBeenCalled();
-    });
-
-    it('says the card is asked for and nothing is charged during the 21 days', () => {
-      renderPage();
-      expect(screen.getByText(/pedimos tu tarjeta/i)).toBeInTheDocument();
-      expect(screen.getByText(/no se cobra nada durante 21 días/i)).toBeInTheDocument();
     });
   });
 });

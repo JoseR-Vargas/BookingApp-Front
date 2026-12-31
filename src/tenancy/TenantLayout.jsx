@@ -17,8 +17,9 @@ const UNAVAILABLE = {
 
 // A business that does not answer (suspended, trial over, plan not paid) hides its public pages, but
 // not its login or its panel: without them its owner could not get in to pay (spec 32). Recovering
-// the password belongs to the login too (spec 42).
-const OWNER_PAGES = /^\/n\/[^/]+\/(admin|login|asistente|recuperar|restablecer)(\/|$)/;
+// the password belongs to the login too (spec 42), and so does accepting the invitation of a business
+// created by the owner of the platform, which stays closed to the public until then (spec 51).
+const OWNER_PAGES = /^\/n\/[^/]+\/(admin|login|asistente|recuperar|restablecer|activar)(\/|$)/;
 
 // A business that cannot be shown is kept out of Google (SPEC 45).
 const ERROR_PAGE_META = { robots: 'noindex' };

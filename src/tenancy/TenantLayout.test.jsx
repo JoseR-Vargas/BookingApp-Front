@@ -12,6 +12,7 @@ const renderAt = (path) => render(
         <Route path="login" element={<p>login page</p>} />
         <Route path="recuperar" element={<p>forgot page</p>} />
         <Route path="restablecer" element={<p>reset page</p>} />
+        <Route path="activar" element={<p>activate page</p>} />
         <Route path="admin/:section?" element={<p>panel page</p>} />
       </Route>
     </Routes>
@@ -46,6 +47,8 @@ describe('TenantLayout when the business does not answer (spec 32)', () => {
   it.each([
     ['/n/sur/recuperar', 'forgot page'],
     ['/n/sur/restablecer?token=abc', 'reset page'],
+    // A business created by the owner stays closed until its admin accepts the invitation (spec 51).
+    ['/n/sur/activar?token=abc', 'activate page'],
   ])('keeps %s reachable, so an owner who forgot the password can get back in (spec 42)', async (path, page) => {
     const http = notFound();
     renderAt(path);

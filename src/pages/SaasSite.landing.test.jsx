@@ -98,7 +98,7 @@ describe('SaasSite (SPEC 38): frequent questions', () => {
     expect(first).not.toHaveAttribute('open');
     await user.click(questions[0]);
     expect(first).toHaveAttribute('open');
-    expect(first).toHaveTextContent('El primer cobro es el día 22.');
+    expect(first).toHaveTextContent('No. 21 días gratis, sin tarjeta. Al terminar eliges un plan para seguir.');
   });
 });
 
@@ -316,7 +316,7 @@ describe('SaasSite (SPEC 45): the searched phrase above the headline', () => {
 describe('SaasSite (SPEC 49): what the page is, at first sight', () => {
   it('says what the clients do and where the booking goes, with the trial terms', () => {
     renderSite();
-    expect(screen.getByText(/^Tus clientes eligen el servicio, el día y la hora desde tu página, y el turno queda en tu agenda\. Probalo 21 días gratis: no se cobra nada hasta el día 22 y cancelás cuando quieras\.$/)).toBeInTheDocument();
+    expect(screen.getByText(/^Tus clientes eligen el servicio, el día y la hora desde tu página, y el turno queda en tu agenda\. Probalo 21 días gratis, sin tarjeta\. Al terminar eliges un plan para seguir\.$/)).toBeInTheDocument();
   });
 
   it('labels the demo as an example of how a client books', () => {

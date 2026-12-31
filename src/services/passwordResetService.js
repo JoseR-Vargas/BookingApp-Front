@@ -21,14 +21,14 @@ const ownMessage = (error) => (
 );
 
 /** The message the page shows for a failed call: the backend one when it sent one. */
-function failure(error, fallback400) {
+export function failure(error, fallback400) {
   const status = error && error.status;
   if (status === 429) return new Error(ownMessage(error) || TOO_MANY_ATTEMPTS_MESSAGE);
   if (status >= 400 && status < 500) return new Error(ownMessage(error) || fallback400);
   return new Error(UNREACHABLE_MESSAGE);
 }
 
-const messageOf = (answer, fallback) => (answer && typeof answer.message === 'string' && answer.message) || fallback;
+export const messageOf = (answer, fallback) => (answer && typeof answer.message === 'string' && answer.message) || fallback;
 
 /** POST /api/admin/password/forgot: always 202 with the same message, exists the account or not. */
 export async function requestPasswordReset(email) {

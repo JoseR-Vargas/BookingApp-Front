@@ -1,5 +1,5 @@
-// The free trial as three days (SPEC 39), inside the trial terms of the plans (SPEC 35). The plain
-// sentence about the card stays: the timeline explains it, it does not replace it.
+// The free trial as three days (SPEC 39), inside the trial terms of the plans. The plain sentence of
+// the trial stays (no card since SPEC 51): the timeline explains it, it does not replace it.
 
 import { TRIAL_STEPS } from './landingContent.js';
 
@@ -7,8 +7,7 @@ export default function TrialTimeline({ trialDays, steps = TRIAL_STEPS }) {
   return (
     <div data-testid="trial-terms" className="mb-8">
       <p className="mb-6 max-w-2xl text-text-secondary">
-        Probás {trialDays} días gratis. Te pedimos una tarjeta para empezar, a través de Mercado Pago. No se cobra nada durante {trialDays} días.
-        Cancela antes y no pagas.
+        {trialDays} días gratis, sin tarjeta. Al terminar eliges un plan para seguir.
       </p>
       <ol className="grid gap-4 sm:grid-cols-3">
         {steps.map((step) => (

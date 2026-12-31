@@ -21,6 +21,7 @@ let calls;
 let answer;
 let businesses;
 let unauthorized;
+let created;
 
 const renderBusinesses = () => render(
   <MemoryRouter initialEntries={['/owner/negocios']}>
@@ -36,12 +37,21 @@ beforeEach(() => {
   answer = null;
   businesses = [business()];
   unauthorized = false;
+  created = { status: 201, body: { tenant: { id: 'b2', slug: 'norte', name: 'Barbería Norte' }, invitationSent: true } };
   installMockHttp(vi.fn(async (url, init) => {
     const path = url.replace(/^https?:\/\/[^/]+/, '');
     calls.push([init.method, path, init.headers && init.headers['x-platform-key'], init.body && JSON.parse(init.body)]);
     if (unauthorized) return { ok: false, status: 401, json: async () => ({ message: 'Clave de plataforma inválida o ausente.' }) };
+    if (path === '/api/platform/tenants' && init.method === 'POST') {
+      return created.status < 300
+        ? { ok: true, status: created.status, json: async () => created.body }
+        : { ok: false, status: created.status, text: async () => JSON.stringify({ statusCode: created.status, message: created.body.message }) };
+    }
     if (path === '/api/platform/tenants') {
       return { ok: true, status: 200, json: async () => ({ businesses }) };
+    }
+    if (path.endsWith('/invitation')) {
+      return { ok: true, status: 201, json: async () => ({ invitationSent: true }) };
     }
     if (path === '/api/platform/metrics') {
       return {
@@ -148,3 +158,117 @@ describe('OwnerBusinesses', () => {
   });
 });
 
+const detail = (overrides) => ({
+  business: business(),
+  breakdown: { professionals: [], services: [], locations: [], catalog: { professionals: 0, services: 0, locations: 0 } },
+  ...overrides,
+});
+
+async function fillNewBusiness(actor) {
+  await actor.type(screen.getByLabelText('Nombre del negocio'), 'Barbería Norte');
+  await actor.type(screen.getByLabelText('Nombre del admin'), 'Bruno');
+  await actor.type(screen.getByLabelText('Correo del admin'), 'bruno@norte.com');
+}
+
+describe('OwnerBusinesses: the owner adds a business (spec 51)', () => {
+  beforeEach(() => {
+    toast.success.mockClear();
+    toast.error.mockClear();
+  });
+
+  it('opens a form with the fields of the sign-up, without password nor plan', async () => {
+    const actor = userEvent.setup();
+    renderBusinesses();
+    await actor.click(await screen.findByRole('button', { name: 'Agregar negocio' }));
+
+    const form = screen.getByRole('form', { name: 'Agregar negocio' });
+    expect(form).toContainElement(screen.getByLabelText('Nombre del negocio'));
+    expect(screen.getByLabelText('Dirección del negocio')).toBeInTheDocument();
+    expect(screen.getByLabelText('Nombre del admin')).toBeInTheDocument();
+    expect(screen.getByLabelText('Correo del admin')).toHaveAttribute('type', 'email');
+    expect(form.querySelector('input[type="password"]')).toBeNull();
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+  });
+
+  it('suggests the address from the name, as the sign-up does', async () => {
+    const actor = userEvent.setup();
+    renderBusinesses();
+    await actor.click(await screen.findByRole('button', { name: 'Agregar negocio' }));
+    await actor.type(screen.getByLabelText('Nombre del negocio'), 'Barbería Norte');
+    expect(screen.getByLabelText('Dirección del negocio')).toHaveValue('barberia-norte');
+  });
+
+  it('creates the business, says the invitation was sent and lists the businesses again', async () => {
+    const actor = userEvent.setup();
+    renderBusinesses();
+    await actor.click(await screen.findByRole('button', { name: 'Agregar negocio' }));
+    await fillNewBusiness(actor);
+    await actor.click(screen.getByRole('button', { name: 'Crear negocio' }));
+
+    await waitFor(() => expect(calls).toContainEqual(['POST', '/api/platform/tenants', undefined, {
+      businessName: 'Barbería Norte', slug: 'barberia-norte', adminName: 'Bruno', email: 'bruno@norte.com',
+    }]));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Negocio creado. Le enviamos la invitación a bruno@norte.com.'));
+    await waitFor(() => expect(calls.filter((call) => call[0] === 'GET' && call[1] === '/api/platform/tenants')).toHaveLength(2));
+    expect(screen.queryByRole('form', { name: 'Agregar negocio' })).not.toBeInTheDocument();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('says when the business was created but the invitation could not be sent', async () => {
+    created = { status: 201, body: { tenant: { id: 'b2', slug: 'norte', name: 'Barbería Norte' }, invitationSent: false } };
+    const actor = userEvent.setup();
+    renderBusinesses();
+    await actor.click(await screen.findByRole('button', { name: 'Agregar negocio' }));
+    await fillNewBusiness(actor);
+    await actor.click(screen.getByRole('button', { name: 'Crear negocio' }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(
+      'Negocio creado, pero no pudimos enviar la invitación. Ábrelo y usa "Reenviar invitación".',
+    ));
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [409, 'Este correo ya usó su prueba gratis.'],
+    [400, 'Usa un correo real: no aceptamos correos temporales.'],
+    [409, 'El slug "barberia-norte" ya está en uso.'],
+  ])('on %i shows the message of the backend in the form and keeps it filled', async (status, message) => {
+    created = { status, body: { message } };
+    const actor = userEvent.setup();
+    renderBusinesses();
+    await actor.click(await screen.findByRole('button', { name: 'Agregar negocio' }));
+    await fillNewBusiness(actor);
+    await actor.click(screen.getByRole('button', { name: 'Crear negocio' }));
+
+    expect(await screen.findByTestId('owner-create-error')).toHaveTextContent(message);
+    expect(screen.getByLabelText('Correo del admin')).toHaveValue('bruno@norte.com');
+    expect(calls.filter((call) => call[0] === 'GET' && call[1] === '/api/platform/tenants')).toHaveLength(1);
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it('shows the pending invitation with its deadline and resends it', async () => {
+    answer = detail({ invitation: { pending: true, expiresAt: '2027-01-06T12:00:00.000Z' } });
+    const actor = userEvent.setup();
+    renderBusinesses();
+    await actor.click(await screen.findByTestId('platform-detail-sur'));
+
+    const panel = await screen.findByTestId('platform-detail');
+    const expected = new Date('2027-01-06T12:00:00.000Z').toLocaleDateString('es-UY', { day: 'numeric', month: 'short', year: 'numeric' });
+    expect(panel).toHaveTextContent(`Invitación pendiente (vence el ${expected})`);
+
+    await actor.click(screen.getByRole('button', { name: 'Reenviar invitación' }));
+    await waitFor(() => expect(calls).toContainEqual(['POST', '/api/platform/tenants/b1/invitation', undefined, undefined]));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Invitación reenviada'));
+  });
+
+  it('shows nothing about the invitation once it was accepted', async () => {
+    answer = detail({ invitation: { pending: false, expiresAt: null } });
+    const actor = userEvent.setup();
+    renderBusinesses();
+    await actor.click(await screen.findByTestId('platform-detail-sur'));
+
+    const panel = await screen.findByTestId('platform-detail');
+    expect(panel).not.toHaveTextContent('Invitación pendiente');
+    expect(screen.queryByRole('button', { name: 'Reenviar invitación' })).not.toBeInTheDocument();
+  });
+});
