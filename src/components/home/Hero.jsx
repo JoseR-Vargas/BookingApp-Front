@@ -1,6 +1,7 @@
 import Container from '../layout/Container.jsx';
 import Button from '../ui/Button.jsx';
 import Ornament from '../ui/Ornament.jsx';
+import { useHomeTexts } from '../../hooks/useHomeTexts.js';
 import { useBranding } from '../../state/brandingState.jsx';
 
 // Faint dot grid (accent color at 6% opacity) laid over the hero gradient. Built from the brand
@@ -9,8 +10,10 @@ const DOT_PATTERN =
   'radial-gradient(circle, color-mix(in srgb, var(--color-accent) 6%, transparent) 0.8px, transparent 1px) 0 0 / 20px 20px';
 
 export default function Hero({ onReserve }) {
-  // The admin's business name replaces the default tagline (SPEC 03); without one it stays.
-  const { businessName } = useBranding();
+  const { businessName, homeTexts } = useBranding();
+  const texts = useHomeTexts();
+  // The default title and subtitle keep their designed line breaks; a written one flows as plain text.
+  const customTitle = homeTexts?.heroTitle || businessName;
 
   return (
     <section
@@ -28,14 +31,14 @@ export default function Hero({ onReserve }) {
         <div className="flex min-h-screen-dvh items-center">
           <div className="w-full text-center">
             <p className="mb-4 text-xs leading-loose font-semibold tracking-widest text-accent uppercase">
-              Reservas Online
+              {texts.heroEyebrow}
             </p>
             <h1
               id="hero-heading"
               className="mb-6 font-display text-[length:clamp(3rem,8vw,6rem)] leading-[1.05] font-bold tracking-tight text-text-primary uppercase [overflow-wrap:anywhere] lte-md:text-[length:clamp(2.2rem,10vw,3.5rem)] lte-sm:text-[length:clamp(2rem,12vw,2.8rem)]"
             >
-              {businessName ? (
-                businessName
+              {customTitle ? (
+                customTitle
               ) : (
                 <>
                   Tu tiempo,{' '}
@@ -49,14 +52,20 @@ export default function Hero({ onReserve }) {
 
             <Ornament size="hero" />
 
-            <p className="mx-auto mb-8 max-w-[480px] text-md leading-loose text-text-secondary lte-sm:text-sm">
-              Reserva tu cita de forma rápida y sencilla.
-              <br />
-              Profesionales certificados y atención personalizada.
+            <p className="mx-auto mb-8 max-w-[480px] text-md leading-loose text-text-secondary [overflow-wrap:anywhere] lte-sm:text-sm">
+              {homeTexts?.heroSubtitle ? (
+                homeTexts.heroSubtitle
+              ) : (
+                <>
+                  Reserva tu cita de forma rápida y sencilla.
+                  <br />
+                  Profesionales certificados y atención personalizada.
+                </>
+              )}
             </p>
 
             <div className="mt-6 flex flex-wrap justify-center gap-4">
-              <Button onClick={onReserve}>Reservar Cita</Button>
+              <Button onClick={onReserve}>{texts.reserveButton}</Button>
               <Button variant="outline" href="#servicios">
                 Conocer Más
               </Button>

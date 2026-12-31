@@ -112,12 +112,21 @@ describe('branding cache (localStorage branding:v2)', () => {
   beforeEach(() => localStorage.clear());
 
   it('round-trips colors and business name', () => {
-    writeBrandingCache({ colors: DEFAULT_COLORS, businessName: 'Barbería Don Pepe' });
+    writeBrandingCache({ colors: DEFAULT_COLORS, businessName: 'Barbería Don Pepe', homeTexts: { heroTitle: 'Canchas' } });
     expect(JSON.parse(localStorage.getItem(BRANDING_CACHE_KEY))).toEqual({
       colors: DEFAULT_COLORS,
       businessName: 'Barbería Don Pepe',
+      homeTexts: { heroTitle: 'Canchas' },
     });
-    expect(readBrandingCache()).toEqual({ colors: DEFAULT_COLORS, businessName: 'Barbería Don Pepe' });
+    expect(readBrandingCache()).toEqual({ colors: DEFAULT_COLORS, businessName: 'Barbería Don Pepe', homeTexts: { heroTitle: 'Canchas' } });
+  });
+
+  it('reads an entry without home texts, or with broken ones, as having none (SPEC 53)', () => {
+    const entry = { colors: DEFAULT_COLORS, businessName: null };
+    localStorage.setItem(BRANDING_CACHE_KEY, JSON.stringify(entry));
+    expect(readBrandingCache()).toEqual({ ...entry, homeTexts: {} });
+    localStorage.setItem(BRANDING_CACHE_KEY, JSON.stringify({ ...entry, homeTexts: { heroTitle: {} } }));
+    expect(readBrandingCache()).toEqual({ ...entry, homeTexts: {} });
   });
 
   it('returns null for missing, malformed or invalid entries', () => {

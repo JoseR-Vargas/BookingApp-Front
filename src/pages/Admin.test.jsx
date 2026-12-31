@@ -912,7 +912,7 @@ describe('Admin configuration section', () => {
     expect(callsTo('GET', '/api/admin/catalog')).toHaveLength(1);
     expect(callsTo('GET', '/api/admin/catalog')[0][1].headers).not.toHaveProperty('Authorization');
     const tabs = within(screen.getByRole('tablist')).getAllByRole('tab');
-    expect(tabs.map((tab) => tab.textContent)).toEqual(['Profesionales', 'Servicios', 'Locales', 'Horarios', 'Marca', 'Usuarios', 'Plan', 'Recordatorios', 'Compartir']);
+    expect(tabs.map((tab) => tab.textContent)).toEqual(['Profesionales', 'Servicios', 'Locales', 'Horarios', 'Marca', 'Portada', 'Usuarios', 'Plan', 'Recordatorios', 'Compartir']);
   });
 
   it('logs the user out and goes to /login when the admin session is rejected (401)', async () => {

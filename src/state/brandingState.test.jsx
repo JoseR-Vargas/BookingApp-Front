@@ -44,6 +44,7 @@ describe('BrandingProvider', () => {
     expect(JSON.parse(localStorage.getItem(BRANDING_CACHE_KEY))).toEqual({
       colors: SAVED.colors,
       businessName: 'Barbería Don Pepe',
+      homeTexts: {},
     });
   });
 

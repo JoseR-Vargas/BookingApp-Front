@@ -5,6 +5,8 @@
 // last known branding in localStorage so a reload paints the right colors before React runs
 // (see the inline script in index.html, which reads the same key).
 
+import { homeTextsSchema } from '../schemas/api/branding.schema.js';
+
 export const BRANDING_CACHE_KEY = 'branding:v2';
 
 export const DEFAULT_COLORS = Object.freeze({
@@ -110,15 +112,18 @@ const isValidCache = (entry) =>
 export function readBrandingCache() {
   try {
     const entry = JSON.parse(localStorage.getItem(BRANDING_CACHE_KEY));
-    return isValidCache(entry) ? { colors: entry.colors, businessName: entry.businessName } : null;
+    if (!isValidCache(entry)) return null;
+    // Entries written before SPEC 53 have no home texts.
+    const homeTexts = homeTextsSchema.safeParse(entry.homeTexts);
+    return { colors: entry.colors, businessName: entry.businessName, homeTexts: homeTexts.success ? homeTexts.data : {} };
   } catch {
     return null;
   }
 }
 
-export function writeBrandingCache({ colors, businessName }) {
+export function writeBrandingCache({ colors, businessName, homeTexts }) {
   try {
-    localStorage.setItem(BRANDING_CACHE_KEY, JSON.stringify({ colors, businessName: businessName ?? null }));
+    localStorage.setItem(BRANDING_CACHE_KEY, JSON.stringify({ colors, businessName: businessName ?? null, homeTexts: homeTexts ?? {} }));
   } catch {
     // Storage full or disabled (private mode): the cache is only a paint optimization.
   }

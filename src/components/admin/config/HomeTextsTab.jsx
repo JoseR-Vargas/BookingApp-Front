@@ -1,0 +1,210 @@
+// "Portada" tab (SPEC 53): the texts of the public home. An empty field shows the default text, which is
+// its placeholder. The preview follows the form; nothing is published until "Guardar".
+
+import { useState } from 'react';
+import { saveHomeTexts } from '../../../services/adminService.js';
+import { useBranding } from '../../../state/brandingState.jsx';
+import { toast } from '../../../ui/toast.js';
+import { HOME_MAX_LENGTHS, resolveHomeTexts } from '../../home/homeDefaults.js';
+import Card from '../Card.jsx';
+import { CONTROL, Field, FormError, SaveButton } from './configParts.jsx';
+
+const HERO_FIELDS = [
+  { key: 'heroEyebrow', label: 'Etiqueta' },
+  { key: 'heroTitle', label: 'Título' },
+  { key: 'heroSubtitle', label: 'Bajada', long: true },
+  { key: 'reserveButton', label: 'Botón de la cabecera' },
+];
+const SECTION_FIELDS = [
+  { key: 'servicesTitle', label: 'Título de la sección' },
+  { key: 'servicesSubtitle', label: 'Bajada de la sección' },
+];
+const CLOSING_FIELDS = [
+  { key: 'servicesButton', label: 'Botón de la sección' },
+  { key: 'footerTagline', label: 'Lema del pie' },
+];
+const TEXT_KEYS = [...HERO_FIELDS, ...SECTION_FIELDS, ...CLOSING_FIELDS].map(({ key }) => key);
+const CARDS = [0, 1, 2];
+
+const toForm = (homeTexts = {}) => ({
+  ...Object.fromEntries(TEXT_KEYS.map((key) => [key, homeTexts[key] ?? ''])),
+  cards: CARDS.map((index) => ({
+    title: homeTexts.cards?.[index]?.title ?? '',
+    text: homeTexts.cards?.[index]?.text ?? '',
+  })),
+});
+
+/** The texts that say something: what the home would show instead of the defaults. */
+const written = (texts) =>
+  Object.fromEntries(
+    Object.entries(texts)
+      .filter(([, value]) => typeof value === 'string' && value.trim())
+      .map(([key, value]) => [key, value.trim()]),
+  );
+
+const toHomeTexts = (form) => ({ ...written(form), cards: form.cards.map(written) });
+
+function TextField({ id, label, value, placeholder, max, long, onChange }) {
+  const Control = long ? 'textarea' : 'input';
+  return (
+    <Field id={id} label={label}>
+      <Control
+        id={id}
+        data-testid={id}
+        {...(long ? { rows: 3 } : { type: 'text' })}
+        maxLength={max}
+        placeholder={placeholder}
+        value={value}
+        aria-describedby={`${id}-count`}
+        // Every text is a single line: a pasted line break becomes a space.
+        onChange={(event) => onChange(event.target.value.replace(/[\r\n]+/g, ' '))}
+        className={CONTROL}
+      />
+      <div className="mt-1 flex items-center justify-between gap-3 text-xs text-text-muted">
+        <span id={`${id}-count`}>{value.length}/{max}</span>
+        <button
+          type="button"
+          aria-label={`Restaurar texto original: ${label}`}
+          disabled={value === ''}
+          onClick={() => onChange('')}
+          className="cursor-pointer font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-default disabled:text-text-muted disabled:no-underline touch:min-h-11"
+        >
+          Restaurar texto original
+        </button>
+      </div>
+    </Field>
+  );
+}
+
+const PREVIEW_BUTTON = 'inline-block max-w-full rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground';
+
+/** A reduced header and services section, with the brand colors of the page. */
+function Preview({ texts }) {
+  return (
+    <div
+      role="region"
+      aria-label="Vista previa de la portada"
+      data-testid="home-preview"
+      className="overflow-hidden rounded-md border border-border-subtle text-center [overflow-wrap:anywhere]"
+    >
+      <div className="bg-bg-primary px-4 py-8">
+        <p className="mb-2 text-xs font-semibold tracking-widest text-accent uppercase">{texts.heroEyebrow}</p>
+        <p className="mb-3 font-display text-2xl font-bold text-text-primary uppercase">{texts.heroTitle}</p>
+        <p className="mx-auto mb-4 max-w-[480px] text-sm text-text-secondary">{texts.heroSubtitle}</p>
+        <span className={PREVIEW_BUTTON}>{texts.reserveButton}</span>
+      </div>
+      <div className="bg-bg-secondary px-4 py-8">
+        <p className="mb-1 font-display text-lg font-bold text-text-primary uppercase">{texts.servicesTitle}</p>
+        <p className="mb-4 text-sm text-text-secondary">{texts.servicesSubtitle}</p>
+        <div className="mb-4 grid gap-3 md:grid-cols-3">
+          {texts.cards.map((card, index) => (
+            <div key={index} className="border border-border bg-bg-primary p-4">
+              <p className="mb-1 text-sm font-bold text-accent uppercase">{card.title}</p>
+              <p className="text-xs text-text-secondary">{card.text}</p>
+            </div>
+          ))}
+        </div>
+        <span className={PREVIEW_BUTTON}>{texts.servicesButton}</span>
+      </div>
+      <p className="border-t border-border-subtle bg-bg-primary px-4 py-3 text-sm text-text-muted">{texts.footerTagline}</p>
+    </div>
+  );
+}
+
+export default function HomeTextsTab() {
+  const { businessName, homeTexts, setBranding } = useBranding();
+  // Null until the first edit: the texts may still be loading when the tab opens.
+  const [draft, setDraft] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  const form = draft ?? toForm(homeTexts);
+  const defaults = resolveHomeTexts({ businessName });
+
+  const update = (changes) => {
+    setDraft({ ...form, ...changes });
+    setError('');
+  };
+  const updateCard = (index, changes) =>
+    update({ cards: form.cards.map((card, i) => (i === index ? { ...card, ...changes } : card)) });
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setSaving(true);
+    setError('');
+    try {
+      setBranding(await saveHomeTexts(toHomeTexts(form)));
+      setDraft(null);
+      toast.success('Portada guardada');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const renderField = ({ key, label, long }) => (
+    <TextField
+      key={key}
+      id={`home-${key}`}
+      label={label}
+      long={long}
+      value={form[key]}
+      placeholder={defaults[key]}
+      max={HOME_MAX_LENGTHS[key]}
+      onChange={(value) => update({ [key]: value })}
+    />
+  );
+
+  return (
+    <form onSubmit={handleSubmit} noValidate className="grid gap-6">
+      <p className="text-sm text-text-secondary">
+        Un campo vacío muestra el texto original. Los cambios se publican al guardar.
+      </p>
+
+      <Card title="Cabecera">
+        <div className="grid gap-6 md:grid-cols-2">{HERO_FIELDS.map(renderField)}</div>
+      </Card>
+
+      <Card title="Sección de servicios">
+        <div className="grid gap-6 md:grid-cols-2">
+          {SECTION_FIELDS.map(renderField)}
+          {CARDS.map((index) => (
+            <fieldset key={index} className="grid gap-4 md:col-span-2 md:grid-cols-2">
+              <legend className="mb-2 text-sm font-semibold text-text-primary">Tarjeta {index + 1}</legend>
+              <TextField
+                id={`home-card-${index + 1}-title`}
+                label={`Título de la tarjeta ${index + 1}`}
+                value={form.cards[index].title}
+                placeholder={defaults.cards[index].title}
+                max={HOME_MAX_LENGTHS.cardTitle}
+                onChange={(title) => updateCard(index, { title })}
+              />
+              <TextField
+                id={`home-card-${index + 1}-text`}
+                label={`Texto de la tarjeta ${index + 1}`}
+                long
+                value={form.cards[index].text}
+                placeholder={defaults.cards[index].text}
+                max={HOME_MAX_LENGTHS.cardText}
+                onChange={(text) => updateCard(index, { text })}
+              />
+            </fieldset>
+          ))}
+          {CLOSING_FIELDS.map(renderField)}
+        </div>
+      </Card>
+
+      <Card title="Vista previa">
+        <Preview texts={resolveHomeTexts({ businessName, homeTexts: toHomeTexts(form) })} />
+      </Card>
+
+      <div>
+        <FormError message={error} testId="home-error" />
+        <div className="mt-4 flex justify-end">
+          <SaveButton saving={saving} testId="home-save">Guardar</SaveButton>
+        </div>
+      </div>
+    </form>
+  );
+}

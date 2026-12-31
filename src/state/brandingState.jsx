@@ -14,6 +14,7 @@ const DEFAULT_BRANDING = Object.freeze({
   businessName: null,
   colors: DEFAULT_COLORS,
   logoUrl: null,
+  homeTexts: {},
   status: 'ready',
   refresh: noop,
   setBranding: noop,
@@ -28,6 +29,7 @@ function initialBranding() {
     businessName: cached?.businessName ?? null,
     colors: cached?.colors ?? DEFAULT_COLORS,
     logoUrl: null,
+    homeTexts: cached?.homeTexts ?? {},
     status: 'loading',
   };
 }
@@ -43,6 +45,7 @@ export function BrandingProvider({ children }) {
       businessName: data.businessName ?? null,
       colors: data.colors ?? DEFAULT_COLORS,
       logoUrl: data.logoUrl ?? null,
+      homeTexts: data.homeTexts ?? {},
     };
     applyBrandColors(next.colors);
     writeBrandingCache(next);
@@ -73,7 +76,7 @@ export function BrandingProvider({ children }) {
 
 /**
  * @returns {{businessName: string|null, colors: {accent: string, background: string, text: string, button: string|null},
- *   logoUrl: string|null, status: 'loading'|'ready'|'error', refresh: () => Promise<void>, setBranding: (data: object) => void}}
+ *   logoUrl: string|null, homeTexts: object, status: 'loading'|'ready'|'error', refresh: () => Promise<void>, setBranding: (data: object) => void}}
  */
 export function useBranding() {
   return useContext(BrandingContext);

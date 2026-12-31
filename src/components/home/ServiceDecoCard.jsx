@@ -8,7 +8,7 @@ export default function ServiceDecoCard({ title, text }) {
       <h3 className="mb-3 font-display text-lg font-bold tracking-wider text-accent uppercase [overflow-wrap:anywhere]">
         {title}
       </h3>
-      <p className="text-sm leading-loose text-text-secondary">{text}</p>
+      <p className="text-sm leading-loose text-text-secondary [overflow-wrap:anywhere]">{text}</p>
     </div>
   );
 }

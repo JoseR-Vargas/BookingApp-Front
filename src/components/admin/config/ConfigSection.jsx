@@ -11,6 +11,7 @@ import Button from '../../ui/Button.jsx';
 import Spinner from '../../ui/Spinner.jsx';
 import SectionHeader from '../SectionHeader.jsx';
 import BrandingTab from './BrandingTab.jsx';
+import HomeTextsTab from './HomeTextsTab.jsx';
 import LocationsTab from './LocationsTab.jsx';
 import PlanTab from './PlanTab.jsx';
 import RemindersTab from './RemindersTab.jsx';
@@ -26,6 +27,7 @@ const TABS = [
   { key: 'locations', label: 'Locales' },
   { key: 'schedule', label: 'Horarios' },
   { key: 'branding', label: 'Marca' },
+  { key: 'home', label: 'Portada' },
   { key: 'users', label: 'Usuarios' },
   { key: 'plan', label: 'Plan' },
   { key: 'reminders', label: 'Recordatorios' },
@@ -104,6 +106,13 @@ export default function ConfigSection() {
     body = (
       <div role="tabpanel" id="config-panel-branding" aria-labelledby="config-tab-branding" tabIndex={0}>
         <BrandingTab />
+      </div>
+    );
+  } else if (tab === 'home') {
+    // Saved with the brand, so it does not wait for the catalog either.
+    body = (
+      <div role="tabpanel" id="config-panel-home" aria-labelledby="config-tab-home" tabIndex={0}>
+        <HomeTextsTab />
       </div>
     );
   } else if (error) {
