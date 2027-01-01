@@ -83,7 +83,6 @@ export default function Admin() {
   const announceNew = async () => {
     toast.success('Nueva reserva recibida!');
     await loadDashboard();
-    if (section === 'bookings') await loadBookings();
   };
 
   // The poll asks every few seconds whether a booking arrived: in a serverless
@@ -105,7 +104,6 @@ export default function Admin() {
     async () => {
       toast.info('Un cliente canceló una reserva');
       await loadDashboard();
-      if (section === 'bookings') await loadBookings();
     },
   );
   // The same number as the bell, in the icon of the installed app (spec 37).
@@ -117,15 +115,14 @@ export default function Admin() {
     navigate(tenantLink(`/admin/${section}`), { replace: true });
   }, [section, sectionFromUrl, navigate, tenantLink]);
 
-  // Legacy init(): dashboard first, then the bookings list (the charts read the same data).
+  // The dashboard load brings the bookings too: the table and the charts read the same data.
   useEffect(() => {
     (async () => {
-      await loadDashboard();
-      const loaded = await loadBookings();
+      const loaded = await loadDashboard();
       // The bookings already on screen are not news: the poll must not announce them.
       markKnown(loaded.map((booking) => booking._id));
     })();
-  }, [loadDashboard, loadBookings, markKnown]);
+  }, [loadDashboard, markKnown]);
 
   // At <= 768px the sidebar is an overlay drawer: the hamburger only opens/closes it. Toggling
   // `collapsed` there used to alternate the drawer between 70px and 260px and left a 70px gutter in
