@@ -1,6 +1,6 @@
 # SPEC 47 — Backup diario automático y cifrado de la base de producción
 
-> **Status:** Aprobado
+> **Status:** Implementado (2026-12-30), sin activar en producción: falta `MONGO_URI` en GitHub, y hay que confirmar `BACKUP_AGE_RECIPIENT`. Las 3 ejecuciones del workflow fallaron por eso y todavía no hay ningún backup (revisado el 2027-01-01)
 > **Depends on:** SPEC 22
 > **Date:** 2026-12-27
 > **Objective:** Que un workflow de GitHub Actions haga todos los días un dump de la base de producción, lo cifre con una clave pública del dueño y lo guarde 30 días como artifact, y que `npm run db:restore` sepa restaurarlo.
@@ -75,15 +75,15 @@ vars:
 
 ## Acceptance criteria
 
-- [ ] `.github/workflows/db-backup.yml` existe con `0 7 * * *`, `workflow_dispatch`, `retention-days: 30` y `permissions: contents: read`.
+- [x] `.github/workflows/db-backup.yml` existe con `0 7 * * *`, `workflow_dispatch`, `retention-days: 30` y `permissions: contents: read`.
 - [ ] Un disparo manual termina en verde y deja un artifact `bookingapp-<fecha>.archive.gz.age`.
 - [ ] El log del workflow no muestra la URI ni las credenciales.
 - [ ] El artifact descargado no se puede leer sin la clave privada: `gzip -t` falla sobre él.
 - [ ] Descifrado y restaurado en `booking_restore_test`, tiene las mismas colecciones que producción.
-- [ ] `npm run db:restore -- <archivo>.archive.gz` sin `--yes` no ejecuta nada.
+- [x] `npm run db:restore -- <archivo>.archive.gz` sin `--yes` no ejecuta nada.
 - [ ] Con un dump vacío, el job falla.
-- [ ] `npm run db:backup` desde carpeta sigue funcionando, con sus tests en verde.
-- [ ] `npx tsc --noEmit` y `npx jest` en verde.
+- [x] `npm run db:backup` desde carpeta sigue funcionando, con sus tests en verde.
+- [x] `npx tsc --noEmit` y `npx jest` en verde.
 
 ## Decisions
 
