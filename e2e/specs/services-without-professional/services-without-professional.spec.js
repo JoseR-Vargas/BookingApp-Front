@@ -55,7 +55,7 @@ test.describe('services without professional, end to end', () => {
     await expect(modal.serviceCard('consulta-inicial')).toContainText(NOTICE);
     await modal.next();
 
-    await expect(modal.dialog.getByText('Elige tu Profesional')).toHaveCount(0);
+    await expect(modal.dialog.getByText('Elige tu Profesional o Servicio')).toHaveCount(0);
     await modal.setDate(DAY);
     expect(await modal.slots()).toContain(TIME);
     await modal.pickTime(TIME);

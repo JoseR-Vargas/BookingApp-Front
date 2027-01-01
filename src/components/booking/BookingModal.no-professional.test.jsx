@@ -80,7 +80,7 @@ describe('BookingModal without professional', () => {
     await screen.findByRole('heading', { name: 'Tus Datos' });
     await user.click(screen.getByRole('button', { name: 'Anterior' }));
 
-    expect(screen.queryByText('Elige tu Profesional')).not.toBeInTheDocument();
+    expect(screen.queryByText('Elige tu Profesional o Servicio')).not.toBeInTheDocument();
     expect(await screen.findByTestId('selected-service-info')).not.toHaveTextContent('Profesional');
     await waitFor(() => expect(getAvailability).toHaveBeenCalledWith(DATE, ['cancha'], { timeout: 10000 }));
     expect(screen.getByTestId('selected-service-info')).toHaveTextContent('12:00');

@@ -649,7 +649,8 @@ describe('time slots', () => {
     expect(within(timeSelect()).getAllByRole('option').map((o) => o.textContent)).toEqual(['Selecciona un profesional primero']);
     expect(optionValues()).toEqual([]);
     expect(timeSelect()).not.toHaveTextContent(/disponibles/);
-    expect(screen.getByText('Elige un profesional para ver sus horarios disponibles')).toBeInTheDocument();
+    expect(screen.getByText('Elige tu Profesional o Servicio')).toBeInTheDocument();
+    expect(screen.getByText('Elige un profesional o servicio para ver sus horarios disponibles')).toBeInTheDocument();
     expect(backend.gets).toHaveLength(0);
   });
 
