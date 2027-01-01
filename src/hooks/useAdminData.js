@@ -44,34 +44,29 @@ export function useAdminData() {
     }
   }, []);
 
-  const loadRecentBookings = useCallback(async () => {
-    try {
-      setBookings(await getBookings());
-    } catch (error) {
-      toast.error('Error cargando reservas recientes');
-    }
-  }, []);
-
-  const loadDashboard = useCallback(async () => {
-    try {
-      await updateStatistics();
-      await loadRecentBookings();
-    } catch (error) {
-      toast.error('Error cargando datos del dashboard');
-    }
-  }, [updateStatistics, loadRecentBookings]);
-
-  const loadBookings = useCallback(async () => {
+  // The dashboard and the bookings table read the same list, so one request refreshes both.
+  const fetchBookings = useCallback(async (errorText) => {
     try {
       const loaded = await getBookings();
       setBookings(loaded);
       // The list is returned so the caller can mark its ids as known (the poll).
       return loaded;
     } catch (error) {
-      toast.error('Error cargando reservas');
+      toast.error(errorText);
       return [];
     }
   }, []);
+
+  const loadBookings = useCallback(() => fetchBookings('Error cargando reservas'), [fetchBookings]);
+
+  // Both at the same time: neither needs the other. Answers the bookings.
+  const loadDashboard = useCallback(async () => {
+    const [, loaded] = await Promise.all([
+      updateStatistics(),
+      fetchBookings('Error cargando reservas recientes'),
+    ]);
+    return loaded;
+  }, [updateStatistics, fetchBookings]);
 
   // Legacy refetched on every date change and filtered the fresh result.
   const applyFilter = useCallback(async (date) => {
@@ -107,12 +102,11 @@ export function useAdminData() {
       toast.info('Eliminando reserva...');
       await deleteBookingRequest(booking._id);
       await loadDashboard();
-      await loadBookings();
       toast.success('Reserva de ' + name + ' eliminada exitosamente');
     } catch (error) {
       toast.error('Error eliminando reserva: ' + error.message);
     }
-  }, [loadDashboard, loadBookings]);
+  }, [loadDashboard]);
 
   // Frees the slot but keeps the booking in the history. The caller owns the confirmation step.
   const cancelBooking = useCallback(async (booking) => {
@@ -121,12 +115,11 @@ export function useAdminData() {
       toast.info('Cancelando reserva...');
       await cancelBookingRequest(booking._id);
       await loadDashboard();
-      await loadBookings();
       toast.success('Reserva de ' + name + ' cancelada');
     } catch (error) {
       toast.error('Error cancelando reserva: ' + error.message);
     }
-  }, [loadDashboard, loadBookings]);
+  }, [loadDashboard]);
 
   const recentBookings = useMemo(() => getRecentBookings(bookings, 5), [bookings]);
   const visibleBookings = useMemo(

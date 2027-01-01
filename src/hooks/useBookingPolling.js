@@ -33,7 +33,7 @@ export function useBookingPolling(onNew, intervalMs = POLL_INTERVAL_MS) {
   useEffect(() => {
     let busy = false;
     const tick = async () => {
-      // A hidden tab does not poll; the panel catches up when it comes back.
+      // A hidden tab does not poll; the panel catches up as soon as it comes back.
       if (busy || document.visibilityState === 'hidden') return;
       busy = true;
       try {
@@ -50,7 +50,12 @@ export function useBookingPolling(onNew, intervalMs = POLL_INTERVAL_MS) {
       }
     };
     const timer = setInterval(tick, intervalMs);
-    return () => clearInterval(timer);
+    // Back on the tab: ask now instead of waiting for the next turn.
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', tick);
+    };
   }, [intervalMs]);
 
   return { markKnown };

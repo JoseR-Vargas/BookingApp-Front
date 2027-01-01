@@ -64,6 +64,26 @@ describe('useBookingPolling', () => {
     hidden.mockRestore();
   });
 
+  it('asks as soon as the tab is visible again, without waiting for the next turn', async () => {
+    const onNew = vi.fn();
+    const state = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    const { unmount } = render(<Harness onNew={onNew} intervalMs={60000} />);
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(getRecentBookingIds).not.toHaveBeenCalled();
+
+    state.mockReturnValue('visible');
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(onNew).toHaveBeenCalledWith(['b', 'a']);
+
+    unmount();
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(getRecentBookingIds).toHaveBeenCalledTimes(1);
+    state.mockRestore();
+  });
+
   it('keeps working when the request fails', async () => {
     getRecentBookingIds.mockRejectedValue(new Error('network down'));
     const onNew = vi.fn();

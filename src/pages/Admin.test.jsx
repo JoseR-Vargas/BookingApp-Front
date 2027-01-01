@@ -641,7 +641,7 @@ describe('Admin bookings section', () => {
       expect(callsTo('DELETE', '/api/bookings/id-3')).toHaveLength(1);
       // Dashboard (stats + recent) and bookings list are both reloaded.
       expect(callsTo('GET', '/api/bookings/statistics')).toHaveLength(statsGetsBefore + 1);
-      expect(callsTo('GET', '/api/bookings').length).toBeGreaterThanOrEqual(bookingsGetsBefore + 2);
+      expect(callsTo('GET', '/api/bookings')).toHaveLength(bookingsGetsBefore + 1);
       expect(within(currentTable()).queryByText('Cliente 3')).not.toBeInTheDocument();
       expect(rowsOf(currentTable())).toHaveLength(6);
       await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
@@ -865,9 +865,10 @@ describe('Admin realtime notifications', () => {
 
     act(() => { latestSocket().handlers.newBooking(makeBooking(8)); });
 
-    // dashboard recent fetch + bookings list fetch
-    await waitFor(() => expect(callsTo('GET', '/api/bookings')).toHaveLength(listBefore + 2));
-    expect(await within(screen.getByRole('table', { name: 'Reservas' })).findByText('Cliente 8')).toBeInTheDocument();
+    // A new list draws a new table: look it up on every try.
+    await waitFor(() => expect(within(screen.getByRole('table', { name: 'Reservas' })).getByText('Cliente 8')).toBeInTheDocument());
+    // The dashboard and the table read the same list: one request serves both.
+    expect(callsTo('GET', '/api/bookings')).toHaveLength(listBefore + 1);
   });
 
   it('bell click clears the badge, opens the bookings section and reloads it', async () => {

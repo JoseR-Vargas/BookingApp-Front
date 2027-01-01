@@ -103,6 +103,24 @@ describe('useAdminData professional filter', () => {
   });
 });
 
+describe('useAdminData loadDashboard', () => {
+  it('asks for the statistics and the list at the same time, and returns the list', async () => {
+    getBookings.mockResolvedValue(BOOKINGS);
+    let answerStats;
+    getStatistics.mockReturnValue(new Promise((resolve) => { answerStats = resolve; }));
+    const { result } = renderHook(() => useAdminData());
+
+    let loading;
+    await act(async () => { loading = result.current.loadDashboard(); });
+    expect(getBookings).toHaveBeenCalledTimes(1);
+    expect(result.current.visibleBookings).toHaveLength(3);
+
+    await act(async () => { answerStats({ totalBookings: 3 }); });
+    await expect(loading).resolves.toEqual(BOOKINGS);
+    expect(result.current.stats.totalBookings).toBe(3);
+  });
+});
+
 describe('useAdminData cancelBooking', () => {
   it('cancels by _id, reloads the dashboard and the list, and toasts the decoded name', async () => {
     const { result } = await loaded();
@@ -116,7 +134,7 @@ describe('useAdminData cancelBooking', () => {
     expect(cancelBooking).toHaveBeenCalledWith('2');
     expect(toast.info).toHaveBeenCalledWith('Cancelando reserva...');
     expect(getStatistics).toHaveBeenCalled();
-    expect(getBookings.mock.calls.length).toBeGreaterThanOrEqual(2);
+    expect(getBookings).toHaveBeenCalledTimes(1);
     expect(toast.success).toHaveBeenCalledWith('Reserva de Ana & Co cancelada');
   });
 
