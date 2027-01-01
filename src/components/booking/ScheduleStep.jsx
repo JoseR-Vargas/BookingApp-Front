@@ -160,14 +160,14 @@ export default function ScheduleStep() {
             onChange={(time) => setTime(time || null)}
           />
           <div id={helperId} className={HELP_TEXT}>
-            {withoutProfessional ? 'Elige una fecha para ver los horarios disponibles' : 'Elige un profesional para ver sus horarios disponibles'}
+            {withoutProfessional ? 'Elige una fecha para ver los horarios disponibles' : 'Elige un profesional o servicio para ver sus horarios disponibles'}
           </div>
         </div>
       </div>
 
       {!withoutProfessional && (
         <div className="mt-4">
-          <label className={FIELD_LABEL}>Elige tu Profesional</label>
+          <label className={FIELD_LABEL}>Elige tu Profesional o Servicio</label>
           {askLocation && !selectedLocation && (
             <p className="text-sm text-text-muted">Elige un local para ver los profesionales</p>
           )}
