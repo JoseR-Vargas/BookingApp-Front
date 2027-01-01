@@ -1,6 +1,6 @@
 # SPEC 55 — Pruebas del Back en verde y pendientes de la revisión de las SPEC 52 a 54
 
-> **Status:** Implementado (2027-01-01); Back 2917 unitarias y 370 de integración, todas en verde; en la e2e, `delete-service` falla de forma intermitente (causa pendiente)
+> **Status:** Implementado (2027-01-01); Back 2917 unitarias y 370 de integración, 1763 del Front y 115 e2e, todas en verde
 > **Depends on:** SPEC 52, SPEC 53, SPEC 54
 > **Date:** 2027-01-01
 > **Objective:** Que todas las pruebas del Back pasen, para que una falla vuelva a significar un error real, y cerrar los pendientes que dejó la revisión de las SPEC 52 a 54.
@@ -42,6 +42,10 @@ Además, las pruebas de integración reservan para el 2027-03-24: desde ese día
   - un día cerrado en el horario y un día de bloques en la página pública;
   - una reserva no cruza un hueco ni la medianoche, al crearla y al cambiarla de hora.
 
+**Dentro (Front):**
+
+- Un diálogo que se cierra mientras todavía se está abriendo desaparece siempre. Headless UI 2.2.10 (la última versión) puede perder el final de la animación si React tarda más de un cuadro en dibujar: el diálogo quedaba puesto y bloqueaba el panel. Se corrige en `ConfirmDialog` y en `Modal`, la ventana de reservas (`src/hooks/useDialogPresence.js`).
+
 **Fuera:**
 
 - Cambiar de horario una reserva cuyo servicio se quedó sin profesionales (hoy se cancela o se cambia de servicio).
@@ -53,8 +57,7 @@ Además, las pruebas de integración reservan para el 2027-03-24: desde ese día
 1. Arreglar las tres pruebas y la fecha que vence.
 2. Las dos reglas nuevas, cada una con su prueba.
 3. Las pruebas que faltaban.
-
-El Front no cambia: solo lleva esta spec.
+4. El diálogo que quedaba puesto (Front), con una prueba e2e que retrasa los dibujos de React.
 
 ## Acceptance criteria
 
@@ -64,3 +67,4 @@ El Front no cambia: solo lleva esta spec.
 - [x] Un profesional con nombre y sin identificador, en un servicio sin profesional, responde `400` y no guarda nada.
 - [x] Un texto de la portada con U+2028 o U+2029 responde `400`.
 - [x] Cada prueba de la lista de Scope existe y pasa.
+- [x] Un diálogo cerrado durante su apertura desaparece, aunque React tarde en dibujar (e2e `delete-service`).

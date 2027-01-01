@@ -1,5 +1,6 @@
 import { Dialog, DialogBackdrop, DialogPanel } from '@headlessui/react';
 import { useLayoutEffect, useRef } from 'react';
+import { useDialogPresence } from '../../hooks/useDialogPresence.js';
 
 // Legacy `.modal-content` (legacy framework + base.css overrides): dark surface, subtle border, big shadow.
 export const MODAL_CONTENT_CLASSES =
@@ -33,10 +34,13 @@ export default function Modal({
   children,
 }) {
   const viewportRef = useRef(null);
+  const present = useDialogPresence(open);
 
   useLayoutEffect(() => {
     if (viewportRef.current) viewportRef.current.scrollTop = 0;
   }, [scrollResetKey]);
+
+  if (!present) return null;
 
   return (
     <Dialog

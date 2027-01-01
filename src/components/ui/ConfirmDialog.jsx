@@ -1,4 +1,5 @@
 import { Dialog, DialogBackdrop, DialogDescription, DialogPanel, DialogTitle } from '@headlessui/react';
+import { useDialogPresence } from '../../hooks/useDialogPresence.js';
 import Button from './Button.jsx';
 
 const noop = () => {};
@@ -28,6 +29,9 @@ export default function ConfirmDialog({
   onConfirm,
   onCancel,
 }) {
+  const present = useDialogPresence(open);
+  if (!present) return null;
+
   return (
     <Dialog
       transition

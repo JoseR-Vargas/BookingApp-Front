@@ -129,4 +129,32 @@ test.describe('delete a service, end to end', () => {
     await expect(admin.row('service', busy.name)).toBeVisible();
     expect(await catalogHas(busy.id)).toBe(true);
   });
+  test('a dialog closed while it is still opening goes away, also when React is slow to draw', async ({ context, request }) => {
+    const service = await createService(request, `E2E Fast ${RUN}`);
+    // React schedules its renders with MessageChannel: delaying it is what a busy device does.
+    await context.addInitScript(() => {
+      const post = MessagePort.prototype.postMessage;
+      MessagePort.prototype.postMessage = function postMessage(...args) {
+        if (window.slowReact) setTimeout(() => post.apply(this, args), 40);
+        else post.apply(this, args);
+      };
+    });
+    const admin = await AdminConfigPage.open(context);
+    const { page } = admin;
+    await admin.openTab('services');
+    const remove = admin.row('service', service.name).getByRole('button', { name: 'Eliminar' });
+    await expect(remove).toBeVisible();
+
+    for (const delay of [60, 80, 100, 120]) {
+      await remove.evaluate(async (button, ms) => {
+        button.click();
+        await new Promise((resolve) => { setTimeout(resolve, ms); });
+        window.slowReact = true;
+        const dialog = document.querySelector('[role="alertdialog"]');
+        [...dialog.querySelectorAll('button')].find(({ textContent }) => textContent === 'Cancelar').click();
+      }, delay);
+      await expect(page.getByRole('alertdialog'), `closed after ${delay} ms`).toHaveCount(0, { timeout: 3000 });
+      await page.evaluate(() => { window.slowReact = false; });
+    }
+  });
 });
