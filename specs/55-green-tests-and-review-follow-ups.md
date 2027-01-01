@@ -1,6 +1,6 @@
 # SPEC 55 — Pruebas del Back en verde y pendientes de la revisión de las SPEC 52 a 54
 
-> **Status:** Implementado (2027-01-01); Back 2917 unitarias y 370 de integración, e2e 114/114, todo en verde
+> **Status:** Implementado (2027-01-01); Back 2917 unitarias y 370 de integración, todas en verde; en la e2e, `delete-service` falla de forma intermitente (causa pendiente)
 > **Depends on:** SPEC 52, SPEC 53, SPEC 54
 > **Date:** 2027-01-01
 > **Objective:** Que todas las pruebas del Back pasen, para que una falla vuelva a significar un error real, y cerrar los pendientes que dejó la revisión de las SPEC 52 a 54.
