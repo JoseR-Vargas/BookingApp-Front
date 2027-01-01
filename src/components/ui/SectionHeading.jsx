@@ -14,7 +14,7 @@ export default function SectionHeading({ id, label, title, subtitle }) {
       >
         {title}
       </h2>
-      {subtitle && <p className="text-base leading-loose text-text-secondary">{subtitle}</p>}
+      {subtitle && <p className="text-base leading-loose text-text-secondary [overflow-wrap:anywhere]">{subtitle}</p>}
     </div>
   );
 }

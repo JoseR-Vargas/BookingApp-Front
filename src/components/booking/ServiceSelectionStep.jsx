@@ -1,9 +1,11 @@
 import { useBooking } from '../../state/bookingState.jsx';
 import { useCatalog } from '../../state/catalogState.jsx';
-import { canAddService } from '../../utils/serviceSelection.js';
+import { canAddService, mixesModes } from '../../utils/serviceSelection.js';
 import ServiceSelectionCard from './ServiceSelectionCard.jsx';
 import ServiceSelectionSummary from './ServiceSelectionSummary.jsx';
 import StepHeading from './StepHeading.jsx';
+
+const MIXED_HINT = 'Este servicio se reserva aparte: no se combina con servicios con profesional.';
 
 /** Step 1: pick one or several services. The user advances with the footer "Siguiente" button. */
 export default function ServiceSelectionStep() {
@@ -26,6 +28,7 @@ export default function ServiceSelectionStep() {
               professionals={professionals}
               selected={selected}
               disabled={!selected && !canAddService(selectedServices, service)}
+              disabledHint={mixesModes(selectedServices, service) ? MIXED_HINT : undefined}
               onSelect={toggleService}
             />
           );

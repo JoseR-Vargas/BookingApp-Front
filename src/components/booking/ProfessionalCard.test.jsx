@@ -55,3 +55,13 @@ describe('ProfessionalCard photo', () => {
     expect(onSelect).toHaveBeenCalledWith({ id: 'alex-garcia', name: 'Alex García' });
   });
 });
+
+describe('ProfessionalCard optional data (SPEC 52)', () => {
+  it('shows no specialty nor experience line when they are empty', () => {
+    const { container } = render(
+      <ProfessionalCard professional={{ ...professional, specialty: '', experience: '' }} selected={false} onSelect={() => {}} />,
+    );
+    expect(container.querySelectorAll('p')).toHaveLength(0);
+    expect(container.querySelectorAll('small')).toHaveLength(1); // only the rating
+  });
+});

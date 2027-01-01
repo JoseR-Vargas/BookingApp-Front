@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useHomeTexts } from '../../hooks/useHomeTexts.js';
 import ClientInstallButton from '../pwa/ClientInstallButton.jsx';
 import BrandMark from '../ui/BrandMark.jsx';
 import Button from '../ui/Button.jsx';
@@ -14,11 +15,12 @@ const MENU_ID = 'main-menu';
  * Legacy parity notes:
  *  - The brand sits AFTER the links on desktop (legacy gave it `order: 1` while the
  *    collapse kept `order: 0`). Visible in the baseline screenshots, so it is kept.
- *  - The navbar "Reservar Cita" button is hidden from 1000px up (the hero already has
+ *  - The navbar reserve button is hidden from 1000px up (the hero already has
  *    one), so it is still shown for 992-999px, exactly like the legacy page.
  */
 export default function Navbar({ onReserve }) {
   const [open, setOpen] = useState(false);
+  const { reserveButton } = useHomeTexts();
   const closeMenu = () => setOpen(false);
 
   return (
@@ -74,7 +76,7 @@ export default function Navbar({ onReserve }) {
                   onClick={onReserve}
                   className="min-[1000px]:hidden lg:ml-2 lte-md:mt-1 lte-md:w-full"
                 >
-                  Reservar Cita
+                  {reserveButton}
                 </Button>
               </li>
               {/* Fixed entry of the client app (spec 50): it renders only on a phone without the app. */}

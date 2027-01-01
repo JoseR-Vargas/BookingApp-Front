@@ -6,6 +6,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { getBranding } from '../services/brandingService.js';
+import { currentTenantSlug } from '../tenancy/tenant-resolver.js';
 import { DEFAULT_COLORS, applyBrandColors, readBrandingCache, writeBrandingCache } from '../theme/brandTheme.js';
 
 const noop = () => {};
@@ -14,6 +15,8 @@ const DEFAULT_BRANDING = Object.freeze({
   businessName: null,
   colors: DEFAULT_COLORS,
   logoUrl: null,
+  homeTexts: {},
+  slug: null,
   status: 'ready',
   refresh: noop,
   setBranding: noop,
@@ -28,6 +31,9 @@ function initialBranding() {
     businessName: cached?.businessName ?? null,
     colors: cached?.colors ?? DEFAULT_COLORS,
     logoUrl: null,
+    homeTexts: cached?.homeTexts ?? {},
+    // The business this state belongs to (null = the default one).
+    slug: currentTenantSlug(),
     status: 'loading',
   };
 }
@@ -43,6 +49,8 @@ export function BrandingProvider({ children }) {
       businessName: data.businessName ?? null,
       colors: data.colors ?? DEFAULT_COLORS,
       logoUrl: data.logoUrl ?? null,
+      homeTexts: data.homeTexts ?? {},
+      slug: currentTenantSlug(),
     };
     applyBrandColors(next.colors);
     writeBrandingCache(next);
@@ -51,6 +59,8 @@ export function BrandingProvider({ children }) {
 
   const refresh = useCallback(async () => {
     const request = ++latestRequest.current;
+    // Another business (a navigation without reload): what was loaded is not its brand.
+    setState((current) => (current.slug === currentTenantSlug() ? current : initialBranding()));
     try {
       const data = await getBranding();
       if (request !== latestRequest.current) return;
@@ -73,7 +83,7 @@ export function BrandingProvider({ children }) {
 
 /**
  * @returns {{businessName: string|null, colors: {accent: string, background: string, text: string, button: string|null},
- *   logoUrl: string|null, status: 'loading'|'ready'|'error', refresh: () => Promise<void>, setBranding: (data: object) => void}}
+ *   logoUrl: string|null, homeTexts: object, slug: string|null, status: 'loading'|'ready'|'error', refresh: () => Promise<void>, setBranding: (data: object) => void}}
  */
 export function useBranding() {
   return useContext(BrandingContext);

@@ -17,6 +17,7 @@ import Spinner from '../components/ui/Spinner.jsx';
 import { getPublicAvailability } from '../services/publicAvailabilityService.js';
 import { BookingProvider } from '../state/bookingState.jsx';
 import { CatalogProvider } from '../state/catalogState.jsx';
+import { formatHours } from '../utils/schedule.js';
 import { dayLabel } from '../utils/publicAvailability.js';
 
 const TIME_CHIP = 'w-full cursor-pointer touch-manipulation rounded-full border border-border bg-layer px-2 py-2 text-center text-sm font-semibold text-layer-foreground transition-colors duration-150 hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent touch:min-h-11';
@@ -61,12 +62,14 @@ function AvailabilityPage() {
 
   const book = (date, time, professional) => {
     setPicker(null);
-    setPrefill({ serviceId: data.serviceId, date, time, professionalId: professional.id, locationId: data.locationId });
+    setPrefill({ serviceId: data.serviceId, date, time, professionalId: professional?.id, locationId: data.locationId });
     setBookingOpen(true);
   };
 
   const pickTime = (date, time, professionals) => {
-    if (professionals.length === 1) book(date, time, professionals[0]);
+    // A service without professional (SPEC 52) has nobody to choose.
+    if (data.mode === 'location') book(date, time, null);
+    else if (professionals.length === 1) book(date, time, professionals[0]);
     else setPicker({ date, time, professionals });
   };
 
@@ -136,6 +139,9 @@ function AvailabilityPage() {
           {data.days.map((day) => (
             <li key={day.date} data-testid={`availability-day-${day.date}`} className="py-4">
               <h2 className="mb-2 text-[0.95rem] font-bold text-text-primary sm:text-base">{dayLabel(day.date, today)}</h2>
+              {!day.closed && day.hours?.length > 0 && (
+                <p data-testid={`availability-hours-${day.date}`} className="-mt-1 mb-2 text-xs text-text-muted sm:text-sm">{formatHours(day.hours)}</p>
+              )}
               {day.closed && <p className="text-sm text-text-muted">Cerrado</p>}
               {!day.closed && day.times.length === 0 && <p className="text-sm text-text-muted">Sin turnos</p>}
               {day.times.length > 0 && (

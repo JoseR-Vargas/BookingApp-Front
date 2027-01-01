@@ -5,6 +5,8 @@ import {
   getServiceIds,
   getTotalDuration,
   getTotalPrice,
+  isLocationSelection,
+  mixesModes,
   offersAllServices,
   toggleService,
 } from './serviceSelection.js';
@@ -67,6 +69,29 @@ describe('offersAllServices', () => {
   it('is true only when the professional offers every selected service', () => {
     expect(offersAllServices('maria', [BASIC, EXPRESS])).toBe(true);
     expect(offersAllServices('alex', [BASIC, EXPRESS])).toBe(false);
+  });
+});
+
+describe('services without professional (SPEC 52)', () => {
+  const COURT = { id: 'court', price: 1, duration: 60, professionals: [], mode: 'location' };
+  const ROOM = { ...COURT, id: 'room' };
+  const ALL_INACTIVE = { ...COURT, id: 'inactive', mode: 'professional' };
+
+  it('are combined with each other and never with the others', () => {
+    expect(canAddService([], COURT)).toBe(true);
+    expect(canAddService([COURT], ROOM)).toBe(true);
+    expect(canAddService([COURT], BASIC)).toBe(false);
+    expect(canAddService([BASIC], COURT)).toBe(false);
+    expect(mixesModes([BASIC], COURT)).toBe(true);
+    expect(mixesModes([ALEX_ONLY], EXPRESS)).toBe(false);
+    expect(mixesModes([], COURT)).toBe(false);
+  });
+
+  it('are told apart from a service whose professionals are all inactive', () => {
+    expect(isLocationSelection([COURT, ROOM])).toBe(true);
+    expect(isLocationSelection([ALL_INACTIVE])).toBe(false);
+    expect(isLocationSelection([])).toBe(false);
+    expect(canAddService([], ALL_INACTIVE)).toBe(false);
   });
 });
 

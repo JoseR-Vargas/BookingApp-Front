@@ -1,5 +1,6 @@
 import Container from '../layout/Container.jsx';
 import Button from '../ui/Button.jsx';
+import { useHomeTexts } from '../../hooks/useHomeTexts.js';
 import SectionHeading from '../ui/SectionHeading.jsx';
 
 const CONTACT_ITEMS = [
@@ -27,6 +28,8 @@ const OPENING_HOURS = [
 ];
 
 export default function ContactSection({ onReserve }) {
+  const { reserveButton } = useHomeTexts();
+
   return (
     <section
       id="contacto"
@@ -86,7 +89,7 @@ export default function ContactSection({ onReserve }) {
             />
             <div className="mt-6 text-center">
               <Button onClick={onReserve} className="w-full">
-                Reservar Cita
+                {reserveButton}
               </Button>
             </div>
           </div>

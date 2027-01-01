@@ -23,7 +23,9 @@ export async function getAvailability(date, serviceIds, options) {
 
 // Last-second check that the WHOLE window (sum of the service durations) is still free.
 export async function checkAvailability(date, time, professionalId, serviceIds, locationId) {
-  const body = { date, time, professionalId, serviceIds };
+  const body = { date, time, serviceIds };
+  // Services without professional (SPEC 52) are checked against the location.
+  if (professionalId) body.professionalId = professionalId;
   if (locationId) body.locationId = locationId;
   const { available } = parseResponse(availabilityCheckSchema, await apiClient.post('/api/bookings/availability', body));
   return available;
@@ -41,10 +43,8 @@ export function buildBookingPayload({ formData, services, professional, date, ti
     },
     // Only ids travel: the backend takes name, price and duration from its catalog.
     services: getServiceIds(services).map((id) => ({ id })),
-    professional: {
-      id: professional.id,
-      name: professional.name,
-    },
+    // SPEC 52: services without professional are booked without one.
+    ...(professional && { professional: { id: professional.id, name: professional.name } }),
     date,
     time,
     notes: sanitizeInput(formData.notes),

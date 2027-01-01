@@ -5,6 +5,7 @@
 // from the catalog schedule (GET /api/catalog), never from hardcoded values.
 
 const DEFAULT_INTERVAL_MINUTES = 30;
+const BLOCK_MINUTES = 30;
 
 const WEEKDAY = { closed: false, open: '09:00', close: '20:00' };
 
@@ -34,36 +35,65 @@ const formatTime = (minutes) => (
 
 const toMinutes = (time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
 
+/** The 48 half hours of a day, '00:00' to '23:30'. A block covers from its time to 30 minutes later. */
+export const DAY_BLOCKS = Array.from({ length: 48 }, (_, index) => formatTime(index * BLOCK_MINUTES));
+
 /**
- * Start times of an open day: one every `intervalMinutes`, counted from `open` and before `close`
- * ('HH:mm' strings). The same rule the backend applies (`offeredStarts`), without bookings or service
- * duration: used by the admin preview and by the failure-only fallback below.
+ * Stretches a weekly entry is open (SPEC 54), whatever variant it is stored in: `open`/`close` or
+ * `blocks` (blocks in a row are one stretch). `close` is '24:00' at the end of the day. Closed -> [].
+ * The same rule as `intervalsOf` in the backend.
+ * @returns {{open: string, close: string}[]}
  */
-export function offeredStartTimes(open, close, intervalMinutes = DEFAULT_INTERVAL_MINUTES) {
-  const times = [];
-  for (let minutes = toMinutes(open); minutes < toMinutes(close); minutes += intervalMinutes) {
-    times.push(formatTime(minutes));
+export function dayHours(day) {
+  if (!day || day.closed) return [];
+  if (!day.blocks) return [{ open: day.open, close: day.close }];
+  const hours = [];
+  for (const block of day.blocks) {
+    const close = formatTime(toMinutes(block) + BLOCK_MINUTES);
+    const last = hours[hours.length - 1];
+    if (last && last.close === block) last.close = close;
+    else hours.push({ open: block, close });
   }
-  return times;
+  return hours;
+}
+
+/** The blocks a weekly entry attends; an `open`/`close` day reads as the blocks between them. */
+export function dayBlocks(day) {
+  const hours = dayHours(day);
+  return DAY_BLOCKS.filter((time) => hours.some(({ open, close }) => time >= open && time < close));
+}
+
+/** '09:00–12:00 · 15:00–19:00', or 'Abierto las 24 horas' for a full day. */
+export function formatHours(hours) {
+  if (hours.length === 1 && hours[0].open === '00:00' && hours[0].close === '24:00') return 'Abierto las 24 horas';
+  return hours.map(({ open, close }) => `${open}–${close}`).join(' · ');
 }
 
 /**
  * Start times of one weekly entry: the day's own `starts` list when the admin set one (SPEC 06),
- * otherwise one every `intervalMinutes` from opening. Closed day -> [].
+ * otherwise one every `intervalMinutes` from the beginning of each stretch. Closed day -> []. The same
+ * rule the backend applies (`offeredStarts`), without bookings or service duration: used by the admin
+ * preview and by the failure-only fallback below.
  */
 export function dayStartTimes(day, intervalMinutes = DEFAULT_INTERVAL_MINUTES) {
   if (!day || day.closed) return [];
   if (Array.isArray(day.starts) && day.starts.length > 0) return day.starts;
-  return offeredStartTimes(day.open, day.close, intervalMinutes);
+  return dayHours(day).flatMap(({ open, close }) => {
+    const times = [];
+    for (let minutes = toMinutes(open); minutes < toMinutes(close); minutes += intervalMinutes) {
+      times.push(formatTime(minutes));
+    }
+    return times;
+  });
 }
 
 /**
  * Failure-only fallback: every start time on the catalog's start interval (`startIntervalMinutes`,
- * 30 when the catalog does not report one), counted from the day's opening up to its closing time. It ignores bookings and service duration, so it is NOT a source of truth: the
+ * 30 when the catalog does not report one), counted from the beginning of each stretch the day is open. It ignores bookings and service duration, so it is NOT a source of truth: the
  * backend still validates on create. Without a schedule for the day nothing is offered.
  *
  * @param {string} dateString 'YYYY-MM-DD'
- * @param {{weekly: Record<string, {closed: boolean, open?: string, close?: string}>, slotIntervalMinutes?: number, startIntervalMinutes?: number}|null} [schedule]
+ * @param {{weekly: Record<string, {closed: boolean, open?: string, close?: string, blocks?: string[]}>, slotIntervalMinutes?: number, startIntervalMinutes?: number}|null} [schedule]
  *   a catalog schedule (keys follow Date.getDay(): 0 = Sunday, hours are 'HH:mm'); defaults to the one
  *   registered with `setFallbackSchedule`
  * @returns {{closed: boolean, times: string[]}}

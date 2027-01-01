@@ -35,13 +35,14 @@ function AddToggle({ serviceId, selected }) {
 /**
  * One toggleable service in step 1 (legacy renderServiceSelectionCard). Several can be selected.
  * `professionals` is the full catalog, used only to turn professional ids into names.
- * `disabled` greys the card out (adding it would leave no professional offering the whole selection).
+ * `disabled` greys the card out (it cannot join the selection) and `disabledHint` says why.
+ * A service without professional (SPEC 52) shows no professionals line.
  *
  * Layout: centered stacked card on desktop; on <=768px (mobile-first usage) a compact row
  * (name + price / description / duration + professionals) so at least two services
  * fit on screen without scrolling.
  */
-export default function ServiceSelectionCard({ service, professionals, selected, disabled = false, onSelect }) {
+export default function ServiceSelectionCard({ service, professionals, selected, disabled = false, disabledHint = UNAVAILABLE_HINT, onSelect }) {
   const professionalNames = service.professionals
     .map((id) => {
       const professional = professionals.find((p) => p.id === id);
@@ -80,13 +81,15 @@ export default function ServiceSelectionCard({ service, professionals, selected,
             </div>
             {/* Mobile: professionals and the add toggle share one row (toggle at the right edge). */}
             <div className="cq-compact:flex cq-compact:items-center cq-compact:justify-between cq-compact:gap-2">
-              <small className="text-[0.875em] text-text-secondary @3xl:block cq-compact:min-w-0 cq-compact:text-[0.75rem]">
-                Profesionales: {professionalNames}
-              </small>
+              {service.mode !== 'location' && (
+                <small className="text-[0.875em] text-text-secondary @3xl:block cq-compact:min-w-0 cq-compact:text-[0.75rem]">
+                  Profesionales: {professionalNames}
+                </small>
+              )}
               {!disabled && <AddToggle serviceId={service.id} selected={selected} />}
             </div>
             {disabled && (
-              <small className="block text-[0.75rem] font-semibold text-text-secondary">{UNAVAILABLE_HINT}</small>
+              <small className="block text-[0.75rem] font-semibold text-text-secondary">{disabledHint}</small>
             )}
           </div>
         </div>

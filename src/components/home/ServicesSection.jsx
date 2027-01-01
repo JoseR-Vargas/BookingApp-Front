@@ -1,24 +1,12 @@
 import Container from '../layout/Container.jsx';
 import Button from '../ui/Button.jsx';
 import SectionHeading from '../ui/SectionHeading.jsx';
+import { useHomeTexts } from '../../hooks/useHomeTexts.js';
 import ServiceDecoCard from './ServiceDecoCard.jsx';
 
-const SERVICES = [
-  {
-    title: 'Consultoría',
-    text: 'Evaluación personalizada y asesoramiento profesional para encontrar la mejor solución',
-  },
-  {
-    title: 'Servicios Estándar',
-    text: 'Atención completa con seguimiento y garantía de resultados en cada sesión',
-  },
-  {
-    title: 'Premium',
-    text: 'Experiencia exclusiva con prioridad de agenda y acompañamiento dedicado',
-  },
-];
-
 export default function ServicesSection({ onReserve }) {
+  const { servicesTitle, servicesSubtitle, cards, servicesButton } = useHomeTexts();
+
   return (
     <section
       id="servicios"
@@ -29,18 +17,19 @@ export default function ServicesSection({ onReserve }) {
         <SectionHeading
           id="servicios-heading"
           label="Nuestros Servicios"
-          title="Profesionales a tu servicio"
-          subtitle="Soluciones adaptadas a tus necesidades"
+          title={servicesTitle}
+          subtitle={servicesSubtitle}
         />
 
         <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-          {SERVICES.map((service) => (
-            <ServiceDecoCard key={service.title} {...service} />
+          {cards.map((card, index) => (
+            // The three cards are fixed and two may share a title.
+            <ServiceDecoCard key={index} {...card} />
           ))}
         </div>
 
         <div className="mt-12 text-center">
-          <Button onClick={onReserve}>Reservar Cita Ahora</Button>
+          <Button onClick={onReserve}>{servicesButton}</Button>
         </div>
       </Container>
     </section>

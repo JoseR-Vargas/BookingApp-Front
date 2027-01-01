@@ -1,6 +1,6 @@
 import { afterEach, describe, it, expect } from 'vitest';
 import { SCHEDULE } from '../test/catalogFixture.js';
-import { getFallbackSchedule, setFallbackSchedule } from './schedule.js';
+import { DAY_BLOCKS, dayBlocks, dayHours, dayStartTimes, formatHours, getFallbackSchedule, setFallbackSchedule } from './schedule.js';
 
 // 2030-01-06 is a Sunday, 2030-01-07 Monday, 2030-01-12 Saturday (local-date parsing).
 const SUNDAY = '2030-01-06';
@@ -117,5 +117,34 @@ describe('setFallbackSchedule', () => {
     expect(getFallbackSchedule(MONDAY).times).toHaveLength(22);
     expect(getFallbackSchedule(SATURDAY).times.at(-1)).toBe('17:30');
     expect(getFallbackSchedule(SUNDAY)).toEqual({ closed: true, times: [] });
+  });
+});
+
+describe('days of blocks (SPEC 54)', () => {
+  const SPLIT = { closed: false, blocks: ['09:00', '09:30', '15:30', '16:00', '16:30'] };
+  const FULL = { closed: false, blocks: DAY_BLOCKS };
+
+  it('dayHours joins the blocks in a row and reads the older open/close day', () => {
+    expect(dayHours(SPLIT)).toEqual([{ open: '09:00', close: '10:00' }, { open: '15:30', close: '17:00' }]);
+    expect(dayHours(FULL)).toEqual([{ open: '00:00', close: '24:00' }]);
+    expect(dayHours({ closed: false, open: '09:00', close: '18:00' })).toEqual([{ open: '09:00', close: '18:00' }]);
+    expect(dayHours({ closed: true })).toEqual([]);
+  });
+
+  it('dayBlocks lists the blocks of both variants', () => {
+    expect(dayBlocks(SPLIT)).toEqual(SPLIT.blocks);
+    expect(dayBlocks(FULL)).toHaveLength(48);
+    expect(dayBlocks({ closed: false, open: '09:00', close: '10:30' })).toEqual(['09:00', '09:30', '10:00']);
+    expect(dayBlocks({ closed: true })).toEqual([]);
+  });
+
+  it('formatHours writes the stretches, and a full day in words', () => {
+    expect(formatHours([{ open: '09:00', close: '12:00' }, { open: '15:00', close: '19:00' }])).toBe('09:00–12:00 · 15:00–19:00');
+    expect(formatHours(dayHours(FULL))).toBe('Abierto las 24 horas');
+  });
+
+  it('counts the interval from the beginning of each stretch', () => {
+    expect(dayStartTimes(SPLIT, 60)).toEqual(['09:00', '15:30', '16:30']);
+    expect(getFallbackSchedule(MONDAY, { weekly: { 1: SPLIT }, startIntervalMinutes: 60 })).toEqual({ closed: false, times: ['09:00', '15:30', '16:30'] });
   });
 });

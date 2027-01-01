@@ -94,7 +94,7 @@ function ServiceForm({ service, professionals, onSaved, onCancel }) {
             </Field>
           </div>
 
-          <fieldset className="mt-4">
+          <fieldset className="mt-4" aria-describedby="service-professionals-help">
             <legend className="mb-2 text-sm font-semibold tracking-wide text-text-secondary">Profesionales que lo ofrecen</legend>
             <div className="flex flex-wrap gap-x-6 gap-y-2">
               {professionals.map((professional) => (
@@ -113,6 +113,9 @@ function ServiceForm({ service, professionals, onSaved, onCancel }) {
                 </label>
               ))}
             </div>
+            <p id="service-professionals-help" className="mt-2 text-sm text-text-secondary">
+              Sin profesionales: el cliente reserva directo el servicio
+            </p>
           </fieldset>
 
           <FormError message={error} testId="service-error" />
@@ -215,14 +218,14 @@ export default function ServicesTab({ services, professionals, onChanged }) {
                 {services.map((service) => {
                   const offered = service.professionals.map((id) => professionalsById.get(id));
                   const names = offered.map((professional, index) => (professional ? professional.name : service.professionals[index]));
-                  const noActiveProfessional = !offered.some((professional) => professional && professional.active);
+                  const noActiveProfessional = offered.length > 0 && !offered.some((professional) => professional && professional.active);
                   return (
                     <tr key={service.id} data-testid={`service-row-${service.id}`} className={TR}>
                       <td className={TD_FIRST}>{service.name}</td>
                       <td className={TD}>{formatMoney(service.price)}</td>
                       <td className={TD}>{service.duration} min</td>
                       <td className={`${TD} whitespace-normal`}>
-                        <span>{names.join(', ')}</span>
+                        <span>{names.join(', ') || 'Sin profesional'}</span>
                         {noActiveProfessional && (
                           <span className="mt-1 block text-xs font-semibold text-error">Sin profesionales activos</span>
                         )}

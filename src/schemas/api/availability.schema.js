@@ -6,6 +6,9 @@ import { z } from 'zod';
 export const availabilitySchema = z.looseObject({
   date: z.string(),
   closed: z.boolean(),
+  // SPEC 52: 'location' = services without professional, whose free starts come in `times`.
+  mode: z.enum(['professional', 'location']).optional(),
+  times: z.array(z.looseObject({ time: z.string() })).optional(),
   professionals: z.array(z.looseObject({
     id: z.string(),
     name: z.string(),

@@ -1,6 +1,6 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SCHEDULE, SERVICES } from '../../../test/catalogFixture.js';
 
 vi.mock('../../../services/adminService.js', () => ({ saveSchedule: vi.fn(), saveLocationSchedule: vi.fn() }));
@@ -10,6 +10,7 @@ vi.mock('../../../ui/toast.js', () => ({
 
 import { saveLocationSchedule, saveSchedule } from '../../../services/adminService.js';
 import { toast } from '../../../ui/toast.js';
+import { DAY_BLOCKS } from '../../../utils/schedule.js';
 import ScheduleTab from './ScheduleTab.jsx';
 
 let onChanged;
@@ -20,6 +21,12 @@ function setup(props = {}) {
   return userEvent.setup();
 }
 
+const block = (id, time) => screen.getByTestId(`schedule-block-${id}-${time}`);
+const hours = (id) => screen.getByTestId(`schedule-hours-${id}`);
+const allDay = (id) => screen.getByTestId(`schedule-all-day-${id}`);
+const range = (open, close) => DAY_BLOCKS.filter((time) => time >= open && time < close);
+const openDay = (open, close) => ({ closed: false, blocks: range(open, close) });
+
 const weeklyWith = (overrides) => ({ ...SCHEDULE.weekly, ...overrides });
 
 beforeEach(() => {
@@ -27,69 +34,154 @@ beforeEach(() => {
 });
 
 describe('ScheduleTab form', () => {
-  it('renders the 7 days with the current hours; Sunday is closed and its selects are disabled', () => {
+  it('renders the 7 days with 48 blocks each; a day stored with open/close is shown as its blocks', () => {
     setup();
 
-    expect(screen.getByTestId('schedule-open-1')).toHaveValue('09:00');
-    expect(screen.getByTestId('schedule-close-1')).toHaveValue('20:00');
-    expect(screen.getByTestId('schedule-close-6')).toHaveValue('18:00');
-    expect(screen.getByTestId('schedule-closed-0')).toBeChecked();
-    expect(screen.getByTestId('schedule-open-0')).toBeDisabled();
-    expect(screen.getByTestId('schedule-closed-1')).not.toBeChecked();
     for (let day = 0; day <= 6; day += 1) {
-      expect(screen.getByTestId(`schedule-open-${day}`)).toBeInTheDocument();
+      expect(within(screen.getByTestId(`schedule-grid-${day}`)).getAllByRole('checkbox')).toHaveLength(48);
     }
+    expect(hours(1)).toHaveTextContent('09:00–20:00');
+    expect(block(1, '08:30')).not.toBeChecked();
+    expect(block(1, '09:00')).toBeChecked();
+    expect(block(1, '19:30')).toBeChecked();
+    expect(block(1, '20:00')).not.toBeChecked();
+    expect(hours(0)).toHaveTextContent('Cerrado');
   });
 
-  it('offers 30-minute steps from 00:00 to 23:30 and has accessible labels bound to the controls', () => {
+  it('names each grid and its controls after the day', () => {
     setup();
 
-    const options = within(screen.getByTestId('schedule-open-1')).getAllByRole('option').map((option) => option.value);
-    expect(options).toHaveLength(48);
-    expect(options[0]).toBe('00:00');
-    expect(options[1]).toBe('00:30');
-    expect(options[47]).toBe('23:30');
-    expect(screen.getByLabelText('Apertura Lunes')).toBe(screen.getByTestId('schedule-open-1'));
-    expect(screen.getByLabelText('Cierre Lunes')).toBe(screen.getByTestId('schedule-close-1'));
-    expect(screen.getByLabelText('Cerrado Lunes')).toBe(screen.getByTestId('schedule-closed-1'));
+    const monday = screen.getByRole('group', { name: 'Horas que atiende Lunes' });
+    expect(within(monday).getByRole('checkbox', { name: '00:00' })).toBe(block(1, '00:00'));
+    expect(within(monday).getByRole('checkbox', { name: '23:30' })).toBe(block(1, '23:30'));
+    expect(screen.getByLabelText('Todo el día Lunes')).toBe(allDay(1));
+    expect(screen.getByRole('button', { name: 'Copiar a todos los días las horas de Lunes' })).toBeInTheDocument();
+  });
+
+  it('loads a day of blocks with a gap', () => {
+    setup({ schedule: { ...SCHEDULE, weekly: weeklyWith({ 1: { closed: false, blocks: [...range('09:00', '12:00'), ...range('15:00', '19:00')] } }) } });
+
+    expect(hours(1)).toHaveTextContent('09:00–12:00 · 15:00–19:00');
+    expect(block(1, '12:00')).not.toBeChecked();
+    expect(block(1, '15:00')).toBeChecked();
+  });
+
+  it('"Todo el día" marks the 48 blocks and unchecking it leaves none', async () => {
+    const user = setup();
+
+    await user.click(allDay(1));
+    expect(within(screen.getByTestId('schedule-grid-1')).getAllByRole('checkbox', { checked: true })).toHaveLength(48);
+    expect(hours(1)).toHaveTextContent('Abierto las 24 horas');
+
+    await user.click(block(1, '03:00'));
+    expect(allDay(1)).not.toBeChecked();
+    await user.click(block(1, '03:00'));
+    expect(allDay(1)).toBeChecked();
+
+    await user.click(allDay(1));
+    expect(within(screen.getByTestId('schedule-grid-1')).queryAllByRole('checkbox', { checked: true })).toHaveLength(0);
+    expect(hours(1)).toHaveTextContent('Cerrado');
+  });
+});
+
+describe('ScheduleTab drag', () => {
+  const original = document.elementFromPoint;
+  afterEach(() => { document.elementFromPoint = original; });
+
+  // jsdom has no layout: the pointer is "over" the block the test says.
+  const over = (id, time) => { document.elementFromPoint = () => block(id, time); };
+  const grid = (id) => screen.getByTestId(`schedule-grid-${id}`);
+  const down = (id, time) => { over(id, time); fireEvent.pointerDown(block(id, time), { button: 0, buttons: 1 }); };
+  const move = (id, time) => { over(id, time); fireEvent.pointerMove(grid(id), { buttons: 1 }); };
+
+  const marked = (id) => within(grid(id)).queryAllByRole('checkbox', { checked: true }).map((input) => input.labels[0].textContent);
+
+  it('marks every block from the first one to the pointer, follows it back and publishes on release', () => {
+    setup();
+
+    down(0, '10:00');
+    move(0, '12:00');
+    expect(marked(0)).toEqual(range('10:00', '12:30'));
+    move(0, '11:00');
+    expect(marked(0)).toEqual(range('10:00', '11:30'));
+    // Nothing around the grid changes yet: it could move the grid under the finger.
+    expect(hours(0)).toHaveTextContent('Cerrado');
+
+    fireEvent.pointerUp(document.body); // released outside of the grid
+    expect(hours(0)).toHaveTextContent('10:00–11:30');
+    move(0, '15:00');
+    expect(marked(0)).toEqual(range('10:00', '11:30'));
+  });
+
+  it('unmarks when it starts on a marked block', () => {
+    setup();
+
+    down(1, '14:30');
+    move(1, '12:00');
+    fireEvent.pointerUp(grid(1));
+    expect(hours(1)).toHaveTextContent('09:00–12:00 · 15:00–20:00');
+  });
+
+  it('the click that ends a drag does not toggle the block again', () => {
+    setup();
+
+    down(0, '10:00');
+    move(0, '10:30');
+    move(0, '10:00');
+    fireEvent.pointerUp(grid(0));
+    fireEvent.click(block(0, '10:00'));
+    expect(block(0, '10:00')).toBeChecked();
+  });
+
+  it('changes nothing when the browser takes the gesture to scroll', () => {
+    setup();
+
+    down(0, '10:00');
+    move(0, '12:00');
+    fireEvent.pointerCancel(grid(0));
+    expect(marked(0)).toEqual([]);
+    expect(hours(0)).toHaveTextContent('Cerrado');
   });
 });
 
 describe('ScheduleTab save', () => {
-  it('sends the 7 days (closed or open/close) and toasts success without a warning', async () => {
+  it('sends the 7 days as blocks (or closed) and toasts success without a warning', async () => {
     const user = setup();
     saveSchedule.mockResolvedValue({ schedule: SCHEDULE, affectedBookings: 0 });
 
-    await user.selectOptions(screen.getByTestId('schedule-close-6'), '16:30');
-    await user.click(screen.getByTestId('schedule-closed-5'));
+    await user.click(block(6, '12:00'));
+    await user.click(allDay(5));
+    await user.click(allDay(4));
+    await user.click(allDay(4));
     await user.click(screen.getByTestId('schedule-save'));
 
     await waitFor(() => expect(saveSchedule).toHaveBeenCalledTimes(1));
     expect(saveSchedule).toHaveBeenCalledWith({
       0: { closed: true },
-      1: { closed: false, open: '09:00', close: '20:00' },
-      2: { closed: false, open: '09:00', close: '20:00' },
-      3: { closed: false, open: '09:00', close: '20:00' },
-      4: { closed: false, open: '09:00', close: '20:00' },
-      5: { closed: true },
-      6: { closed: false, open: '09:00', close: '16:30' },
+      1: openDay('09:00', '20:00'),
+      2: openDay('09:00', '20:00'),
+      3: openDay('09:00', '20:00'),
+      4: { closed: true },
+      5: { closed: false, blocks: DAY_BLOCKS },
+      6: { closed: false, blocks: [...range('09:00', '12:00'), ...range('12:30', '18:00')] },
     }, 30);
     await waitFor(() => expect(toast.success).toHaveBeenCalled());
     expect(screen.queryByTestId('schedule-warning')).not.toBeInTheDocument();
     expect(onChanged).toHaveBeenCalled();
   });
 
-  it('reopens a closed day with usable hours', async () => {
+  it('"Copiar a todos los días" gives the grid of a day to the rest, closed days included', async () => {
     const user = setup();
     saveSchedule.mockResolvedValue({ schedule: SCHEDULE, affectedBookings: 0 });
 
-    await user.click(screen.getByTestId('schedule-closed-0'));
-    expect(screen.getByTestId('schedule-open-0')).toBeEnabled();
+    await user.click(block(1, '13:00'));
+    await user.click(screen.getByTestId('schedule-copy-day-1'));
     await user.click(screen.getByTestId('schedule-save'));
 
     const weekly = saveSchedule.mock.calls[0][0];
-    expect(weekly[0].closed).toBe(false);
-    expect(weekly[0].open < weekly[0].close).toBe(true);
+    for (let day = 0; day <= 6; day += 1) {
+      expect(weekly[day]).toEqual({ closed: false, blocks: [...range('09:00', '13:00'), ...range('13:30', '20:00')] });
+    }
   });
 
   it('warns with the number of affected future bookings (and does not toast success)', async () => {
@@ -113,16 +205,6 @@ describe('ScheduleTab save', () => {
     expect(await screen.findByTestId('schedule-warning')).toHaveTextContent(
       '1 reserva futura queda fuera del nuevo horario. No se modificó.',
     );
-  });
-
-  it('blocks open >= close on the client without calling the backend', async () => {
-    const user = setup();
-
-    await user.selectOptions(screen.getByTestId('schedule-open-1'), '20:00');
-    await user.click(screen.getByTestId('schedule-save'));
-
-    expect(screen.getByTestId('schedule-error')).toHaveTextContent('Lunes: la apertura debe ser anterior al cierre');
-    expect(saveSchedule).not.toHaveBeenCalled();
   });
 
   it('shows the backend 400 message', async () => {
@@ -152,7 +234,7 @@ describe('ScheduleTab save', () => {
     await user.click(screen.getByTestId('schedule-save'));
     await screen.findByTestId('schedule-warning');
 
-    await user.click(screen.getByTestId('schedule-closed-2'));
+    await user.click(block(2, '10:00'));
 
     expect(screen.queryByTestId('schedule-warning')).not.toBeInTheDocument();
   });
@@ -165,7 +247,7 @@ describe('ScheduleTab reflects a saved schedule', () => {
 
     rerender(<ScheduleTab schedule={next} onChanged={() => {}} />);
 
-    expect(screen.getByTestId('schedule-closed-1')).toBeChecked();
+    expect(hours(1)).toHaveTextContent('Cerrado');
   });
 });
 
@@ -218,13 +300,13 @@ describe('ScheduleTab start interval', () => {
     expect(preview()).not.toHaveTextContent('09:30');
   });
 
-  it('follows the opening hour edited in the same form', async () => {
+  it('follows the blocks edited in the same form, from the beginning of each stretch', async () => {
     const user = setup();
 
-    await user.selectOptions(screen.getByTestId('schedule-open-1'), '10:30');
+    for (const time of ['09:00', '09:30', '10:00', '12:00']) await user.click(block(1, time));
     await user.selectOptions(interval(), '60');
 
-    expect(preview()).toHaveTextContent('10:30, 11:30, 12:30');
+    expect(preview()).toHaveTextContent('10:30, 11:30, 12:30, 13:30');
   });
 
   it('says so when every day is closed', async () => {
@@ -242,7 +324,7 @@ describe('ScheduleTab start interval', () => {
     await user.click(screen.getByTestId('schedule-save'));
 
     await waitFor(() => expect(saveSchedule).toHaveBeenCalledTimes(1));
-    expect(saveSchedule).toHaveBeenCalledWith(expect.objectContaining({ 1: { closed: false, open: '09:00', close: '20:00' } }), 180);
+    expect(saveSchedule).toHaveBeenCalledWith(expect.objectContaining({ 1: openDay('09:00', '20:00') }), 180);
   });
 
   it('re-syncs the selector when the parent hands over a new schedule', () => {
@@ -305,7 +387,7 @@ describe('ScheduleTab starts per day', () => {
     await waitFor(() => expect(saveSchedule).toHaveBeenCalledTimes(1));
     const [weekly] = saveSchedule.mock.calls[0];
     expect(weekly[1].starts).toEqual(['09:00', '15:00', '16:00', '18:00']);
-    expect(weekly[2]).toEqual({ closed: false, open: '09:00', close: '20:00' });
+    expect(weekly[2]).toEqual(openDay('09:00', '20:00'));
   });
 
   it('"Usar el intervalo general" (unchecking) sends the day without a list', async () => {
@@ -316,7 +398,7 @@ describe('ScheduleTab starts per day', () => {
     await user.click(screen.getByTestId('schedule-save'));
 
     await waitFor(() => expect(saveSchedule).toHaveBeenCalledTimes(1));
-    expect(saveSchedule.mock.calls[0][0][1]).toEqual({ closed: false, open: '09:00', close: '20:00' });
+    expect(saveSchedule.mock.calls[0][0][1]).toEqual(openDay('09:00', '20:00'));
   });
 
   it('blocks saving a customized day with no starts marked', async () => {
@@ -333,12 +415,21 @@ describe('ScheduleTab starts per day', () => {
     const user = setup({ schedule: withMonday(['09:00', '12:00', '18:00']) });
     saveSchedule.mockResolvedValue({ schedule: SCHEDULE, affectedBookings: 0 });
 
-    await user.selectOptions(screen.getByTestId('schedule-close-1'), '15:00');
+    await user.click(block(1, '18:00'));
     expect(screen.queryByTestId('schedule-start-1-18:00')).not.toBeInTheDocument();
     await user.click(screen.getByTestId('schedule-save'));
 
     await waitFor(() => expect(saveSchedule).toHaveBeenCalledTimes(1));
     expect(saveSchedule.mock.calls[0][0][1].starts).toEqual(['09:00', '12:00']);
+  });
+
+  it('goes back to the interval when no start of the list is left inside the hours', async () => {
+    const user = setup({ schedule: withMonday(['12:00']) });
+
+    await user.click(block(1, '12:00'));
+
+    expect(custom(1)).not.toBeChecked();
+    expect(screen.getByTestId('schedule-interval-preview')).toHaveTextContent('09:00, 09:30');
   });
 
   it('copies the starts of a day to the other open days, keeping only what fits their hours', async () => {
@@ -352,7 +443,7 @@ describe('ScheduleTab starts per day', () => {
     const [weekly] = saveSchedule.mock.calls[0];
     expect(weekly[2].starts).toEqual(['09:00', '12:00', '19:00']);
     expect(weekly[4].starts).toEqual(['09:00', '12:00', '19:00']);
-    expect(weekly[6].starts).toEqual(['09:00', '12:00']); // Saturday closes at 17:30
+    expect(weekly[6].starts).toEqual(['09:00', '12:00']); // Saturday closes at 18:00
     expect(weekly[0]).toEqual({ closed: true });
   });
 
@@ -392,12 +483,11 @@ describe('ScheduleTab with several locations (SPEC 08)', () => {
 
     const selector = screen.getByLabelText('Local');
     expect(within(selector).getAllByRole('option').map((o) => o.textContent)).toEqual(['Principal — Calle 1', 'Centro']);
-    expect(screen.getByTestId('schedule-open-1')).toHaveValue('09:00');
+    expect(hours(1)).toHaveTextContent('09:00–20:00');
 
     await user.selectOptions(selector, 'centro');
 
-    expect(screen.getByTestId('schedule-open-1')).toHaveValue('10:00');
-    expect(screen.getByTestId('schedule-close-1')).toHaveValue('14:00');
+    expect(hours(1)).toHaveTextContent('10:00–14:00');
     expect(screen.getByTestId('schedule-interval')).toHaveValue('60');
   });
 
@@ -406,13 +496,13 @@ describe('ScheduleTab with several locations (SPEC 08)', () => {
     saveLocationSchedule.mockResolvedValue({ schedule: centro, affectedBookings: 0 });
 
     await user.selectOptions(screen.getByLabelText('Local'), 'centro');
-    await user.selectOptions(screen.getByTestId('schedule-close-1'), '15:00');
+    await user.click(block(1, '14:00'));
     await user.click(screen.getByTestId('schedule-save'));
 
     await waitFor(() => expect(saveLocationSchedule).toHaveBeenCalledTimes(1));
     const [id, weekly, interval] = saveLocationSchedule.mock.calls[0];
     expect(id).toBe('centro');
-    expect(weekly[1]).toEqual({ closed: false, open: '10:00', close: '15:00' });
+    expect(weekly[1]).toEqual(openDay('10:00', '14:30'));
     expect(interval).toBe(60);
     expect(saveSchedule).not.toHaveBeenCalled();
   });
@@ -426,6 +516,6 @@ describe('ScheduleTab with several locations (SPEC 08)', () => {
     rerender(<ScheduleTab schedule={SCHEDULE} locations={LOCATIONS.map((location) => ({ ...location }))} services={SERVICES} onChanged={() => {}} />);
 
     expect(screen.getByLabelText('Local')).toHaveValue('centro');
-    expect(screen.getByTestId('schedule-open-1')).toHaveValue('10:00');
+    expect(hours(1)).toHaveTextContent('10:00–14:00');
   });
 });

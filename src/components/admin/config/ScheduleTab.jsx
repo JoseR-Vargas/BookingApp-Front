@@ -4,8 +4,9 @@ import { scheduleFormSchema } from '../../../schemas/forms/schedule.schema.js';
 import { validate } from '../../../schemas/validate.js';
 import { toast } from '../../../ui/toast.js';
 import { activeLocations, locationLabel } from '../../../utils/locations.js';
-import { dayStartTimes, offeredStartTimes } from '../../../utils/schedule.js';
+import { DAY_BLOCKS, dayBlocks, dayHours, dayStartTimes, formatHours } from '../../../utils/schedule.js';
 import Card from '../Card.jsx';
+import BlockGrid from './BlockGrid.jsx';
 import { CONTROL, Field, FormError, SaveButton } from './configParts.jsx';
 
 // Display order Monday..Sunday; `id` follows Date.getDay() (0 = Sunday), like the backend keys.
@@ -19,11 +20,6 @@ const DAYS = [
   { id: 0, name: 'Domingo' },
 ];
 
-// Every start/end the backend accepts: 30-minute steps, 00:00 .. 23:30.
-const TIME_OPTIONS = Array.from({ length: 48 }, (_, index) => (
-  String(Math.floor(index / 2)).padStart(2, '0') + ':' + (index % 2 ? '30' : '00')
-));
-
 // Start interval offered to the public (SPEC 05): multiples of the 30-minute agenda grid, up to 8 hours.
 const INTERVAL_OPTIONS = Array.from({ length: 16 }, (_, index) => (index + 1) * 30);
 const DEFAULT_INTERVAL = 30;
@@ -36,48 +32,36 @@ const intervalLabel = (minutes) => {
   return rest ? `${hours} h ${rest} min` : `${hours} h`;
 };
 
-const DEFAULT_OPEN = '09:00';
-const DEFAULT_CLOSE = '18:00';
-
-// A closed day keeps usable hours in the form so reopening it never starts from an invalid state.
+// A day without blocks is closed. A day stored with open/close reads as the blocks between them (SPEC 54).
 function toFormState(schedule) {
   const weekly = (schedule && schedule.weekly) || {};
   return Object.fromEntries(DAYS.map(({ id }) => {
     const day = weekly[id] || { closed: true };
     return [id, {
-      closed: Boolean(day.closed),
-      open: day.open || DEFAULT_OPEN,
-      close: day.close || DEFAULT_CLOSE,
+      blocks: dayBlocks(day),
       // null = the day follows the general interval; a list = its own start times (SPEC 06).
       starts: Array.isArray(day.starts) && day.starts.length > 0 ? day.starts : null,
     }];
   }));
 }
 
-const toPayload = (days) => Object.fromEntries(DAYS.map(({ id }) => {
-  const { closed, open, close, starts } = days[id];
-  if (closed) return [id, { closed: true }];
-  return [id, starts ? { closed: false, open, close, starts: [...starts].sort() } : { closed: false, open, close }];
-}));
+// What the backend stores for a day of the form.
+const toDay = ({ blocks, starts }) => {
+  if (blocks.length === 0) return { closed: true };
+  return starts ? { closed: false, blocks, starts: [...starts].sort() } : { closed: false, blocks };
+};
 
-// Every 30-minute block of a day that can be a start: from opening up to (not including) closing.
-const gridTimes = (open, close) => TIME_OPTIONS.filter((time) => time >= open && time < close);
-const keepInside = (starts, open, close) => starts.filter((time) => time >= open && time < close);
+const toPayload = (days) => Object.fromEntries(DAYS.map(({ id }) => [id, toDay(days[id])]));
+
+// A custom list never keeps a start outside the blocks; when none is left the day follows the interval.
+const withBlocks = (day, blocks) => {
+  const starts = (day.starts || []).filter((time) => blocks.includes(time));
+  return { ...day, blocks, starts: starts.length > 0 ? starts : null };
+};
 
 const affectedMessage = (count) => (count === 1
   ? '1 reserva futura queda fuera del nuevo horario. No se modificó.'
   : `${count} reservas futuras quedan fuera del nuevo horario. No se modificaron.`);
-
-function TimeSelect({ id, label, testId, value, disabled, onChange }) {
-  return (
-    <>
-      <label htmlFor={id} className="sr-only">{label}</label>
-      <select id={id} data-testid={testId} className={CONTROL} value={value} disabled={disabled} onChange={onChange}>
-        {TIME_OPTIONS.map((time) => <option key={time} value={time}>{time}</option>)}
-      </select>
-    </>
-  );
-}
 
 /**
  * SPEC 08: with more than one active location the tab edits ONE location at a time (a selector picks it
@@ -109,23 +93,24 @@ export default function ScheduleTab({ schedule: defaultSchedule, locations, serv
     .reduce((longest, service) => Math.max(longest, service.duration || 0), 0);
 
   // What the public will see on the first open day, from the hours currently in the form.
-  const previewDay = DAYS.find(({ id }) => !days[id].closed);
-  const previewTimes = previewDay ? dayStartTimes({ ...days[previewDay.id], starts: days[previewDay.id].starts || undefined }, interval) : [];
+  const previewDay = DAYS.find(({ id }) => days[id].blocks.length > 0);
+  const previewCustom = previewDay && days[previewDay.id].starts;
+  const previewTimes = previewDay ? previewCustom || dayStartTimes(toDay(days[previewDay.id]), interval) : [];
 
-  const update = (id, changes) => {
-    setDays((current) => {
-      const next = { ...current[id], ...changes };
-      // Hours changed: a custom list never keeps a start that is no longer inside the day.
-      if (next.starts && ('open' in changes || 'close' in changes)) next.starts = keepInside(next.starts, next.open, next.close);
-      return { ...current, [id]: next };
-    });
+  const edit = (change) => {
+    setDays(change);
     setAffected(0);
     setError('');
   };
+  const update = (id, changes) => edit((current) => ({ ...current, [id]: { ...current[id], ...changes } }));
+  const setBlocks = (id, blocks) => edit((current) => ({ ...current, [id]: withBlocks(current[id], blocks) }));
+  const copyBlocks = (sourceId) => edit((current) => Object.fromEntries(
+    DAYS.map(({ id }) => [id, withBlocks(current[id], current[sourceId].blocks)]),
+  ));
 
   // Turning customization on starts from what the public sees today; off goes back to the interval.
   const toggleCustom = (id, enabled) => update(id, {
-    starts: enabled ? offeredStartTimes(days[id].open, days[id].close, interval) : null,
+    starts: enabled ? dayStartTimes({ closed: false, blocks: days[id].blocks }, interval) : null,
   });
 
   const toggleStart = (id, time) => {
@@ -134,17 +119,11 @@ export default function ScheduleTab({ schedule: defaultSchedule, locations, serv
   };
 
   // The other open days take this day's list, limited to what fits each day's hours.
-  const copyStarts = (sourceId) => {
-    const { starts } = days[sourceId];
-    setDays((current) => Object.fromEntries(DAYS.map(({ id }) => {
-      const day = current[id];
-      if (id === sourceId || day.closed) return [id, day];
-      const fitting = keepInside(starts, day.open, day.close);
-      return [id, fitting.length > 0 ? { ...day, starts: fitting } : day];
-    })));
-    setAffected(0);
-    setError('');
-  };
+  const copyStarts = (sourceId) => edit((current) => Object.fromEntries(DAYS.map(({ id }) => {
+    const day = current[id];
+    const fitting = current[sourceId].starts.filter((time) => day.blocks.includes(time));
+    return [id, fitting.length > 0 ? { ...day, starts: fitting } : day];
+  })));
 
   const changeInterval = (event) => {
     setIntervalMinutes(Number(event.target.value));
@@ -205,7 +184,7 @@ export default function ScheduleTab({ schedule: defaultSchedule, locations, serv
                 Así lo verá el público el {previewDay.name}:{' '}
                 {previewTimes.length > 0
                   ? `${previewTimes.slice(0, PREVIEW_LIMIT).join(', ')}${previewTimes.length > PREVIEW_LIMIT ? ' …' : ''}`
-                  : 'revisa la apertura y el cierre.'}
+                  : 'marca al menos una hora.'}
               </>
             ) : (
               'No hay días abiertos.'
@@ -213,45 +192,43 @@ export default function ScheduleTab({ schedule: defaultSchedule, locations, serv
           </p>
         </div>
 
+        <p className="text-sm text-text-secondary">
+          Marca las horas que atiendes cada día; arrastra para marcar varias seguidas. Un día sin horas queda cerrado.
+        </p>
         <ul className="divide-y divide-table-line">
           {DAYS.map(({ id, name }) => {
             const day = days[id];
+            const open = day.blocks.length > 0;
             return (
-              <li key={id} className="grid grid-cols-1 items-center gap-3 py-3 md:grid-cols-[8rem_9rem_1fr_1fr]">
-                <span className="font-semibold text-text-primary">{name}</span>
-                <label htmlFor={`schedule-closed-${id}`} className="flex cursor-pointer items-center gap-2 text-text-secondary">
-                  <input
-                    id={`schedule-closed-${id}`}
-                    data-testid={`schedule-closed-${id}`}
-                    type="checkbox"
-                    checked={day.closed}
-                    onChange={(event) => update(id, { closed: event.target.checked })}
-                    className="size-4 accent-[var(--color-accent)]"
-                  />
-                  <span>Cerrado<span className="sr-only"> {name}</span></span>
-                </label>
-                <div>
-                  <TimeSelect
-                    id={`schedule-open-${id}`}
-                    label={`Apertura ${name}`}
-                    testId={`schedule-open-${id}`}
-                    value={day.open}
-                    disabled={day.closed}
-                    onChange={(event) => update(id, { open: event.target.value })}
-                  />
+              <li key={id} className="py-4">
+                <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+                  <span className="w-24 font-semibold text-text-primary">{name}</span>
+                  <label htmlFor={`schedule-all-day-${id}`} className="flex cursor-pointer items-center gap-2 text-sm text-text-secondary touch:min-h-11">
+                    <input
+                      id={`schedule-all-day-${id}`}
+                      data-testid={`schedule-all-day-${id}`}
+                      type="checkbox"
+                      checked={day.blocks.length === DAY_BLOCKS.length}
+                      onChange={(event) => setBlocks(id, event.target.checked ? DAY_BLOCKS : [])}
+                      className="size-4 accent-[var(--color-accent)]"
+                    />
+                    <span>Todo el día<span className="sr-only"> {name}</span></span>
+                  </label>
+                  <span data-testid={`schedule-hours-${id}`} className="text-sm text-text-secondary">
+                    {open ? formatHours(dayHours(toDay(day))) : 'Cerrado'}
+                  </span>
+                  <button
+                    type="button"
+                    data-testid={`schedule-copy-day-${id}`}
+                    onClick={() => copyBlocks(id)}
+                    className="cursor-pointer text-sm font-semibold text-accent hover:underline sm:ml-auto touch:min-h-11"
+                  >
+                    Copiar a todos los días{' '}<span className="sr-only">las horas de {name}</span>
+                  </button>
                 </div>
-                <div>
-                  <TimeSelect
-                    id={`schedule-close-${id}`}
-                    label={`Cierre ${name}`}
-                    testId={`schedule-close-${id}`}
-                    value={day.close}
-                    disabled={day.closed}
-                    onChange={(event) => update(id, { close: event.target.value })}
-                  />
-                </div>
-                {!day.closed && (
-                  <div className="md:col-span-4">
+                <BlockGrid dayId={id} dayName={name} blocks={day.blocks} onChange={(blocks) => setBlocks(id, blocks)} />
+                {open && (
+                  <div className="mt-3">
                     <label htmlFor={`schedule-custom-${id}`} className="flex cursor-pointer items-center gap-2 text-sm text-text-secondary">
                       <input
                         id={`schedule-custom-${id}`}
@@ -261,12 +238,12 @@ export default function ScheduleTab({ schedule: defaultSchedule, locations, serv
                         onChange={(event) => toggleCustom(id, event.target.checked)}
                         className="size-4 accent-[var(--color-accent)]"
                       />
-                      <span>Elegir las horas de este día<span className="sr-only"> {name}</span></span>
+                      <span>Elegir las horas de inicio de este día<span className="sr-only"> {name}</span></span>
                     </label>
                     {day.starts && (
                       <div className="mt-2">
                         <ul className="flex flex-wrap gap-2" aria-label={`Horas de inicio ${name}`}>
-                          {gridTimes(day.open, day.close).map((time) => (
+                          {day.blocks.map((time) => (
                             <li key={time}>
                               <label className={`cursor-pointer rounded-md border px-2 py-1 text-sm ${day.starts.includes(time) ? 'border-accent bg-accent/10 text-text-primary' : 'border-table-line text-text-muted'}`}>
                                 <input

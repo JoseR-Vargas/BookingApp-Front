@@ -15,7 +15,7 @@ function Row({ label, children, last = false }) {
 
 /**
  * Success dialog shown after the booking was created (legacy #confirmationModal).
- * `details`: { serviceNames (string[]), professionalName, locationName (optional, only when the business has several locations), date ('YYYY-MM-DD'), time, price (total of every service), email }.
+ * `details`: { serviceNames (string[]), professionalName (null for services without professional), locationName (optional, only when the business has several locations), date ('YYYY-MM-DD'), time, price (total of every service), email }.
  * It does not show the cancel link: that reaches the client in the confirmation email.
  * Legacy flags: static backdrop and `data-bs-keyboard="false"`: only the button closes it.
  */
@@ -41,9 +41,11 @@ export default function ConfirmationModal({ open, onClose, details }) {
                 {details.locationName}
               </Row>
             )}
-            <Row label="Profesional:">
-              {details.professionalName}
-            </Row>
+            {details.professionalName && (
+              <Row label="Profesional:">
+                {details.professionalName}
+              </Row>
+            )}
             <Row label="Fecha:">
               {formatLongDateUTC(details.date)}
             </Row>

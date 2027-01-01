@@ -46,8 +46,12 @@ export function getServiceCounts(bookings) {
   return { labels: Object.keys(serviceCounts), data: Object.values(serviceCounts) };
 }
 
-// Legacy records may carry `barber` instead of `professional`.
+/** How the panel names the bookings of services without professional (SPEC 52). */
+export const WITHOUT_PROFESSIONAL = 'Sin profesional';
+
+// Legacy records may carry `barber` instead of `professional`. Only an explicit null means there is none.
 export function getProfessionalName(booking) {
+  if (booking.professional === null && !booking.barber) return WITHOUT_PROFESSIONAL;
   return (booking.professional && booking.professional.name)
     || (booking.barber && booking.barber.name)
     || 'N/A';
@@ -59,10 +63,13 @@ export function filterByProfessional(bookings, name) {
   return name ? list.filter((b) => getProfessionalName(b) === name) : list;
 }
 
-// Distinct professional names found in the bookings, sorted (options of the admin professional filter).
+// Distinct professional names found in the bookings, sorted (options of the admin professional filter),
+// with "Sin profesional" last when some booking has none.
 export function getProfessionalNames(bookings) {
   const names = (bookings || [])
     .map((b) => (b.professional && b.professional.name) || (b.barber && b.barber.name))
     .filter(Boolean);
-  return [...new Set(names)].sort((a, b) => a.localeCompare(b, 'es'));
+  const sorted = [...new Set(names)].sort((a, b) => a.localeCompare(b, 'es'));
+  const someWithout = (bookings || []).some((b) => getProfessionalName(b) === WITHOUT_PROFESSIONAL);
+  return someWithout ? [...sorted.filter((name) => name !== WITHOUT_PROFESSIONAL), WITHOUT_PROFESSIONAL] : sorted;
 }

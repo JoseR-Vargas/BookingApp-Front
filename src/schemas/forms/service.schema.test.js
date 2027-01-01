@@ -25,16 +25,14 @@ describe('serviceSchema', () => {
     expect(validate(serviceSchema, { ...VALID, duration: '' })).toBe('Ingresa la duración');
   });
 
-  it('rejects no professional with "Selecciona al menos un profesional"', () => {
-    expect(validate(serviceSchema, { ...VALID, professionals: [] })).toBe('Selecciona al menos un profesional');
+  it('accepts no professional: the client books the service directly (SPEC 52)', () => {
+    expect(validate(serviceSchema, { ...VALID, professionals: [] })).toBeFalsy();
   });
 
-  it('reports the first problem in the order name, price, duration, professionals', () => {
+  it('reports the first problem in the order name, price, duration', () => {
     const empty = { name: '', price: '', duration: '', professionals: [] };
     expect(validate(serviceSchema, empty)).toBe('El nombre es obligatorio');
     expect(validate(serviceSchema, { ...empty, name: 'x' })).toBe('Ingresa el precio');
     expect(validate(serviceSchema, { ...empty, name: 'x', price: '1' })).toBe('Ingresa la duración');
-    expect(validate(serviceSchema, { ...empty, name: 'x', price: '1', duration: '5' }))
-      .toBe('Selecciona al menos un profesional');
   });
 });

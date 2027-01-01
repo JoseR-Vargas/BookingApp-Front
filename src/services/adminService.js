@@ -93,6 +93,8 @@ export const saveSchedule = (weekly, startIntervalMinutes) => adminRequest(
 export const saveBranding = (branding) => adminRequest('PUT', '/api/admin/branding', branding);
 /** @param dataUrl {string} 'data:image/png;base64,...' (PNG, JPEG or WebP, up to 200 KB) */
 export const uploadLogo = (dataUrl) => adminRequest('PUT', '/api/admin/branding/logo', { dataUrl });
+/** Replaces every text of the home (SPEC 53); an empty or missing one goes back to its default. */
+export const saveHomeTexts = (homeTexts) => adminRequest('PUT', '/api/admin/branding/home-texts', homeTexts);
 export const deleteLogo = () => adminRequest('DELETE', '/api/admin/branding/logo');
 
 /**

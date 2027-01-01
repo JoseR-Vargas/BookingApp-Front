@@ -101,7 +101,7 @@ describe('ServicesTab create', () => {
     expect(toast.success).toHaveBeenCalled();
   });
 
-  it('asks for a name, a price, a duration and at least one professional before calling the backend', async () => {
+  it('asks for a name, a price and a duration before calling the backend', async () => {
     const user = setup();
     await openForm(user);
 
@@ -116,11 +116,22 @@ describe('ServicesTab create', () => {
     await user.click(screen.getByTestId('service-save'));
     expect(screen.getByRole('alert')).toHaveTextContent('Ingresa la duración');
 
-    await user.type(screen.getByTestId('service-duration-input'), '30');
-    await user.click(screen.getByTestId('service-save'));
-    expect(screen.getByRole('alert')).toHaveTextContent('Selecciona al menos un profesional');
-
     expect(createService).not.toHaveBeenCalled();
+  });
+
+  it('creates a service without professionals, and says what that means (SPEC 52)', async () => {
+    const user = setup();
+    createService.mockResolvedValue({ id: 'cancha' });
+    await openForm(user);
+    expect(screen.getByText('Sin profesionales: el cliente reserva directo el servicio')).toBeInTheDocument();
+
+    await user.type(screen.getByTestId('service-name-input'), 'Cancha');
+    await user.type(screen.getByTestId('service-price-input'), '10');
+    await user.type(screen.getByTestId('service-duration-input'), '60');
+    await user.click(screen.getByTestId('service-save'));
+
+    await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
+    expect(createService).toHaveBeenCalledWith(expect.objectContaining({ name: 'Cancha', professionals: [] }));
   });
 
   it('shows the backend message when the duration is out of range', async () => {

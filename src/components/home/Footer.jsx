@@ -1,6 +1,7 @@
 import Container from '../layout/Container.jsx';
 import { NAV_LINKS } from '../layout/navLinks.js';
 import BrandMark from '../ui/BrandMark.jsx';
+import { useHomeTexts } from '../../hooks/useHomeTexts.js';
 import Ornament from '../ui/Ornament.jsx';
 
 const SOCIAL_LINKS = [
@@ -9,6 +10,8 @@ const SOCIAL_LINKS = [
 ];
 
 export default function Footer() {
+  const { footerTagline } = useHomeTexts();
+
   return (
     <footer className="border-t border-border-subtle bg-bg-primary">
       <div className="pt-12 pb-8">
@@ -20,7 +23,7 @@ export default function Footer() {
               <div className="mb-2 flex items-center">
                 <BrandMark textClassName="font-display text-lg font-bold tracking-wide text-text-primary" logoClassName="h-8 w-8" />
               </div>
-              <p className="text-sm leading-loose text-text-muted">Tu tiempo, nuestra prioridad.</p>
+              <p className="text-sm leading-loose text-text-muted [overflow-wrap:anywhere]">{footerTagline}</p>
             </div>
 
             <nav
