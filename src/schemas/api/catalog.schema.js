@@ -35,6 +35,9 @@ const serviceFields = {
   description: z.string(),
   price: z.number(),
   duration: z.number(),
+  // SPEC 56: by the hour, `price` is the price of one hour and `duration` the minimum. Absent = fixed.
+  pricing: z.enum(['fixed', 'hourly']).optional(),
+  maxDuration: z.number().nullable().optional(),
   professionals: z.array(z.string()),
   icon: z.string(),
 };
