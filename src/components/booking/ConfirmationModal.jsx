@@ -1,5 +1,5 @@
 import { DialogTitle } from '@headlessui/react';
-import { formatLongDateUTC, formatMoney } from '../../utils/format.js';
+import { formatDuration, formatLongDateUTC, formatMoney } from '../../utils/format.js';
 import ClientInstallCard from '../pwa/ClientInstallCard.jsx';
 import Button from '../ui/Button.jsx';
 import Modal from '../ui/Modal.jsx';
@@ -15,7 +15,7 @@ function Row({ label, children, last = false }) {
 
 /**
  * Success dialog shown after the booking was created (legacy #confirmationModal).
- * `details`: { serviceNames (string[]), professionalName (null for services without professional), locationName (optional, only when the business has several locations), date ('YYYY-MM-DD'), time, price (total of every service), email }.
+ * `details`: { serviceNames (string[]), professionalName (null for services without professional), locationName (optional, only when the business has several locations), date ('YYYY-MM-DD'), time, duration (minutes, only for a service by the hour), price (total of every service), email }.
  * It does not show the cancel link: that reaches the client in the confirmation email.
  * Legacy flags: static backdrop and `data-bs-keyboard="false"`: only the button closes it.
  */
@@ -52,6 +52,11 @@ export default function ConfirmationModal({ open, onClose, details }) {
             <Row label="Hora:">
               {details.time}
             </Row>
+            {details.duration && (
+              <Row label="Duración:">
+                {formatDuration(details.duration)}
+              </Row>
+            )}
             <Row label="Precio total:" last>
               {formatMoney(details.price)}
             </Row>

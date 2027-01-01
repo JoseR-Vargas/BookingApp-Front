@@ -75,18 +75,19 @@ function describeTimes(result, professionalId) {
  * @param {string|symbol|null} professionalId  whose free times to show (or LOCATION_AGENDA); null shows none (and asks for no data)
  * @param {string[]} serviceIds  ids of the selected services (the booking window is their total duration)
  * @param {string} [locationId]  SPEC 08: the location whose hours and professionals apply (default location when left out)
- * @param {{needsLocation?: boolean}} [options]  needsLocation: the times wait for a location, not for a professional
+ * @param {{needsLocation?: boolean, duration?: number}} [options]  needsLocation: the times wait for a location, not for a
+ *   professional; duration: the minutes chosen for a service by the hour (SPEC 56)
  * @returns {{
  *   placeholder: string,  // text of the empty first <option>
  *   slots: string[],      // the selectable free start times, 'HH:MM'
  *   settled: boolean,     // true when `slots` is final (not loading / retrying)
  * }}
  */
-export function useAvailableTimes(date, professionalId, serviceIds, locationId, { needsLocation = false } = {}) {
+export function useAvailableTimes(date, professionalId, serviceIds, locationId, { needsLocation = false, duration } = {}) {
   const [remote, setRemote] = useState(null);
   // A string key keeps the effect stable while callers pass a fresh array on every render.
   const servicesKey = serviceIds.join(',');
-  const key = date && servicesKey ? [date, servicesKey, locationId || ''].join('|') : null;
+  const key = date && servicesKey ? [date, servicesKey, locationId || '', duration || ''].join('|') : null;
   // The request starts once a professional is selected; the key itself ignores which one.
   const requestKey = professionalId ? key : null;
 
@@ -105,7 +106,7 @@ export function useAvailableTimes(date, professionalId, serviceIds, locationId, 
         const availability = await getAvailability(
           date,
           servicesKey.split(','),
-          locationId ? { timeout, locationId } : { timeout },
+          { timeout, ...(locationId && { locationId }), ...(duration && { duration }) },
         );
         if (cancelled) return;
         setRemote({
@@ -145,7 +146,7 @@ export function useAvailableTimes(date, professionalId, serviceIds, locationId, 
       cancelled = true;
       clearTimeout(retryTimer);
     };
-  }, [requestKey, key, date, servicesKey, locationId]);
+  }, [requestKey, key, date, servicesKey, locationId, duration]);
 
   if (!date) {
     return { placeholder: NO_DATE_TEXT, slots: [], settled: true };

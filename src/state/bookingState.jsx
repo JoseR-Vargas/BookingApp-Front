@@ -4,7 +4,7 @@
 // `eventListenersRegistered` is gone: React owns event wiring, so there is nothing to register.
 
 import { createContext, useContext, useMemo, useReducer } from 'react';
-import { isLocationSelection, offersAllServices, toggleService } from '../utils/serviceSelection.js';
+import { isLocationSelection, offersAllServices, setChosenDuration, toggleService } from '../utils/serviceSelection.js';
 
 export const initialBookingState = {
   currentStep: 1,
@@ -32,6 +32,9 @@ export function bookingReducer(state, action) {
         selectedProfessional: stillOffered ? state.selectedProfessional : null,
       };
     }
+    case 'SET_DURATION':
+      // The time stays: the schedule step drops it if it is no longer free for the new hours (SPEC 56).
+      return { ...state, selectedServices: setChosenDuration(state.selectedServices, action.minutes) };
     case 'SET_DATE':
       return { ...state, selectedDate: action.date };
     case 'SET_TIME':
@@ -64,6 +67,7 @@ export function BookingProvider({ children }) {
   const actions = useMemo(() => ({
     setStep: (step) => dispatch({ type: 'SET_STEP', step }),
     toggleService: (service) => dispatch({ type: 'TOGGLE_SERVICE', service }),
+    setDuration: (minutes) => dispatch({ type: 'SET_DURATION', minutes }),
     setDate: (date) => dispatch({ type: 'SET_DATE', date }),
     setTime: (time) => dispatch({ type: 'SET_TIME', time }),
     setProfessional: (professional) => dispatch({ type: 'SET_PROFESSIONAL', professional }),

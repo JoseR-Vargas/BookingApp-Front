@@ -1,4 +1,5 @@
-import { formatMoney } from '../../utils/format.js';
+import { formatDuration, formatMoney } from '../../utils/format.js';
+import { isHourly } from '../../utils/serviceSelection.js';
 
 const UNAVAILABLE_HINT = 'Sin profesional en común con tu selección';
 
@@ -73,11 +74,11 @@ export default function ServiceSelectionCard({ service, professionals, selected,
             {service.description}
           </p>
           <div className="mb-2 text-[1.2rem] font-bold text-accent cq-compact:order-2 cq-compact:mb-0 cq-compact:text-base cq-compact:leading-snug">
-            {formatMoney(service.price)}
+            {formatMoney(service.price)}{isHourly(service) && ' por hora'}
           </div>
           <div className="cq-compact:order-4 cq-compact:col-span-2 cq-compact:text-[0.75rem]">
             <div className="text-[0.9rem] text-text-muted cq-compact:text-[0.75rem]">
-              {service.duration} minutos
+              {isHourly(service) ? `Mínimo ${formatDuration(service.duration)}` : `${service.duration} minutos`}
             </div>
             {/* Mobile: professionals and the add toggle share one row (toggle at the right edge). */}
             <div className="cq-compact:flex cq-compact:items-center cq-compact:justify-between cq-compact:gap-2">

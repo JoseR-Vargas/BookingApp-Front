@@ -10,7 +10,7 @@ import { buildBookingPayload, checkAvailability, createBooking } from '../../ser
 import { useBooking } from '../../state/bookingState.jsx';
 import { useCatalog } from '../../state/catalogState.jsx';
 import { toast } from '../../ui/toast.js';
-import { getServiceIds, getTotalPrice, isLocationSelection } from '../../utils/serviceSelection.js';
+import { getChosenDuration, getServiceIds, getTotalPrice, isHourly, isLocationSelection } from '../../utils/serviceSelection.js';
 import Button from '../ui/Button.jsx';
 import Modal from '../ui/Modal.jsx';
 import Spinner from '../ui/Spinner.jsx';
@@ -20,6 +20,7 @@ import LoadingModal from './LoadingModal.jsx';
 import ScheduleStep from './ScheduleStep.jsx';
 import ServiceSelectionStep from './ServiceSelectionStep.jsx';
 
+const SCHEDULE_STEP = 2;
 const LAST_STEP = 3;
 const CONFIRMATION_DELAY = 150;
 
@@ -49,6 +50,7 @@ function CloseIcon() {
 /**
  * @param prefill {{serviceId: string, date: string, time: string, professionalId?: string, locationId?: string}} [prefill] a turn picked
  *   elsewhere (the public availability page, SPEC 07): every opening starts with it chosen, on the client form step.
+ *   A service by the hour opens on the schedule step instead: its hours are still to be chosen (SPEC 56).
  *   Without `professionalId` only for a service without professional (SPEC 52).
  */
 export default function BookingModal({ open, onClose, prefill }) {
@@ -98,7 +100,7 @@ export default function BookingModal({ open, onClose, prefill }) {
     setDate(prefill.date);
     if (professional) setProfessional(professional);
     setTime(prefill.time);
-    setStep(LAST_STEP);
+    setStep(isHourly(service) ? SCHEDULE_STEP : LAST_STEP);
   }, [open, prefill, catalog.status, catalog.services, catalog.professionals, catalog.locations, askLocation, toggleService, setLocation, setDate, setProfessional, setTime, setStep]);
 
   // Legacy validateCurrentStep(): `false` means a toast was shown and the flow must stop.
@@ -162,9 +164,9 @@ export default function BookingModal({ open, onClose, prefill }) {
       let available = true;
       try {
         const ids = getServiceIds(services);
-        available = location
-          ? await checkAvailability(date, time, professional?.id, ids, location.id)
-          : await checkAvailability(date, time, professional?.id, ids);
+        const duration = getChosenDuration(services);
+        const extra = duration ? [location?.id, duration] : location ? [location.id] : [];
+        available = await checkAvailability(date, time, professional?.id, ids, ...extra);
       } catch {
         available = true;
       }
@@ -193,6 +195,7 @@ export default function BookingModal({ open, onClose, prefill }) {
           locationName: location ? location.name : null,
           date,
           time,
+          duration: getChosenDuration(services),
           price: getTotalPrice(services),
           email: formData.email,
         });
@@ -211,6 +214,11 @@ export default function BookingModal({ open, onClose, prefill }) {
   // Legacy nextStep()
   const handleNext = () => {
     if (isSubmitting || submitLock.current) return;
+    // The chosen time is dropped when it turns out taken, even after leaving the schedule step.
+    if (currentStep === LAST_STEP && !validateStep(SCHEDULE_STEP, state)) {
+      setStep(SCHEDULE_STEP);
+      return;
+    }
     if (!validateStep(currentStep, state)) return;
 
     if (currentStep < LAST_STEP) {
