@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { usePrelineInstance } from '../../lib/usePrelineInstance.js';
 
+// `empty:hidden`: with no options (no date chosen yet) there is no list to show, only its border.
 const DROPDOWN =
-  'z-50 mt-1 max-h-72 w-full overflow-y-auto rounded-md border border-select-line bg-select p-1 shadow-lg focus:outline-hidden';
+  'z-50 mt-1 max-h-72 w-full overflow-y-auto rounded-md border border-select-line bg-select p-1 shadow-lg focus:outline-hidden empty:hidden';
 const OPTION =
   'hs-selected:bg-accent-muted flex w-full cursor-pointer rounded-md px-4 py-2 text-base hover:bg-select-item-hover focus:bg-select-item-focus focus:outline-hidden hs-select-disabled:pointer-events-none hs-select-disabled:opacity-60';
 // Preline renders each entry as a bare <div>; role="option" completes the listbox it creates.
@@ -100,7 +101,18 @@ export default function Select({
       setup: (instance) => {
         pluginRef.current = instance;
         instance.on('change', (next) => report(next));
+
+        // Preline closes the list from a click listener on window, which a dialog never lets it hear.
+        // Capture phase: runs before the dialog stops the click.
+        const closeOnOutsideClick = ({ target }) => {
+          if (!instance.isOpened()) return;
+          if (instance.containsElement(target) || instance.containsDropdownElement(target)) return;
+          instance.close();
+        };
+        window.addEventListener('click', closeOnOutsideClick, true);
+
         return () => {
+          window.removeEventListener('click', closeOnOutsideClick, true);
           pluginRef.current = null;
         };
       },

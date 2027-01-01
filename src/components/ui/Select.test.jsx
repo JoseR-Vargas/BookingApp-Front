@@ -16,7 +16,21 @@ class FakeSelect {
     this.handlers = {};
     this.destroy = vi.fn();
     this.setValue = vi.fn();
+    this.close = vi.fn();
+    this.opened = false;
     instances.push(this);
+  }
+
+  isOpened() {
+    return this.opened;
+  }
+
+  containsElement(target) {
+    return this.el.contains(target);
+  }
+
+  containsDropdownElement() {
+    return false;
   }
 
   on(name, handler) {
@@ -114,6 +128,31 @@ describe('Select plugin wiring', () => {
     act(() => instances[0].handlers.change('11:00'));
 
     expect(screen.getByTestId('state')).toHaveTextContent('11:00');
+  });
+
+  it('closes its list on a click outside, even inside a dialog that keeps the clicks for itself', async () => {
+    const { unmount } = render(
+      <div onClick={(event) => event.nativeEvent.stopImmediatePropagation()}>
+        <Harness />
+      </div>,
+    );
+    await waitFor(() => expect(instances).toHaveLength(1));
+    const [plugin] = instances;
+    const outside = screen.getByRole('button', { name: 'reset' });
+
+    await userEvent.click(outside);
+    expect(plugin.close).not.toHaveBeenCalled();
+
+    plugin.opened = true;
+    await userEvent.click(select());
+    expect(plugin.close).not.toHaveBeenCalled();
+
+    await userEvent.click(outside);
+    expect(plugin.close).toHaveBeenCalledTimes(1);
+
+    unmount();
+    await userEvent.click(document.body);
+    expect(plugin.close).toHaveBeenCalledTimes(1);
   });
 
   it('rebuilds the plugin when the options or the placeholder change (availability refresh)', async () => {
