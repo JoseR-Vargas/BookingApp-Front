@@ -7,7 +7,12 @@ const disabled = z.looseObject({ enabled: z.literal(false) });
 
 const enabled = z.looseObject({
   enabled: z.literal(true),
-  services: z.array(z.looseObject({ id: z.string(), name: z.string(), duration: z.number() })),
+  services: z.array(z.looseObject({
+    id: z.string(),
+    name: z.string(),
+    duration: z.number(),
+    pricing: z.enum(['fixed', 'hourly']).optional(),
+  })),
   // null: no service is published yet.
   serviceId: z.string().nullable().optional(),
   mode: z.enum(['professional', 'location']).optional(),

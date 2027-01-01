@@ -84,6 +84,16 @@ describe('Availability page', () => {
     expect(screen.queryByTestId('availability-hours-2030-01-09')).not.toBeInTheDocument();
   });
 
+  it('shows a service by the hour from its minimum (SPEC 56)', async () => {
+    getPublicAvailability.mockResolvedValue(answer({
+      services: [...SERVICES, { id: 'van', name: 'Van', duration: 120, pricing: 'hourly' }],
+    }));
+    setup();
+
+    expect(await screen.findByRole('radio', { name: /Van/ })).toHaveTextContent('desde 2 h');
+    expect(screen.getByRole('radio', { name: /Servicio Básico/ })).toHaveTextContent('60 min');
+  });
+
   it('offers the published services and reloads for the one chosen', async () => {
     const user = setup();
     await screen.findByRole('radiogroup', { name: 'Servicio' });

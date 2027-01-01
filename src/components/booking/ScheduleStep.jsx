@@ -2,14 +2,15 @@ import { useEffect, useId } from 'react';
 import { LOCATION_AGENDA, useAvailableTimes } from '../../hooks/useAvailableTimes.js';
 import { useBooking } from '../../state/bookingState.jsx';
 import { useCatalog } from '../../state/catalogState.jsx';
-import { formatLongDateUTC, formatMoney } from '../../utils/format.js';
+import { formatDuration, formatLongDateUTC, formatMoney } from '../../utils/format.js';
 import { locationLabel } from '../../utils/locations.js';
 import {
-  getCommonProfessionalIds, getServiceIds, getTotalDuration, getTotalPrice, isLocationSelection,
+  getChosenDuration, getCommonProfessionalIds, getServiceIds, getTotalDuration, getTotalPrice, isHourlySelection, isLocationSelection,
 } from '../../utils/serviceSelection.js';
 import DatePicker from '../ui/DatePicker.jsx';
 import Select from '../ui/Select.jsx';
 import { FIELD_LABEL, HELP_TEXT, INPUT_LG, SELECT_LG, SELECT_TOGGLE_LG } from './fieldStyles.js';
+import HoursPicker from './HoursPicker.jsx';
 import ProfessionalCard from './ProfessionalCard.jsx';
 import StepHeading from './StepHeading.jsx';
 
@@ -51,7 +52,7 @@ function SelectedServiceInfo({ services, date, time, professional, location }) {
         <br />
         <strong>Hora:</strong> {time || 'No seleccionada'}
         <br />
-        <strong>Duración total:</strong> {getTotalDuration(services)} minutos
+        <strong>Duración total:</strong> {isHourlySelection(services) ? formatDuration(getTotalDuration(services)) : `${getTotalDuration(services)} minutos`}
       </div>
     </div>
   );
@@ -59,13 +60,14 @@ function SelectedServiceInfo({ services, date, time, professional, location }) {
 
 /** Step 2: date, hour and professional (services without one, SPEC 52, skip it). */
 export default function ScheduleStep() {
-  const { state, setDate, setTime, setProfessional, setLocation } = useBooking();
+  const { state, setDuration, setDate, setTime, setProfessional, setLocation } = useBooking();
   const { selectedServices, selectedDate, selectedTime, selectedProfessional, selectedLocation } = state;
   const helperId = useId();
   const { professionals: allProfessionals, locations = [] } = useCatalog();
   // SPEC 08: only a business with several locations asks for one; with a single one nothing changes.
   const askLocation = locations.length > 1;
 
+  const chosenDuration = getChosenDuration(selectedServices);
   const withoutProfessional = isLocationSelection(selectedServices);
   const needsLocation = withoutProfessional && askLocation && !selectedLocation;
   const locationAgenda = needsLocation ? null : LOCATION_AGENDA;
@@ -75,7 +77,7 @@ export default function ScheduleStep() {
     withoutProfessional ? locationAgenda : selectedProfessional?.id ?? null,
     getServiceIds(selectedServices),
     askLocation && selectedLocation ? selectedLocation.id : undefined,
-    { needsLocation },
+    { needsLocation, duration: chosenDuration },
   );
 
   // Deliberate improvement: legacy kept a stale time in its state while the rebuilt <select>
@@ -96,6 +98,15 @@ export default function ScheduleStep() {
   return (
     <div>
       <StepHeading title="Fecha y Hora" subtitle="Selecciona cuándo quieres tu cita" />
+
+      {chosenDuration !== undefined && (
+        <HoursPicker
+          minutes={chosenDuration}
+          min={selectedServices[0].duration}
+          max={selectedServices[0].maxDuration}
+          onChange={setDuration}
+        />
+      )}
 
       {askLocation && (
         <div className="mb-4">

@@ -32,6 +32,13 @@ export function formatLongDateUTC(dateString) {
   });
 }
 
+// 150 -> '2 h 30 min' (SPEC 56).
+export function formatDuration(minutes) {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return [hours && `${hours} h`, rest && `${rest} min`].filter(Boolean).join(' ');
+}
+
 // Legacy displayed amounts as '$' + value.toLocaleString().
 export function formatMoney(amount) {
   return '$' + (amount || 0).toLocaleString();

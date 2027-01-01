@@ -58,12 +58,19 @@ export class AdminConfigPage {
     await expect(this.row('professional', name)).toBeVisible();
   }
 
-  async createService({ name, description, price, duration, professionalIds }) {
+  /** With `minHours` and `maxHours` the service is charged by the hour (SPEC 56). */
+  async createService({ name, description, price, duration, minHours, maxHours, professionalIds }) {
     await this.page.getByRole('button', { name: 'Nuevo servicio' }).click();
     await this.page.getByTestId('service-name-input').fill(name);
     await this.page.getByTestId('service-description-input').fill(description);
     await this.page.getByTestId('service-price-input').fill(String(price));
-    await this.page.getByTestId('service-duration-input').fill(String(duration));
+    if (minHours) {
+      await this.page.getByTestId('service-pricing-hourly').check();
+      await this.page.getByTestId('service-min-hours-input').fill(String(minHours));
+      await this.page.getByTestId('service-max-hours-input').fill(String(maxHours));
+    } else {
+      await this.page.getByTestId('service-duration-input').fill(String(duration));
+    }
     for (const id of professionalIds) await this.page.getByTestId(`service-professional-${id}`).check();
     await this.page.getByTestId('service-save').click();
     await expect(this.row('service', name)).toBeVisible();

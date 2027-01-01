@@ -17,6 +17,7 @@ import Spinner from '../components/ui/Spinner.jsx';
 import { getPublicAvailability } from '../services/publicAvailabilityService.js';
 import { BookingProvider } from '../state/bookingState.jsx';
 import { CatalogProvider } from '../state/catalogState.jsx';
+import { formatDuration } from '../utils/format.js';
 import { formatHours } from '../utils/schedule.js';
 import { dayLabel } from '../utils/publicAvailability.js';
 
@@ -130,7 +131,7 @@ function AvailabilityPage() {
                 onClick={() => setServiceId(service.id)}
                 className={`shrink-0 cursor-pointer rounded-full border px-4 py-2 text-sm font-semibold whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent touch:min-h-11 ${service.id === data.serviceId ? 'border-primary-line bg-primary text-primary-foreground' : 'border-border bg-layer text-layer-foreground hover:bg-layer-hover'}`}
               >
-                {service.name} <span className="font-normal opacity-80">· {service.duration} min</span>
+                {service.name} <span className="font-normal opacity-80">· {service.pricing === 'hourly' ? `desde ${formatDuration(service.duration)}` : `${service.duration} min`}</span>
               </button>
             ))}
           </div>

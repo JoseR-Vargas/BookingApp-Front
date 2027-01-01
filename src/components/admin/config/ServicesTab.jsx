@@ -6,7 +6,8 @@ import {
   updateService,
 } from '../../../services/adminService.js';
 import { toast } from '../../../ui/toast.js';
-import { formatMoney } from '../../../utils/format.js';
+import { formatDuration, formatMoney } from '../../../utils/format.js';
+import { isHourly } from '../../../utils/serviceSelection.js';
 import Button from '../../ui/Button.jsx';
 import ConfirmDialog from '../../ui/ConfirmDialog.jsx';
 import { serviceSchema } from '../../../schemas/forms/service.schema.js';
@@ -17,7 +18,21 @@ import {
 } from '../tableStyles.js';
 import { ActiveBadge, CONTROL, Field, FormError, SaveButton } from './configParts.jsx';
 
-const EMPTY_FORM = { name: '', description: '', price: '', duration: '', professionals: [] };
+const EMPTY_FORM = {
+  name: '', description: '', price: '', pricing: 'fixed', duration: '', minHours: '', maxHours: '', professionals: [],
+};
+
+const PRICINGS = [
+  { id: 'fixed', label: 'Precio fijo', help: 'Un precio y una duración. Sirve para servicios y paquetes.' },
+  { id: 'hourly', label: 'Por horas', help: 'El cliente elige cuántas horas reserva, de a media hora.' },
+];
+
+const toMinutes = (hours) => Math.round(Number(hours) * 60);
+
+// The fixed duration and the hours are separate fields: changing how it is charged never mixes their units.
+const durationFields = (service) => (isHourly(service)
+  ? { pricing: 'hourly', duration: '', minHours: String(service.duration / 60), maxHours: String(service.maxDuration / 60) }
+  : { pricing: 'fixed', duration: String(service.duration), minHours: '', maxHours: '' });
 
 function ServiceForm({ service, professionals, onSaved, onCancel }) {
   const editing = Boolean(service);
@@ -27,13 +42,15 @@ function ServiceForm({ service, professionals, onSaved, onCancel }) {
         name: service.name,
         description: service.description || '',
         price: String(service.price),
-        duration: String(service.duration),
+        ...durationFields(service),
         professionals: service.professionals,
       }
       : EMPTY_FORM,
   );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+
+  const hourly = form.pricing === 'hourly';
 
   const bind = (key) => ({
     value: form[key],
@@ -59,7 +76,10 @@ function ServiceForm({ service, professionals, onSaved, onCancel }) {
       name: form.name.trim(),
       description: form.description.trim(),
       price: Number(form.price),
-      duration: Number(form.duration),
+      pricing: form.pricing,
+      ...(hourly
+        ? { duration: toMinutes(form.minHours), maxDuration: toMinutes(form.maxHours) }
+        : { duration: Number(form.duration) }),
       professionals: form.professionals,
     };
     setSaving(true);
@@ -86,12 +106,45 @@ function ServiceForm({ service, professionals, onSaved, onCancel }) {
             <Field id="service-description" label="Descripción" className="md:col-span-2">
               <textarea id="service-description" data-testid="service-description-input" rows={3} className={CONTROL} {...bind('description')} />
             </Field>
-            <Field id="service-price" label="Precio">
+            <fieldset className="md:col-span-2">
+              <legend className="mb-2 text-sm font-semibold tracking-wide text-text-secondary">Cómo se cobra</legend>
+              <div className="flex flex-col gap-2 sm:flex-row sm:gap-6">
+                {PRICINGS.map(({ id, label, help }) => (
+                  <label key={id} className="flex cursor-pointer items-start gap-2 text-text-primary">
+                    <input
+                      type="radio"
+                      name="service-pricing"
+                      data-testid={`service-pricing-${id}`}
+                      value={id}
+                      checked={form.pricing === id}
+                      onChange={() => setForm((current) => ({ ...current, pricing: id }))}
+                      className="mt-1 size-4 accent-[var(--color-accent)]"
+                    />
+                    <span>
+                      {label}
+                      <span className="block text-sm text-text-secondary">{help}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <Field id="service-price" label={hourly ? 'Precio por hora' : 'Precio'}>
               <input id="service-price" data-testid="service-price-input" type="number" min="0" step="1" inputMode="numeric" className={CONTROL} {...bind('price')} />
             </Field>
-            <Field id="service-duration" label="Duración (minutos)">
-              <input id="service-duration" data-testid="service-duration-input" type="number" min="5" max="480" step="1" inputMode="numeric" className={CONTROL} {...bind('duration')} />
-            </Field>
+            {hourly ? (
+              <div className="grid grid-cols-2 gap-4">
+                <Field id="service-min-hours" label="Mínimo de horas">
+                  <input id="service-min-hours" data-testid="service-min-hours-input" type="number" min="0.5" max="24" step="0.5" inputMode="decimal" className={CONTROL} {...bind('minHours')} />
+                </Field>
+                <Field id="service-max-hours" label="Máximo de horas">
+                  <input id="service-max-hours" data-testid="service-max-hours-input" type="number" min="0.5" max="24" step="0.5" inputMode="decimal" className={CONTROL} {...bind('maxHours')} />
+                </Field>
+              </div>
+            ) : (
+              <Field id="service-duration" label="Duración (minutos)">
+                <input id="service-duration" data-testid="service-duration-input" type="number" min="5" max="480" step="1" inputMode="numeric" className={CONTROL} {...bind('duration')} />
+              </Field>
+            )}
           </div>
 
           <fieldset className="mt-4" aria-describedby="service-professionals-help">
@@ -222,8 +275,12 @@ export default function ServicesTab({ services, professionals, onChanged }) {
                   return (
                     <tr key={service.id} data-testid={`service-row-${service.id}`} className={TR}>
                       <td className={TD_FIRST}>{service.name}</td>
-                      <td className={TD}>{formatMoney(service.price)}</td>
-                      <td className={TD}>{service.duration} min</td>
+                      <td className={TD}>{formatMoney(service.price)}{isHourly(service) && ' / hora'}</td>
+                      <td className={TD}>
+                        {isHourly(service)
+                          ? `${formatDuration(service.duration)} a ${formatDuration(service.maxDuration)}`
+                          : `${service.duration} min`}
+                      </td>
                       <td className={`${TD} whitespace-normal`}>
                         <span>{names.join(', ') || 'Sin profesional'}</span>
                         {noActiveProfessional && (

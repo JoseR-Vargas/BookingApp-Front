@@ -1,5 +1,5 @@
-import { formatMoney } from '../../utils/format.js';
-import { getTotalDuration, getTotalPrice } from '../../utils/serviceSelection.js';
+import { formatDuration, formatMoney } from '../../utils/format.js';
+import { getTotalDuration, getTotalPrice, isHourlySelection } from '../../utils/serviceSelection.js';
 
 const countLabel = (count) => `${count} ${count === 1 ? 'servicio' : 'servicios'}`;
 
@@ -10,6 +10,7 @@ const countLabel = (count) => `${count} ${count === 1 ? 'servicio' : 'servicios'
 export default function ServiceSelectionSummary({ services }) {
   if (services.length === 0) return null;
 
+  const minutes = getTotalDuration(services);
   return (
     <div
       role="status"
@@ -17,7 +18,7 @@ export default function ServiceSelectionSummary({ services }) {
       className="sticky bottom-0 mt-3 flex items-center justify-center gap-2 rounded-lg border border-accent bg-bg-tertiary px-3 py-2 text-[0.95rem] font-semibold text-text-primary shadow-md cq-compact:text-[0.85rem]"
     >
       <span>
-        {countLabel(services.length)} · {formatMoney(getTotalPrice(services))} · {getTotalDuration(services)} min
+        {countLabel(services.length)} · {formatMoney(getTotalPrice(services))} · {isHourlySelection(services) ? formatDuration(minutes) : `${minutes} min`}
       </span>
     </div>
   );

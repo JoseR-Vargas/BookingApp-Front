@@ -95,6 +95,7 @@ describe('ServicesTab create', () => {
       name: 'Corte Prueba',
       description: 'Corte de prueba',
       price: 850,
+      pricing: 'fixed',
       duration: 45,
       professionals: ['maria-lopez'],
     });
@@ -186,6 +187,7 @@ describe('ServicesTab edit and activation', () => {
       name: 'Servicio Básico',
       description: 'Atención estándar completa con seguimiento profesional',
       price: 1500,
+      pricing: 'fixed',
       duration: 60,
       professionals: ['alex-garcia'],
     });
@@ -275,5 +277,56 @@ describe('ServicesTab permanent delete', () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith(reason));
     expect(onChanged).not.toHaveBeenCalled();
     expect(toast.success).not.toHaveBeenCalled();
+  });
+});
+
+describe('ServicesTab by the hour (SPEC 56)', () => {
+  const VAN = {
+    id: 'van', name: 'Van', description: '', price: 10000, duration: 120, maxDuration: 480, pricing: 'hourly', professionals: [], icon: 'i', active: true,
+  };
+
+  it('asks for the price per hour, the minimum and the maximum, and sends minutes', async () => {
+    const user = userEvent.setup();
+    createService.mockResolvedValue({});
+    setup();
+    await user.click(screen.getByRole('button', { name: /Nuevo servicio/ }));
+    expect(screen.getByRole('radio', { name: /Precio fijo/ })).toBeChecked();
+    await user.click(screen.getByRole('radio', { name: /Por horas/ }));
+    expect(screen.queryByLabelText('Duración (minutos)')).not.toBeInTheDocument();
+
+    await user.type(screen.getByLabelText('Nombre'), 'Van');
+    await user.type(screen.getByLabelText('Precio por hora'), '10000');
+    await user.click(screen.getByTestId('service-save'));
+    expect(screen.getByTestId('service-error')).toHaveTextContent('Ingresa el mínimo de horas');
+    await user.type(screen.getByLabelText('Mínimo de horas'), '1.5');
+    await user.click(screen.getByTestId('service-save'));
+    expect(screen.getByTestId('service-error')).toHaveTextContent('Ingresa el máximo de horas');
+    expect(createService).not.toHaveBeenCalled();
+
+    await user.type(screen.getByLabelText('Máximo de horas'), '8');
+    await user.click(screen.getByTestId('service-save'));
+    await waitFor(() => expect(createService).toHaveBeenCalledWith({
+      name: 'Van', description: '', price: 10000, pricing: 'hourly', duration: 90, maxDuration: 480, professionals: [],
+    }));
+  });
+
+  it('lists the price per hour and the limits, reopens them and goes back to a fixed price', async () => {
+    const user = userEvent.setup();
+    updateService.mockResolvedValue({});
+    render(<ServicesTab services={[VAN]} professionals={[]} onChanged={() => {}} />);
+    const row = screen.getByTestId('service-row-van');
+    expect(row).toHaveTextContent(/\$10.?000 \/ hora/);
+    expect(row).toHaveTextContent('2 h a 8 h');
+
+    await user.click(screen.getByTestId('service-edit-van'));
+    expect(screen.getByLabelText('Mínimo de horas')).toHaveValue(2);
+    expect(screen.getByLabelText('Máximo de horas')).toHaveValue(8);
+
+    await user.click(screen.getByRole('radio', { name: /Precio fijo/ }));
+    await user.type(screen.getByLabelText('Duración (minutos)'), '340');
+    await user.click(screen.getByTestId('service-save'));
+    await waitFor(() => expect(updateService).toHaveBeenCalledWith('van', {
+      name: 'Van', description: '', price: 10000, pricing: 'fixed', duration: 340, professionals: [],
+    }));
   });
 });
