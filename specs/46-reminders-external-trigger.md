@@ -1,6 +1,6 @@
 # SPEC 46 — Los recordatorios salen en producción: un disparo externo cada 15 minutos
 
-> **Status:** Aprobado
+> **Status:** Implementado (2026-12-30), sin activar en producción: faltan `CRON_SECRET` y `API_BASE_URL` en GitHub. Las 9 ejecuciones del workflow fallaron por eso (revisado el 2027-01-01)
 > **Depends on:** SPEC 24, SPEC 31
 > **Date:** 2026-12-27
 > **Objective:** Que un workflow de GitHub Actions dispare cada 15 minutos una ronda de recordatorios por HTTP, protegida con `CRON_SECRET`, que entre en el límite de tiempo de Vercel y que nunca corra dos veces a la vez.
@@ -97,18 +97,18 @@ Variables nuevas: `REMINDERS_ROUND_BUDGET_MS` (opcional, 8000 por defecto). En G
 
 ## Acceptance criteria
 
-- [ ] `GET /api/reminders/run` sin `Authorization` responde 401 y no envía nada.
-- [ ] Con `CRON_SECRET` vacío en el entorno, cualquier llamada responde 401.
-- [ ] Con el secret correcto responde 200 con `skipped`, `tenants`, `processed`, `pending`, `sent` y `failed`.
-- [ ] Dos llamadas simultáneas: una procesa y la otra responde `skipped: "busy"`. Ningún recordatorio sale dos veces.
-- [ ] Con el presupuesto agotado, la ronda no empieza un negocio más y lo informa en `pending`. La ronda siguiente arranca por ese negocio.
-- [ ] Con `VERCEL=1`, `RemindersScheduler` no crea ningún `setInterval`.
-- [ ] Sin `VERCEL`, el timer local sigue enviando los recordatorios (e2e de la spec 24 en verde).
-- [ ] El endpoint responde aunque llegue sin `X-Tenant`.
-- [ ] `.github/workflows/reminders.yml` existe con `*/15 * * * *` y `workflow_dispatch`.
+- [x] `GET /api/reminders/run` sin `Authorization` responde 401 y no envía nada.
+- [x] Con `CRON_SECRET` vacío en el entorno, cualquier llamada responde 401.
+- [x] Con el secret correcto responde 200 con `skipped`, `tenants`, `processed`, `pending`, `sent` y `failed`.
+- [x] Dos llamadas simultáneas: una procesa y la otra responde `skipped: "busy"`. Ningún recordatorio sale dos veces.
+- [x] Con el presupuesto agotado, la ronda no empieza un negocio más y lo informa en `pending`. La ronda siguiente arranca por ese negocio.
+- [x] Con `VERCEL=1`, `RemindersScheduler` no crea ningún `setInterval`.
+- [x] Sin `VERCEL`, el timer local sigue enviando los recordatorios (e2e de la spec 24 en verde).
+- [x] El endpoint responde aunque llegue sin `X-Tenant`.
+- [x] `.github/workflows/reminders.yml` existe con `*/15 * * * *` y `workflow_dispatch`.
 - [ ] Un disparo manual del workflow contra producción termina en verde y el log de Vercel muestra la ronda.
-- [ ] `src/architecture.spec.ts` sigue en verde: `domain/` y `application/` no importan `mongoose` ni `process.env`.
-- [ ] `npx tsc --noEmit` y `npx jest` en verde.
+- [x] `src/architecture.spec.ts` sigue en verde: `domain/` y `application/` no importan `mongoose` ni `process.env`.
+- [x] `npx tsc --noEmit` y `npx jest` en verde.
 
 ## Decisions
 

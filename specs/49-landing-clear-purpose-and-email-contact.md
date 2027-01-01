@@ -1,6 +1,6 @@
 # SPEC 49 — La portada dice de entrada que es un sistema de reserva de citas, y el contacto es solo el correo
 
-> **Status:** Aprobado
+> **Status:** Implementado (2026-12-29); verificado en producción (2027-01-01)
 > **Depends on:** SPEC 38, SPEC 40, SPEC 45
 > **Date:** 2026-12-29
 > **Objective:** Que quien entra a la portada entienda en la primera pantalla que BookingApp es un sistema de reserva de citas, con un ejemplo visible también en el celular, y que el único contacto público sea `jrvn.dev@gmail.com`.
@@ -88,17 +88,17 @@ contactPoint: { '@type': 'ContactPoint', email: 'jrvn.dev@gmail.com', contactTyp
 
 ## Acceptance criteria
 
-- [ ] El footer de la portada y de `/terminos` y `/privacidad` muestra `jrvn.dev@gmail.com` como enlace `mailto:` y ningún número de teléfono.
-- [ ] Ninguna página pública tiene un enlace a `wa.me`.
-- [ ] El HTML prerenderizado de `/` no contiene `59898115693`.
-- [ ] El JSON-LD `Organization` tiene `contactPoint.email` igual a `jrvn.dev@gmail.com` y no tiene `telephone`.
-- [ ] El `h1` de la portada es `Reservas de citas online para tu negocio`.
-- [ ] La línea `Sistema de reservas y agenda de turnos online` sigue arriba del `h1`.
-- [ ] La demo tiene arriba el título `Así reserva un cliente tuyo` y la línea `Probalo: elegí un rubro, un día y un horario.`.
-- [ ] A 390×844 se ve el comienzo de la demo, el selector de rubros, sin hacer scroll, y los botones están debajo de la demo.
-- [ ] A 1440×900 el layout de dos columnas es el mismo de antes.
-- [ ] El `<title>` y la `description` de `/` no cambian.
-- [ ] `npm test` y `npm run build` en verde.
+- [x] El footer de la portada y de `/terminos` y `/privacidad` muestra `jrvn.dev@gmail.com` como enlace `mailto:` y ningún número de teléfono.
+- [x] Ninguna página pública tiene un enlace a `wa.me`.
+- [x] El HTML prerenderizado de `/` no contiene `59898115693`.
+- [x] El JSON-LD `Organization` tiene `contactPoint.email` igual a `jrvn.dev@gmail.com` y no tiene `telephone`.
+- [x] El `h1` de la portada es `Reservas de citas online para tu negocio`.
+- [x] La línea `Sistema de reservas y agenda de turnos online` sigue arriba del `h1`.
+- [x] La demo tiene arriba el título `Así reserva un cliente tuyo` y la línea `Probalo: elegí un rubro, un día y un horario.`.
+- [x] A 390×844 se ve el comienzo de la demo, el selector de rubros, sin hacer scroll, y los botones están debajo de la demo.
+- [x] A 1440×900 el layout de dos columnas es el mismo de antes.
+- [x] El `<title>` y la `description` de `/` no cambian.
+- [x] `npm test` y `npm run build` en verde.
 
 ## Decisions
 

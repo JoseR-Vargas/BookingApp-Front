@@ -1,6 +1,6 @@
 # SPEC 48 — Headers de seguridad, limpieza antes de producción y tests estables
 
-> **Status:** Aprobado
+> **Status:** Implementado (2026-12-30); verificado en producción (2027-01-01)
 > **Depends on:** SPEC 41
 > **Date:** 2026-12-27
 > **Objective:** Que el backend responda con los headers de seguridad de `helmet`, que no queden archivos ni scripts rotos o documentación desactualizada, y que `npx jest` pase siempre.
@@ -55,14 +55,14 @@ No introduce estructuras de datos nuevas.
 
 ## Acceptance criteria
 
-- [ ] Las respuestas del backend traen `x-content-type-options: nosniff` y no traen `x-powered-by`.
-- [ ] Las respuestas traen `cross-origin-resource-policy: cross-origin`.
-- [ ] El CORS de producción sigue igual: un origen de `ALLOWED_ORIGINS` pasa y uno ajeno no.
-- [ ] `check-bookings.js` no existe y `package.json` no tiene el script `migrate`.
-- [ ] `docs/atlas-limits.md` no dice que los límites cuentan por proceso.
-- [ ] `odd/tasks/whatsapp-bot.md` dice `Obsoleto`.
-- [ ] `npx jest` pasa 10 corridas seguidas sin fallos.
-- [ ] `npx tsc --noEmit` y `npm run build` en verde.
+- [x] Las respuestas del backend traen `x-content-type-options: nosniff` y no traen `x-powered-by`.
+- [x] Las respuestas traen `cross-origin-resource-policy: cross-origin`.
+- [x] El CORS de producción sigue igual: un origen de `ALLOWED_ORIGINS` pasa y uno ajeno no.
+- [x] `check-bookings.js` no existe y `package.json` no tiene el script `migrate`.
+- [x] `docs/atlas-limits.md` no dice que los límites cuentan por proceso.
+- [x] `odd/tasks/whatsapp-bot.md` dice `Obsoleto`.
+- [x] `npx jest` pasa 10 corridas seguidas sin fallos.
+- [x] `npx tsc --noEmit` y `npm run build` en verde.
 
 ## Decisions
 

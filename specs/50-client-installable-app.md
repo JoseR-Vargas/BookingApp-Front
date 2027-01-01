@@ -1,6 +1,6 @@
 # SPEC 50 — Los clientes de cada negocio instalan una app en el celular para reservar citas
 
-> **Status:** Aprobado
+> **Status:** Implementado (2026-12-30); falta que el dueño instale la app del cliente y la del panel en su celular
 > **Depends on:** SPEC 19, SPEC 37
 > **Date:** 2026-12-29
 > **Objective:** Que el cliente de cualquier negocio instale en Android y en iPhone una app con el logo del negocio que abre su portada para reservar citas, separada de la app del panel del admin.
@@ -108,18 +108,18 @@ Sin colecciones nuevas.
 
 ## Acceptance criteria
 
-- [ ] `GET /api/manifest?tenant=sur&app=client` responde `id`, `start_url` y `scope` = `/n/sur` con el nombre del negocio.
-- [ ] `GET /api/manifest?tenant=sur` responde `id` = `/n/sur/admin`, `name` = `<negocio> Panel` y `short_name` que empieza con `Panel `, de 12 caracteres como máximo.
-- [ ] `app` con un valor que no es `client` ni `panel` responde 400; un negocio inexistente o no abierto responde 404 en ambos tipos.
-- [ ] Un negocio recién creado tiene su app de clientes sin configurar nada.
-- [ ] Las páginas públicas del negocio apuntan al manifest del cliente; el panel, el login y el asistente apuntan al del panel; ninguna página lleva dos.
-- [ ] En Android Chrome, "Instalar app" en la página pública abre el aviso nativo; en iPhone abre la guía de 3 pasos.
-- [ ] La tarjeta aparece en el diálogo de reserva confirmada solo en celular y sin la app instalada, y no vuelve tras cerrarla.
-- [ ] Cerrar la tarjeta del cliente no oculta la del panel, ni al revés.
-- [ ] La tarjeta y el botón usan los colores de la marca del negocio.
-- [ ] El service worker sigue sin guardar en caché respuestas de `/api/*`.
+- [x] `GET /api/manifest?tenant=sur&app=client` responde `id`, `start_url` y `scope` = `/n/sur` con el nombre del negocio.
+- [x] `GET /api/manifest?tenant=sur` responde `id` = `/n/sur/admin`, `name` = `<negocio> Panel` y `short_name` que empieza con `Panel `, de 12 caracteres como máximo.
+- [x] `app` con un valor que no es `client` ni `panel` responde 400; un negocio inexistente o no abierto responde 404 en ambos tipos.
+- [x] Un negocio recién creado tiene su app de clientes sin configurar nada.
+- [x] Las páginas públicas del negocio apuntan al manifest del cliente; el panel, el login y el asistente apuntan al del panel; ninguna página lleva dos.
+- [x] En Android Chrome, "Instalar app" en la página pública abre el aviso nativo; en iPhone abre la guía de 3 pasos.
+- [x] La tarjeta aparece en el diálogo de reserva confirmada solo en celular y sin la app instalada, y no vuelve tras cerrarla.
+- [x] Cerrar la tarjeta del cliente no oculta la del panel, ni al revés.
+- [x] La tarjeta y el botón usan los colores de la marca del negocio.
+- [x] El service worker sigue sin guardar en caché respuestas de `/api/*`.
 - [ ] En el celular del dueño, la app del cliente y la del panel se instalan como dos apps distintas con nombres distintos.
-- [ ] jest, `test:int`, vitest y build en verde.
+- [x] jest, `test:int`, vitest y build en verde.
 
 ## Decisions
 
