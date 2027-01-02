@@ -89,6 +89,32 @@ export function buttonTextColor(colors) {
   return contrastRatio('#ffffff', fill) >= contrastRatio('#000000', fill) ? '#ffffff' : '#000000';
 }
 
+/** The most the hero photo may show over the brand background, per level (SPEC 61). */
+const HERO_MAX_PERCENT = { soft: 15, medium: 25, strong: 40 };
+
+/** `percent` % of a white (255) or black (0) photo over a '#rrggbb' background. */
+const blendOver = (background, channel, percent) =>
+  `#${[1, 3, 5]
+    .map((start) => {
+      const base = parseInt(background.slice(start, start + 2), 16);
+      return Math.round(base + ((channel - base) * percent) / 100).toString(16).padStart(2, '0');
+    })
+    .join('')}`;
+
+/**
+ * Opacity of the hero photo: the level the admin chose, or less when the palette needs it to keep the
+ * text at 4.5:1. White and black are the extremes of what any pixel of a photo can do to the
+ * background. It climbs from 0, so the background never crosses the text color on the way.
+ */
+export function heroPhotoOpacity(intensity, { background, text }) {
+  const reads = (percent) =>
+    [0, 255].every((channel) => contrastRatio(text, blendOver(background, channel, percent)) >= MIN_TEXT_CONTRAST);
+  const max = HERO_MAX_PERCENT[intensity] ?? HERO_MAX_PERCENT.soft;
+  let percent = 0;
+  while (percent < max && reads(percent + 1)) percent += 1;
+  return percent / 100;
+}
+
 /**
  * Writes the brand variables on <html>. Invalid values are skipped. A null button color becomes
  * `initial`, which hides the stylesheet default so the buttons follow the accent.

@@ -32,3 +32,13 @@ describe('brandingSchema country (spec 60)', () => {
     expect(brandingSchema.safeParse({ ...BRANDING, country: 5 }).success).toBe(false);
   });
 });
+
+describe('brandingSchema hero photo (spec 61)', () => {
+  const heroImage = { url: '/api/branding/hero-image?v=1', focus: { x: 20, y: 80 }, intensity: 'soft' };
+  it('accepts it, null, and its absence on an older backend', () => {
+    expect(brandingSchema.safeParse({ ...BRANDING, heroImage }).success).toBe(true);
+    expect(brandingSchema.safeParse({ ...BRANDING, heroImage: null }).success).toBe(true);
+    expect(brandingSchema.safeParse(BRANDING).success).toBe(true);
+    expect(brandingSchema.safeParse({ ...BRANDING, heroImage: { ...heroImage, focus: { x: 'a', y: 0 } } }).success).toBe(false);
+  });
+});
