@@ -22,6 +22,8 @@ import {
   saveHomeTexts,
   uploadLogo,
   deleteLogo,
+  saveHeroImage,
+  deleteHeroImage,
   uploadProfessionalPhoto,
   deleteProfessionalPhoto,
 } from './adminService.js';
@@ -144,6 +146,8 @@ describe('adminService config endpoints', () => {
     ['saveHomeTexts', () => saveHomeTexts({ heroTitle: 'Canchas' }), 'PUT', '/api/admin/branding/home-texts', { heroTitle: 'Canchas' }],
     ['uploadLogo', () => uploadLogo('data:image/png;base64,AAAA'), 'PUT', '/api/admin/branding/logo', { dataUrl: 'data:image/png;base64,AAAA' }],
     ['deleteLogo', () => deleteLogo(), 'DELETE', '/api/admin/branding/logo', undefined],
+    ['saveHeroImage', () => saveHeroImage({ focus: { x: 1, y: 2 }, intensity: 'soft' }), 'PUT', '/api/admin/branding/hero-image', { focus: { x: 1, y: 2 }, intensity: 'soft' }],
+    ['deleteHeroImage', () => deleteHeroImage(), 'DELETE', '/api/admin/branding/hero-image', undefined],
     ['uploadProfessionalPhoto', () => uploadProfessionalPhoto('ana', 'data:image/jpeg;base64,AAAA'), 'PUT', '/api/admin/professionals/ana/photo', { dataUrl: 'data:image/jpeg;base64,AAAA' }],
     ['deleteProfessionalPhoto', () => deleteProfessionalPhoto('ana'), 'DELETE', '/api/admin/professionals/ana/photo', undefined],
     ['createProfessional with a photo', () => createProfessional({ name: 'Ana', photoDataUrl: 'data:image/jpeg;base64,AAAA' }), 'POST', '/api/admin/professionals', { name: 'Ana', photoDataUrl: 'data:image/jpeg;base64,AAAA' }],

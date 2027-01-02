@@ -1,15 +1,18 @@
-// "Portada" tab (SPEC 53): the texts of the public home. An empty field shows the default text, which is
+// "Portada" tab (SPEC 53): the texts of the public home and the photo behind its header (SPEC 61). An empty field shows the default text, which is
 // its placeholder. The preview follows the form; nothing is published until "Guardar".
 
 import { useState } from 'react';
-import { saveHomeTexts } from '../../../services/adminService.js';
+import { deleteHeroImage, saveHeroImage, saveHomeTexts } from '../../../services/adminService.js';
 import { useBranding } from '../../../state/brandingState.jsx';
 import { toast } from '../../../ui/toast.js';
+import { backendAssetUrl } from '../../../utils/assetUrl.js';
+import HeroBackdrop from '../../home/HeroBackdrop.jsx';
 import { HOME_MAX_LENGTHS, resolveHomeTexts } from '../../home/homeDefaults.js';
 import Button from '../../ui/Button.jsx';
 import Spinner from '../../ui/Spinner.jsx';
 import Card from '../Card.jsx';
 import { CONTROL, Field, FormError, SaveButton } from './configParts.jsx';
+import HeroPhotoField from './HeroPhotoField.jsx';
 
 const HERO_FIELDS = [
   { key: 'heroEyebrow', label: 'Etiqueta' },
@@ -46,6 +49,10 @@ const written = (texts) =>
 
 const toHomeTexts = (form) => ({ ...written(form), cards: form.cards.map(written) });
 
+/** The saved photo in the shape the form edits. */
+const toHero = (image) =>
+  image ? { src: backendAssetUrl(image.url), focus: image.focus, intensity: image.intensity } : null;
+
 function TextField({ id, label, value, placeholder, max, long, onChange }) {
   const Control = long ? 'textarea' : 'input';
   return (
@@ -81,7 +88,7 @@ function TextField({ id, label, value, placeholder, max, long, onChange }) {
 const PREVIEW_BUTTON = 'inline-block max-w-full rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground';
 
 /** A reduced header and services section, with the brand colors of the page. */
-function Preview({ texts }) {
+function Preview({ texts, hero }) {
   return (
     <div
       role="region"
@@ -89,11 +96,14 @@ function Preview({ texts }) {
       data-testid="home-preview"
       className="overflow-hidden rounded-md border border-border-subtle text-center [overflow-wrap:anywhere]"
     >
-      <div className="bg-bg-primary px-4 py-8">
-        <p className="mb-2 text-xs font-semibold tracking-widest text-accent uppercase">{texts.heroEyebrow}</p>
-        <p className="mb-3 font-display text-2xl font-bold text-text-primary uppercase">{texts.heroTitle}</p>
-        <p className="mx-auto mb-4 max-w-[480px] text-sm text-text-secondary">{texts.heroSubtitle}</p>
-        <span className={PREVIEW_BUTTON}>{texts.reserveButton}</span>
+      <div className="relative bg-bg-primary px-4 py-8">
+        {hero && <HeroBackdrop {...hero} />}
+        <div className="relative">
+          <p className={`mb-2 text-xs font-semibold tracking-widest uppercase ${hero ? 'text-text-primary' : 'text-accent'}`}>{texts.heroEyebrow}</p>
+          <p className="mb-3 font-display text-2xl font-bold text-text-primary uppercase">{texts.heroTitle}</p>
+          <p className={`mx-auto mb-4 max-w-[480px] text-sm ${hero ? 'text-text-primary' : 'text-text-secondary'}`}>{texts.heroSubtitle}</p>
+          <span className={PREVIEW_BUTTON}>{texts.reserveButton}</span>
+        </div>
       </div>
       <div className="bg-bg-secondary px-4 py-8">
         <p className="mb-1 font-display text-lg font-bold text-text-primary uppercase">{texts.servicesTitle}</p>
@@ -120,9 +130,11 @@ export default function HomeTextsTab() {
 }
 
 function HomeTextsForm() {
-  const { businessName, homeTexts, status, setBranding, refresh } = useBranding();
+  const { businessName, homeTexts, heroImage, status, setBranding, refresh } = useBranding();
   // Null until the first edit.
   const [draft, setDraft] = useState(null);
+  // Undefined until the first change; null removes the saved photo (SPEC 61).
+  const [heroDraft, setHeroDraft] = useState(undefined);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -147,6 +159,9 @@ function HomeTextsForm() {
   const form = draft ?? toForm(homeTexts);
   const defaults = resolveHomeTexts({ businessName });
 
+  const hero = heroDraft === undefined ? toHero(heroImage) : heroDraft;
+  const texts = resolveHomeTexts({ businessName, homeTexts: toHomeTexts(form) });
+
   const update = (changes) => {
     setDraft({ ...form, ...changes });
     setError('');
@@ -159,8 +174,20 @@ function HomeTextsForm() {
     setSaving(true);
     setError('');
     try {
-      setBranding(await saveHomeTexts(toHomeTexts(form)));
-      setDraft(null);
+      // Each part leaves the draft as soon as it is published: after a failure only the rest is pending.
+      if (heroDraft !== undefined) {
+        if (heroDraft) {
+          const { dataUrl, focus, intensity } = heroDraft;
+          setBranding(await saveHeroImage({ ...(dataUrl && { dataUrl }), focus, intensity }));
+        } else if (heroImage) {
+          setBranding(await deleteHeroImage());
+        }
+        setHeroDraft(undefined);
+      }
+      if (draft) {
+        setBranding(await saveHomeTexts(toHomeTexts(form)));
+        setDraft(null);
+      }
       toast.success('Portada guardada');
     } catch (err) {
       setError(err.message);
@@ -190,6 +217,17 @@ function HomeTextsForm() {
 
       <Card title="Cabecera">
         <div className="grid gap-6 md:grid-cols-2">{HERO_FIELDS.map(renderField)}</div>
+      </Card>
+
+      <Card title="Foto de fondo">
+        <HeroPhotoField
+          hero={hero}
+          texts={texts}
+          onChange={(next) => {
+            setHeroDraft(next);
+            setError('');
+          }}
+        />
       </Card>
 
       <Card title="Sección de servicios">
@@ -222,7 +260,7 @@ function HomeTextsForm() {
       </Card>
 
       <Card title="Vista previa">
-        <Preview texts={resolveHomeTexts({ businessName, homeTexts: toHomeTexts(form) })} />
+        <Preview texts={texts} hero={hero} />
       </Card>
 
       <div>

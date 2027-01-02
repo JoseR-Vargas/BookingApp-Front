@@ -96,6 +96,12 @@ export const uploadLogo = (dataUrl) => adminRequest('PUT', '/api/admin/branding/
 /** Replaces every text of the home (SPEC 53); an empty or missing one goes back to its default. */
 export const saveHomeTexts = (homeTexts) => adminRequest('PUT', '/api/admin/branding/home-texts', homeTexts);
 export const deleteLogo = () => adminRequest('DELETE', '/api/admin/branding/logo');
+/**
+ * The photo behind the header of the home (SPEC 61). Without `dataUrl` only the settings of the saved one change.
+ * @param image {{dataUrl?: string, focus: {x: number, y: number}, intensity: 'soft'|'medium'|'strong'}}
+ */
+export const saveHeroImage = (image) => adminRequest('PUT', '/api/admin/branding/hero-image', image);
+export const deleteHeroImage = () => adminRequest('DELETE', '/api/admin/branding/hero-image');
 
 /**
  * Settings of the public availability page (SPEC 07).

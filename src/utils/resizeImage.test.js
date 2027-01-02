@@ -4,6 +4,8 @@ import {
   INVALID_PHOTO_MESSAGE,
   UNREADABLE_PHOTO_MESSAGE,
   centerSquare,
+  fitInside,
+  resizeToFitJpeg,
   resizeToSquareJpeg,
   validatePhotoFile,
 } from './resizeImage.js';
@@ -101,5 +103,76 @@ describe('resizeToSquareJpeg', () => {
     vi.stubGlobal('createImageBitmap', vi.fn(async () => { throw new Error('decode failed'); }));
 
     await expect(resizeToSquareJpeg(file('image/jpeg'))).rejects.toThrow(UNREADABLE_PHOTO_MESSAGE);
+  });
+});
+
+describe('fitInside', () => {
+  it.each([
+    [[4000, 3000], [1600, 1200]],
+    [[3000, 4000], [1200, 1600]],
+    [[600, 400], [600, 400]],
+    [[5000, 1], [1600, 1]],
+  ])('%j becomes %j', ([width, height], [fitWidth, fitHeight]) => {
+    expect(fitInside(width, height, 1600)).toEqual({ width: fitWidth, height: fitHeight });
+  });
+});
+
+describe('resizeToFitJpeg', () => {
+  const LIMIT = 200 * 1024;
+  const ofBytes = (bytes) => `data:image/jpeg;base64,${'A'.repeat(Math.ceil(bytes / 3) * 4)}`;
+  const fakeCanvas = (weigh) => {
+    const context = { fillStyle: '', fillRect: vi.fn(), drawImage: vi.fn() };
+    const canvas = { width: 0, height: 0, getContext: () => context };
+    canvas.toDataURL = vi.fn((_type, quality) => ofBytes(weigh(canvas.width, quality)));
+    vi.spyOn(document, 'createElement').mockReturnValue(canvas);
+    return { canvas, context };
+  };
+  const decodeAs = (width, height) => {
+    const bitmap = { width, height, close: vi.fn() };
+    vi.stubGlobal('createImageBitmap', vi.fn(async () => bitmap));
+    return bitmap;
+  };
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('shrinks the whole photo without cropping it and says the size of the original', async () => {
+    const { canvas, context } = fakeCanvas(() => 1000);
+    const bitmap = decodeAs(4000, 3000);
+    const result = await resizeToFitJpeg(file('image/jpeg'));
+    expect(context.drawImage).toHaveBeenCalledWith(bitmap, 0, 0, 1600, 1200);
+    expect(canvas.toDataURL).toHaveBeenCalledTimes(1);
+    expect(result).toMatchObject({ width: 4000, height: 3000 });
+    expect(result.dataUrl).toMatch(/^data:image\/jpeg;base64,/);
+    expect(bitmap.close).toHaveBeenCalled();
+  });
+
+  it('never enlarges a small photo', async () => {
+    const { canvas } = fakeCanvas(() => 1000);
+    decodeAs(600, 400);
+    await resizeToFitJpeg(file('image/webp'));
+    expect([canvas.width, canvas.height]).toEqual([600, 400]);
+  });
+
+  it('lowers the quality first, and the size after, until it fits in 200 KB', async () => {
+    const quality = fakeCanvas((_width, q) => (q > 0.6 ? LIMIT + 3 : LIMIT - 300));
+    decodeAs(4000, 3000);
+    await resizeToFitJpeg(file('image/jpeg'));
+    expect(quality.canvas.width).toBe(1600);
+    vi.restoreAllMocks();
+
+    const size = fakeCanvas((width) => (width > 1100 ? LIMIT + 3 : LIMIT - 300));
+    const { dataUrl } = await resizeToFitJpeg(file('image/jpeg'));
+    expect(size.canvas.width).toBeLessThanOrEqual(1100);
+    expect(size.canvas.width / size.canvas.height).toBeCloseTo(4 / 3, 1);
+    expect((dataUrl.length - dataUrl.indexOf(',') - 1) * 0.75).toBeLessThanOrEqual(LIMIT);
+  });
+
+  it('refuses what is not an accepted photo, and what cannot be read', async () => {
+    await expect(resizeToFitJpeg(file('application/pdf'))).rejects.toThrow(INVALID_PHOTO_MESSAGE);
+    vi.stubGlobal('createImageBitmap', vi.fn(async () => { throw new Error('decode failed'); }));
+    await expect(resizeToFitJpeg(file('image/jpeg'))).rejects.toThrow(UNREADABLE_PHOTO_MESSAGE);
   });
 });
