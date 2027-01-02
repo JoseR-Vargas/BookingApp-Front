@@ -6,9 +6,10 @@ import { useState } from 'react';
 import { createBusiness } from '../../services/platformService.js';
 import { slugify, slugifyWhileTyping } from '../../tenancy/tenant-slug.js';
 import Button from '../ui/Button.jsx';
+import CountrySelect from '../ui/CountrySelect.jsx';
 import { CONTROL, Field, FormError, SaveButton } from '../admin/config/configParts.jsx';
 
-const EMPTY = { businessName: '', slug: '', adminName: '', email: '' };
+const EMPTY = { businessName: '', slug: '', adminName: '', email: '', country: '' };
 
 /** `onCreated(answer, email)` runs after a 201; `onCancel` closes the form. */
 export default function NewBusinessForm({ onCreated, onCancel }) {
@@ -38,6 +39,7 @@ export default function NewBusinessForm({ onCreated, onCancel }) {
         slug: slugify(form.slug),
         adminName: form.adminName.trim(),
         email,
+        country: form.country || undefined,
       });
       await onCreated(answer, email);
     } catch (err) {
@@ -74,6 +76,7 @@ export default function NewBusinessForm({ onCreated, onCancel }) {
         <Field id="new-business-email" label="Correo del admin">
           <input id="new-business-email" type="email" className={CONTROL} value={form.email} onChange={change('email')} autoComplete="off" />
         </Field>
+        <CountrySelect value={form.country} onChange={(country) => setForm((current) => ({ ...current, country }))} />
       </div>
       <FormError message={error} testId="owner-create-error" />
       <div className="mt-4 flex justify-end gap-2">

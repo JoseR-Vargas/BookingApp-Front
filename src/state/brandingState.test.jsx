@@ -80,6 +80,23 @@ describe('BrandingProvider', () => {
     expect(getBranding).toHaveBeenCalledTimes(1);
   });
 
+  it('carries the country and the currency, and keeps them after a save that does not answer them (spec 60)', async () => {
+    getBranding.mockResolvedValue({ ...SAVED, country: 'AR', currency: 'ARS' });
+    render(<BrandingProvider><Probe /></BrandingProvider>);
+    await waitFor(() => expect(latest.status).toBe('ready'));
+    expect(latest).toMatchObject({ country: 'AR', currency: 'ARS' });
+
+    act(() => latest.setBranding(SAVED));
+    expect(latest).toMatchObject({ country: 'AR', currency: 'ARS' });
+  });
+
+  it('works with a backend that does not send the country (spec 60)', async () => {
+    getBranding.mockResolvedValue(SAVED);
+    render(<BrandingProvider><Probe /></BrandingProvider>);
+    await waitFor(() => expect(latest.status).toBe('ready'));
+    expect(latest).toMatchObject({ country: null, currency: null });
+  });
+
   it('useBranding outside the provider returns the defaults', () => {
     render(<Probe />);
     expect(latest.colors).toEqual(DEFAULT_COLORS);

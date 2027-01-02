@@ -22,6 +22,7 @@ let answer;
 let businesses;
 let unauthorized;
 let created;
+let countryError;
 
 const renderBusinesses = () => render(
   <MemoryRouter initialEntries={['/owner/negocios']}>
@@ -37,6 +38,7 @@ beforeEach(() => {
   answer = null;
   businesses = [business()];
   unauthorized = false;
+  countryError = null;
   created = { status: 201, body: { tenant: { id: 'b2', slug: 'norte', name: 'Barbería Norte' }, invitationSent: true } };
   installMockHttp(vi.fn(async (url, init) => {
     const path = url.replace(/^https?:\/\/[^/]+/, '');
@@ -64,7 +66,8 @@ beforeEach(() => {
         }),
       };
     }
-    if (path.includes('/suspend') || path.includes('/reactivate') || path.includes('/trial') || path.includes('/plan') || path.includes('/resume')) {
+    if (path.includes('/suspend') || path.includes('/reactivate') || path.includes('/trial') || path.includes('/plan') || path.includes('/resume') || path.endsWith('/country')) {
+      if (countryError) return { ok: false, status: 409, text: async () => JSON.stringify({ statusCode: 409, message: countryError }) };
       return { ok: true, status: 200, json: async () => ({ business: business() }) };
     }
     return { ok: true, status: 200, json: async () => answer };
@@ -168,6 +171,7 @@ async function fillNewBusiness(actor) {
   await actor.type(screen.getByLabelText('Nombre del negocio'), 'Barbería Norte');
   await actor.type(screen.getByLabelText('Nombre del admin'), 'Bruno');
   await actor.type(screen.getByLabelText('Correo del admin'), 'bruno@norte.com');
+  await actor.selectOptions(screen.getByRole('combobox', { name: 'País' }), 'AR');
 }
 
 describe('OwnerBusinesses: the owner adds a business (spec 51)', () => {
@@ -206,7 +210,7 @@ describe('OwnerBusinesses: the owner adds a business (spec 51)', () => {
     await actor.click(screen.getByRole('button', { name: 'Crear negocio' }));
 
     await waitFor(() => expect(calls).toContainEqual(['POST', '/api/platform/tenants', undefined, {
-      businessName: 'Barbería Norte', slug: 'barberia-norte', adminName: 'Bruno', email: 'bruno@norte.com',
+      businessName: 'Barbería Norte', slug: 'barberia-norte', adminName: 'Bruno', email: 'bruno@norte.com', country: 'AR',
     }]));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Negocio creado. Le enviamos la invitación a bruno@norte.com.'));
     await waitFor(() => expect(calls.filter((call) => call[0] === 'GET' && call[1] === '/api/platform/tenants')).toHaveLength(2));
@@ -270,5 +274,48 @@ describe('OwnerBusinesses: the owner adds a business (spec 51)', () => {
     const panel = await screen.findByTestId('platform-detail');
     expect(panel).not.toHaveTextContent('Invitación pendiente');
     expect(screen.queryByRole('button', { name: 'Reenviar invitación' })).not.toBeInTheDocument();
+  });
+});
+
+describe('OwnerBusinesses: the country of a business (spec 60)', () => {
+  const openDetail = async (over) => {
+    answer = detail({ business: business(over) });
+    const actor = userEvent.setup();
+    renderBusinesses();
+    await actor.click(await screen.findByTestId('platform-detail-sur'));
+    await screen.findByTestId('platform-detail');
+    return actor;
+  };
+  const country = () => screen.getByRole('combobox', { name: 'País del negocio' });
+  const change = () => screen.getByRole('button', { name: 'Cambiar país' });
+
+  beforeEach(() => {
+    toast.success.mockClear();
+    toast.error.mockClear();
+  });
+
+  it('shows the country and changes it', async () => {
+    const actor = await openDetail({ country: 'UY' });
+    expect(country()).toHaveValue('UY');
+    expect(change()).toBeDisabled();
+
+    await actor.selectOptions(country(), 'AR');
+    await actor.click(change());
+    await waitFor(() => expect(calls).toContainEqual(['PATCH', '/api/platform/tenants/b1/country', undefined, { country: 'AR' }]));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('País cambiado'));
+  });
+
+  it('shows the message of the backend when the business has bookings', async () => {
+    countryError = 'No se puede cambiar el país: el negocio ya tiene reservas.';
+    const actor = await openDetail({ country: 'UY' });
+    await actor.selectOptions(country(), 'AR');
+    await actor.click(change());
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(countryError));
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it('shows nothing about the country on a backend that does not send it', async () => {
+    await openDetail();
+    expect(screen.queryByRole('combobox', { name: 'País del negocio' })).not.toBeInTheDocument();
   });
 });

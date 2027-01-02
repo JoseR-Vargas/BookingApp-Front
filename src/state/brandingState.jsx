@@ -16,6 +16,8 @@ const DEFAULT_BRANDING = Object.freeze({
   colors: DEFAULT_COLORS,
   logoUrl: null,
   homeTexts: {},
+  country: null,
+  currency: null,
   slug: null,
   status: 'ready',
   refresh: noop,
@@ -32,6 +34,8 @@ function initialBranding() {
     colors: cached?.colors ?? DEFAULT_COLORS,
     logoUrl: null,
     homeTexts: cached?.homeTexts ?? {},
+    country: null,
+    currency: null,
     // The business this state belongs to (null = the default one).
     slug: currentTenantSlug(),
     status: 'loading',
@@ -54,7 +58,16 @@ export function BrandingProvider({ children }) {
     };
     applyBrandColors(next.colors);
     writeBrandingCache(next);
-    setState({ ...next, status: 'ready' });
+    // A save of the brand answers no country: the one of the same business stays (spec 60).
+    setState((current) => {
+      const known = current.slug === next.slug ? current : DEFAULT_BRANDING;
+      return {
+        ...next,
+        country: data.country ?? known.country,
+        currency: data.currency ?? known.currency,
+        status: 'ready',
+      };
+    });
   }, []);
 
   const refresh = useCallback(async () => {
@@ -83,7 +96,7 @@ export function BrandingProvider({ children }) {
 
 /**
  * @returns {{businessName: string|null, colors: {accent: string, background: string, text: string, button: string|null},
- *   logoUrl: string|null, homeTexts: object, slug: string|null, status: 'loading'|'ready'|'error', refresh: () => Promise<void>, setBranding: (data: object) => void}}
+ *   logoUrl: string|null, homeTexts: object, country: string|null, currency: string|null, slug: string|null, status: 'loading'|'ready'|'error', refresh: () => Promise<void>, setBranding: (data: object) => void}}
  */
 export function useBranding() {
   return useContext(BrandingContext);

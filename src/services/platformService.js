@@ -28,11 +28,13 @@ export const allowResume = (id) => json(platformRequest('POST', `/api/platform/t
  * Creates a business from the dashboard (spec 51): the fields of the sign-up without password nor plan.
  * The admin gets an email to create the password; `invitationSent` says whether it left.
  */
-export const createBusiness = ({ businessName, slug, adminName, email }) => json(
-  platformRequest('POST', '/api/platform/tenants', { businessName, slug, adminName, email }),
+export const createBusiness = ({ businessName, slug, adminName, email, country }) => json(
+  platformRequest('POST', '/api/platform/tenants', { businessName, slug, adminName, email, country }),
 );
 /** Sends a new invitation link of 7 days; the previous ones stop working (spec 51). */
 export const resendInvitation = (id) => json(platformRequest('POST', `/api/platform/tenants/${id}/invitation`));
+/** Only while the business has no booking (spec 60): the backend refuses it otherwise. */
+export const changeCountry = (id, country) => json(platformRequest('PATCH', `/api/platform/tenants/${id}/country`, { country }));
 export const changePlan = (id, planId) => json(platformRequest('POST', `/api/platform/tenants/${id}/plan`, { planId }));
 
 /**
