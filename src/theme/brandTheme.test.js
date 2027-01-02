@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   BRANDING_CACHE_KEY,
   DEFAULT_COLORS,
+  heroPhotoOpacity,
   applyBrandColors,
   buttonTextColor,
   contrastRatio,
@@ -136,5 +137,36 @@ describe('branding cache (localStorage branding:v2)', () => {
     expect(readBrandingCache()).toBeNull();
     localStorage.setItem(BRANDING_CACHE_KEY, JSON.stringify({ colors: { accent: 'red' }, businessName: null }));
     expect(readBrandingCache()).toBeNull();
+  });
+});
+
+describe('heroPhotoOpacity (SPEC 61)', () => {
+  // '#767676' on white is 4.54:1, the least a palette can be saved with.
+  const LOW_CONTRAST = { ...DEFAULT_COLORS, background: '#ffffff', text: '#767676' };
+  const DARK = { ...DEFAULT_COLORS, background: '#0d0d0d', text: '#f5f0e8' };
+  const over = (background, photo, opacity) =>
+    `#${[1, 3, 5].map((i) => {
+      const channel = parseInt(background.slice(i, i + 2), 16);
+      return Math.round(channel + (photo - channel) * opacity).toString(16).padStart(2, '0');
+    }).join('')}`;
+
+  it('uses the whole level when the palette allows it', () => {
+    expect(['soft', 'medium', 'strong'].map((level) => heroPhotoOpacity(level, DEFAULT_COLORS))).toEqual([0.15, 0.25, 0.4]);
+  });
+
+  it.each([['default', DEFAULT_COLORS], ['dark', DARK], ['lowest contrast', LOW_CONTRAST]])(
+    'keeps the text at 4.5:1 over a white and a black photo: %s palette',
+    (_name, colors) => {
+      for (const level of ['soft', 'medium', 'strong']) {
+        const opacity = heroPhotoOpacity(level, colors);
+        for (const photo of [0, 255]) {
+          expect(contrastRatio(colors.text, over(colors.background, photo, opacity))).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    },
+  );
+
+  it('dims the photo when the palette has little contrast', () => {
+    expect(heroPhotoOpacity('strong', LOW_CONTRAST)).toBeLessThan(0.15);
   });
 });

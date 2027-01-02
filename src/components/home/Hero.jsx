@@ -3,6 +3,8 @@ import Button from '../ui/Button.jsx';
 import Ornament from '../ui/Ornament.jsx';
 import { useHomeTexts } from '../../hooks/useHomeTexts.js';
 import { useBranding } from '../../state/brandingState.jsx';
+import { backendAssetUrl } from '../../utils/assetUrl.js';
+import HeroBackdrop from './HeroBackdrop.jsx';
 
 // Faint dot grid (accent color at 6% opacity) laid over the hero gradient. Built from the brand
 // variables so it follows the admin's colors (an SVG data URI cannot read CSS variables).
@@ -10,10 +12,13 @@ const DOT_PATTERN =
   'radial-gradient(circle, color-mix(in srgb, var(--color-accent) 6%, transparent) 0.8px, transparent 1px) 0 0 / 20px 20px';
 
 export default function Hero({ onReserve }) {
-  const { businessName, homeTexts } = useBranding();
+  const { businessName, homeTexts, heroImage } = useBranding();
   const texts = useHomeTexts();
   // The default title and subtitle keep their designed line breaks; a written one flows as plain text.
   const customTitle = homeTexts?.heroTitle || businessName;
+
+  // Over a photo only the text color is sure to read (SPEC 61).
+  const accentText = heroImage ? 'text-text-primary' : 'text-accent';
 
   return (
     <section
@@ -21,16 +26,20 @@ export default function Hero({ onReserve }) {
       aria-labelledby="hero-heading"
       className="relative scroll-mt-16 flex min-h-screen-dvh items-center overflow-hidden bg-bg-primary bg-[linear-gradient(135deg,color-mix(in_srgb,var(--color-bg-primary)_96%,transparent)_0%,color-mix(in_srgb,var(--color-bg-tertiary)_92%,transparent)_100%)] lte-lg:pt-20 lte-md:pt-[100px] lte-md:pb-[60px] lte-sm:pt-20 lte-sm:pb-10"
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0"
-        style={{ background: DOT_PATTERN }}
-      />
+      {heroImage ? (
+        <HeroBackdrop src={backendAssetUrl(heroImage.url)} focus={heroImage.focus} intensity={heroImage.intensity} />
+      ) : (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-0"
+          style={{ background: DOT_PATTERN }}
+        />
+      )}
 
       <Container className="relative z-1">
         <div className="flex min-h-screen-dvh items-center">
           <div className="w-full text-center">
-            <p className="mb-4 text-xs leading-loose font-semibold tracking-widest text-accent uppercase">
+            <p className={`mb-4 text-xs leading-loose font-semibold tracking-widest uppercase ${accentText}`}>
               {texts.heroEyebrow}
             </p>
             <h1
@@ -45,14 +54,14 @@ export default function Hero({ onReserve }) {
                   <br />
                   nuestra{' '}
                   <br />
-                  <span className="text-accent">prioridad</span>
+                  <span className={accentText}>prioridad</span>
                 </>
               )}
             </h1>
 
             <Ornament size="hero" />
 
-            <p className="mx-auto mb-8 max-w-[480px] text-md leading-loose text-text-secondary [overflow-wrap:anywhere] lte-sm:text-sm">
+            <p className={`mx-auto mb-8 max-w-[480px] text-md leading-loose [overflow-wrap:anywhere] lte-sm:text-sm ${heroImage ? 'text-text-primary' : 'text-text-secondary'}`}>
               {homeTexts?.heroSubtitle ? (
                 homeTexts.heroSubtitle
               ) : (

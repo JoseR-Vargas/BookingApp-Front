@@ -80,6 +80,15 @@ describe('BrandingProvider', () => {
     expect(getBranding).toHaveBeenCalledTimes(1);
   });
 
+  it('carries the hero photo, and an older backend has none (spec 61)', async () => {
+    const heroImage = { url: '/api/branding/hero-image?v=1', focus: { x: 1, y: 2 }, intensity: 'soft' };
+    getBranding.mockResolvedValue({ ...SAVED, heroImage });
+    render(<BrandingProvider><Probe /></BrandingProvider>);
+    await waitFor(() => expect(latest.heroImage).toEqual(heroImage));
+    act(() => latest.setBranding(SAVED));
+    expect(latest.heroImage).toBeNull();
+  });
+
   it('carries the country and the currency, and keeps them after a save that does not answer them (spec 60)', async () => {
     getBranding.mockResolvedValue({ ...SAVED, country: 'AR', currency: 'ARS' });
     render(<BrandingProvider><Probe /></BrandingProvider>);

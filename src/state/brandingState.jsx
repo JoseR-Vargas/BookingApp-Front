@@ -16,6 +16,7 @@ const DEFAULT_BRANDING = Object.freeze({
   colors: DEFAULT_COLORS,
   logoUrl: null,
   homeTexts: {},
+  heroImage: null,
   country: null,
   currency: null,
   slug: null,
@@ -34,6 +35,7 @@ function initialBranding() {
     colors: cached?.colors ?? DEFAULT_COLORS,
     logoUrl: null,
     homeTexts: cached?.homeTexts ?? {},
+    heroImage: null,
     country: null,
     currency: null,
     // The business this state belongs to (null = the default one).
@@ -54,6 +56,7 @@ export function BrandingProvider({ children }) {
       colors: data.colors ?? DEFAULT_COLORS,
       logoUrl: data.logoUrl ?? null,
       homeTexts: data.homeTexts ?? {},
+      heroImage: data.heroImage ?? null,
       slug: currentTenantSlug(),
     };
     applyBrandColors(next.colors);
@@ -96,7 +99,7 @@ export function BrandingProvider({ children }) {
 
 /**
  * @returns {{businessName: string|null, colors: {accent: string, background: string, text: string, button: string|null},
- *   logoUrl: string|null, homeTexts: object, country: string|null, currency: string|null, slug: string|null, status: 'loading'|'ready'|'error', refresh: () => Promise<void>, setBranding: (data: object) => void}}
+ *   logoUrl: string|null, homeTexts: object, heroImage: {url: string, focus: {x: number, y: number}, intensity: string}|null, country: string|null, currency: string|null, slug: string|null, status: 'loading'|'ready'|'error', refresh: () => Promise<void>, setBranding: (data: object) => void}}
  */
 export function useBranding() {
   return useContext(BrandingContext);

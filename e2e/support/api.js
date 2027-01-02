@@ -96,6 +96,7 @@ export async function createApi() {
         colors: { accent: '#f62039', background: '#f9f2f2', text: '#111111', button: '#295294' },
       });
       await api.deleteLogo();
+      await ctx.delete(`/api/admin/branding/hero-image`, { headers: AUTH });
       await ctx.put(`/api/admin/branding/home-texts`, { headers: AUTH, data: {} });
     },
 
