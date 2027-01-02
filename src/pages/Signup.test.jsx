@@ -7,6 +7,7 @@ import Signup from './Signup.jsx';
 
 let calls;
 let answer;
+let countries;
 
 const renderPage = (url = '/empezar') => render(
   <MemoryRouter initialEntries={[url]}>
@@ -31,6 +32,7 @@ async function fill(actor, { name = 'Barbería Sur', slug } = {}) {
 beforeEach(() => {
   sessionStorage.clear();
   calls = [];
+  countries = { ok: true, status: 200, json: async () => ({ countries: ['UY'] }) };
   answer = {
     ok: true,
     status: 201,
@@ -38,7 +40,7 @@ beforeEach(() => {
   };
   installMockHttp(vi.fn(async (url, init) => {
     calls.push([init.method, url.replace(/^https?:\/\/[^/]+/, ''), init.body && JSON.parse(init.body)]);
-    return answer;
+    return url.endsWith('/api/signup/countries') ? countries : answer;
   }));
 });
 
@@ -107,6 +109,40 @@ describe('Signup page', () => {
     await waitFor(() => expect(screen.getByTestId('signup-error')).toHaveTextContent('ya está en uso'));
     expect(screen.queryByText('wizard')).not.toBeInTheDocument();
     expect(sessionStorage.length).toBe(0);
+  });
+
+  describe('the country of the business (spec 60)', () => {
+    const sent = () => calls.find((call) => call[1] === '/api/signup')[2];
+    const submit = (actor) => actor.click(screen.getByRole('button', { name: /Crear mi negocio/ }));
+
+    it('asks for it when there are several, and sends the one chosen', async () => {
+      countries = { ok: true, status: 200, json: async () => ({ countries: ['UY', 'AR'] }) };
+      const actor = userEvent.setup();
+      renderPage();
+      const select = await screen.findByRole('combobox', { name: 'País' });
+      expect(select).toHaveValue('');
+      expect([...select.options].map((option) => option.text)).toEqual(['Elige un país', 'Uruguay', 'Argentina']);
+      await actor.selectOptions(select, 'AR');
+      await fill(actor);
+      await submit(actor);
+      await screen.findByText('wizard');
+      expect(sent().country).toBe('AR');
+    });
+
+    it.each([
+      ['only one is enabled', { ok: true, status: 200, json: async () => ({ countries: ['UY'] }) }],
+      ['the backend does not know the route', { ok: false, status: 404, text: async () => '{}' }],
+    ])('does not show the field nor send a country when %s', async (_name, response) => {
+      countries = response;
+      const actor = userEvent.setup();
+      renderPage();
+      await waitFor(() => expect(calls).toContainEqual(['GET', '/api/signup/countries', undefined]));
+      await fill(actor);
+      expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+      await submit(actor);
+      await screen.findByText('wizard');
+      expect(sent()).not.toHaveProperty('country');
+    });
   });
 
   describe('the trial without a card (spec 51)', () => {

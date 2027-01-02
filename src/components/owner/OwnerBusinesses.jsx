@@ -1,6 +1,6 @@
 // The businesses of the platform (specs 25 and 27): the owner of the system sees every business with
 // its signals (plan, trial, bookings, storage) and can suspend it, reactivate it, extend its trial,
-// change its plan by hand or delete it. It also adds a business, whose admin is invited by email
+// change its plan or its country by hand or delete it. It also adds a business, whose admin is invited by email
 // (spec 51). It lives in the dashboard of the owner (`/owner`), never in
 // the panel of a business.
 
@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   allowResume,
+  changeCountry,
   changePlan,
   deleteBusiness,
   extendTrial,
@@ -21,6 +22,7 @@ import {
 import { PLANS, STATUS_LABELS, planName } from '../../billing/plans.js';
 import { toast } from '../../ui/toast.js';
 import Button from '../ui/Button.jsx';
+import CountrySelect from '../ui/CountrySelect.jsx';
 import Select from '../ui/Select.jsx';
 import Spinner from '../ui/Spinner.jsx';
 import { LABEL_CLASSES, SELECT_NATIVE_CLASSES, SELECT_TOGGLE_CLASSES } from '../ui/controls.js';
@@ -44,6 +46,7 @@ export default function OwnerBusinesses() {
   const [busy, setBusy] = useState('');
   // The plan picked in the detail of a business (the select is controlled).
   const [planChoice, setPlanChoice] = useState('pro');
+  const [countryChoice, setCountryChoice] = useState('');
   const [adding, setAdding] = useState(false);
 
   const load = useCallback(async () => {
@@ -86,6 +89,7 @@ export default function OwnerBusinesses() {
       // The detail opens under the table, out of sight on a long list: bring it into view.
       requestAnimationFrame(() => detailRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }));
       setPlanChoice(detail.business.plan ? detail.business.plan.id : 'pro');
+      setCountryChoice(detail.business.country ?? '');
     } catch (err) {
       toast.error(err.message);
     }
@@ -303,6 +307,30 @@ export default function OwnerBusinesses() {
               )}
             </div>
           </div>
+          {selected.business.country && (
+            <div className="mt-4">
+              <h4 className="mb-2 font-semibold">País</h4>
+              <div className="flex items-end gap-2">
+                <CountrySelect
+                  className="min-w-48"
+                  ariaLabel="País del negocio"
+                  value={countryChoice}
+                  onChange={(country) => setCountryChoice(country || countryChoice)}
+                />
+                <Button
+                  size="sm"
+                  aria-label="Cambiar país"
+                  disabled={busy !== '' || countryChoice === selected.business.country}
+                  onClick={() => act(`country-${selected.business.id}`, () => changeCountry(selected.business.id, countryChoice), 'País cambiado')}
+                >
+                  Cambiar
+                </Button>
+              </div>
+              <p className="mt-1 text-xs text-text-secondary">
+                Define la moneda del negocio. No se puede cambiar si ya tiene reservas.
+              </p>
+            </div>
+          )}
           <div className="mt-4">
             <h4 className="mb-2 font-semibold">Reservas del mes</h4>
             <p className="text-sm text-text-secondary">

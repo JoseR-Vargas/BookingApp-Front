@@ -2,6 +2,8 @@ import { useId } from 'react';
 import { FIELD_LABEL, INPUT_LG, INVALID_FEEDBACK, TEXTAREA } from './fieldStyles.js';
 import StepHeading from './StepHeading.jsx';
 import { CLIENT_LIMITS } from '../../schemas/forms/client.schema.js';
+import { useBranding } from '../../state/brandingState.jsx';
+import { phoneExampleOf } from '../../utils/country.js';
 
 // On phones the checkbox grows to 24px (WCAG 2.5.8 minimum) and is centered in a 44px-high row; the whole
 // row (checkbox included) is covered by the label, so it is one big tap area.
@@ -15,6 +17,7 @@ const CHECKBOX =
  */
 export default function ClientFormStep({ formRef, validated }) {
   const termsId = useId();
+  const { country } = useBranding();
   const fieldId = (name) => `${termsId}-${name}`;
 
   return (
@@ -82,7 +85,7 @@ export default function ClientFormStep({ formRef, validated }) {
               className={`peer ${INPUT_LG}`}
               required
               maxLength={CLIENT_LIMITS.phone}
-              placeholder="+598 98 114 696"
+              placeholder={phoneExampleOf(country)}
               aria-label="Número de teléfono"
             />
             <div className={INVALID_FEEDBACK}>Por favor ingresa tu teléfono</div>

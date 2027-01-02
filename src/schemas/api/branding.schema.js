@@ -30,4 +30,7 @@ export const brandingSchema = z.looseObject({
   logoUrl: z.string().nullable(),
   // Missing on a backend older than SPEC 53.
   homeTexts: homeTextsSchema.optional(),
+  // Missing on a backend older than SPEC 60.
+  country: text,
+  currency: text,
 });

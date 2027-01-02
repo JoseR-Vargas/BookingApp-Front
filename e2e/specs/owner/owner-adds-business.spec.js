@@ -2,6 +2,7 @@
 // invitation, creates the password and enters the panel with the 21 days of the trial Pro. The suite
 // has no mailbox: the real token only travels in the email, so the test swaps the stored hash of the
 // pending invitation for the hash of a token it knows (the same SHA-256 the backend stores).
+// SPEC 60: the business is of Argentina, although the public sign-up only accepts Uruguay here.
 import { createHash, randomBytes } from 'node:crypto';
 import { test, expect } from '../../fixtures/test.js';
 import { mongosh } from '../../support/mongo.js';
@@ -25,6 +26,8 @@ function purgeBusiness() {
   mongosh(`db.tenants.deleteMany({ slug: '${SLUG}' })`);
   mongosh(`db.trial_emails.deleteMany({ email: '${ADMIN_EMAIL}' })`);
 }
+
+const storedCountry = () => mongosh(`print(db.tenants.findOne({ slug: '${SLUG}' }).country)`);
 
 /** Gives the live invitation of the business the hash of TOKEN; prints how many it changed. */
 function knownTokenForPendingInvitation() {
@@ -69,6 +72,8 @@ test.describe('the owner adds a business and its admin accepts the invitation (s
     await form.getByLabel('Dirección del negocio').fill(SLUG);
     await form.getByLabel('Nombre del admin').fill('Inés');
     await form.getByLabel('Correo del admin').fill(ADMIN_EMAIL);
+    await form.getByRole('button', { name: 'País' }).click();
+    await page.getByRole('option', { name: 'Argentina' }).click();
     await form.getByRole('button', { name: 'Crear negocio' }).click();
 
     await expect(page.getByTestId(`platform-tenant-${SLUG}`)).toBeVisible();
@@ -77,6 +82,16 @@ test.describe('the owner adds a business and its admin accepts the invitation (s
     await expect(detail).toContainText('Invitación pendiente (vence el');
     await detail.getByRole('button', { name: 'Reenviar invitación' }).click();
     await expect(page.getByText('Invitación reenviada')).toBeVisible();
+    expect(storedCountry()).toBe('AR');
+  });
+
+  test('the public sign-up does not accept Argentina (spec 60)', async ({ request }) => {
+    expect(await (await request.get(`${BACKEND_ORIGIN}/api/signup/countries`)).json()).toEqual({ countries: ['UY'] });
+    const answer = await request.post(`${BACKEND_ORIGIN}/api/signup`, {
+      data: { businessName: '[TEST] AR', slug: 'ar-e2e', adminName: 'X', email: `ar@${FAKE_EMAIL_DOMAIN}`, password: ADMIN_PASSWORD, country: 'AR' },
+    });
+    expect(answer.status()).toBe(400);
+    expect((await answer.json()).message).toBe('El país no está disponible.');
   });
 
   test('before the invitation is accepted the business is closed to the public', async ({ request }) => {
@@ -108,6 +123,35 @@ test.describe('the owner adds a business and its admin accepts the invitation (s
     await page.getByRole('button', { name: /Iniciar Sesión/ }).click();
     await page.waitForURL(`**/n/${SLUG}/admin`);
     await expect(page.getByTestId('trial-banner')).toContainText('te quedan 21 días.');
+  });
+
+  test('the booking form shows the phone example of the country (spec 60)', async ({ page }) => {
+    await page.goto(`/n/${SLUG}`);
+    await page.getByRole('button', { name: /reservar/i }).first().click();
+    await expect(page.locator('input[name="phone"]')).toHaveAttribute('placeholder', /^\+54 /);
+  });
+
+  test('the owner corrects the country until the business has a booking (spec 60)', async ({ page }) => {
+    await page.goto('/owner');
+    await page.getByLabel('Correo').fill(OWNER_EMAIL);
+    await page.getByLabel('Contraseña').fill(OWNER_PASSWORD);
+    await page.getByRole('button', { name: 'Iniciar sesión' }).click();
+    await page.getByTestId(`platform-detail-${SLUG}`).click();
+    const detail = page.getByTestId('platform-detail');
+    const change = async (name) => {
+      await detail.getByRole('button', { name: 'País del negocio' }).click();
+      await detail.getByRole('option', { name }).click();
+      await detail.getByRole('button', { name: 'Cambiar país' }).click();
+    };
+
+    await change('Uruguay');
+    await expect(page.getByText('País cambiado')).toBeVisible();
+    expect(storedCountry()).toBe('UY');
+
+    mongosh(`db.bookings.insertOne({ tenantId: db.tenants.findOne({ slug: '${SLUG}' })._id, status: 'cancelled', date: '2026-01-01' })`);
+    await change('Argentina');
+    await expect(page.getByText('No se puede cambiar el país: el negocio ya tiene reservas.')).toBeVisible();
+    expect(storedCountry()).toBe('UY');
   });
 
   test('the token already used is refused', async ({ page }) => {

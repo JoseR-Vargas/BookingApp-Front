@@ -24,3 +24,11 @@ describe('brandingSchema nullable fields', () => {
     expect(brandingSchema.safeParse(unbranded).success).toBe(true);
   });
 });
+
+describe('brandingSchema country (spec 60)', () => {
+  it('accepts it, and its absence on an older backend', () => {
+    expect(brandingSchema.safeParse({ ...BRANDING, country: 'AR', currency: 'ARS' }).success).toBe(true);
+    expect(brandingSchema.safeParse(BRANDING).success).toBe(true);
+    expect(brandingSchema.safeParse({ ...BRANDING, country: 5 }).success).toBe(false);
+  });
+});
